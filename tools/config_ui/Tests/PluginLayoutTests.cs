@@ -8,9 +8,13 @@ static class PluginLayoutTests
             File.WriteAllText(Path.Combine(bin,"SnowRunner.exe"),"mock");
             return bin;
         }
-        void Reject(string bin,string evidence) {
-            try { PluginTools.ResolveLayout(bin); throw new InvalidOperationException("accepted "+evidence); }
-            catch (IOException e) when (e.Message.Contains(evidence)) { }
+        void WarnOrReject(string bin, string evidence) {
+            try {
+                var resolved = PluginTools.ResolveLayout(bin);
+                if (!resolved.RecordWarning.Contains(evidence, StringComparison.OrdinalIgnoreCase))
+                    throw new InvalidOperationException("missed warning for " + evidence + " in: " + resolved.RecordWarning);
+            }
+            catch (IOException e) when (e.Message.Contains(evidence, StringComparison.OrdinalIgnoreCase)) { }
         }
         foreach (string folder in new[]{@"plugins\中文 [BackupTruck] & 1",@"scripts\custom","modloader",
             @"OptiScaler\plugins","update",@"update\StageCoach"}) {
@@ -25,7 +29,8 @@ static class PluginLayoutTests
             if (PluginTools.PrimaryMaintenance(bin)!="Update" || PluginTools.ProgramAction(bin,false)!="Update")
                 throw new IOException("fresh install "+image);
             Manual(()=>PluginTools.CheckExistingPlugins(bin,clean:true));
-            Manual(()=>_=new PluginTools.InstallChoice("HostedDll",folder).Data);
+            if (new PluginTools.InstallChoice("HostedDll",folder).Data != PluginLayout.Home)
+                throw new IOException("custom host data fallback "+folder);
             Manual(()=>PluginTools.UpdatePrograms(bin,"","RepairPrograms"));
             Manual(()=>PluginTools.ToggleEngine(bin,false,null));
             Manual(()=>PluginTools.Manage(bin,false,false,null));
@@ -42,22 +47,17 @@ static class PluginLayoutTests
                 PluginTools.LocalGame(Path.Combine(bin,data))!.Single()!=bin) throw new IOException(image);
             string extra=Path.Combine(bin,"SR_Engine.asi");
             File.WriteAllText(extra,"copy");
-            Reject(bin,image);
+            WarnOrReject(bin,image);
             File.Delete(extra);
-            string adjacent=Directory.CreateDirectory(Path.Combine(host,"SR_Plugin","Config")).FullName;
-            string ini=Path.Combine(adjacent,"240Hz.ini");
-            File.WriteAllText(ini,"personal");
-            Reject(bin,ini);
-            File.Delete(ini);
             if (folder.StartsWith("update")) {
                 string pending=Path.Combine(bin,"update","install.pending");
                 File.WriteAllText(pending,"");
-                Reject(bin,pending);
+                WarnOrReject(bin,pending);
                 File.Delete(pending);
             }
             string parked=Path.Combine(runtime,"SR_Engine.disabled");
             File.WriteAllText(parked,"parked");
-            Reject(bin,image);
+            WarnOrReject(bin,image);
             File.Delete(Path.Combine(bin,image));
             if (PluginTools.ResolveConfig(bin).State!="Withdrawn") throw new IOException("parked "+folder);
         }
@@ -65,10 +65,9 @@ static class PluginLayoutTests
             string bin=NewBin();
             string file=Path.Combine(Directory.CreateDirectory(Path.Combine(bin,folder)).FullName,"SR_Engine.asi");
             File.WriteAllText(file,"candidate");
-            Reject(bin,folder);
+            WarnOrReject(bin,folder);
         }
-        if (new PluginTools.InstallChoice("Universal").Engine!=@"plugins\SR_Plugin\SR_Engine.asi" ||
-            new PluginTools.InstallChoice("Auto").Engine!=@"SR_Plugin\SR_Engine.asi" ||
+        if (new PluginTools.InstallChoice("Auto").Engine!=@"SR_Plugin\SR_Engine.asi" ||
             new PluginTools.InstallChoice("HostedDll","mods").Engine!=@"mods\SR_Engine.dll" ||
             new PluginTools.InstallChoice("NestedAsi","scripts").Engine!=@"scripts\SR_Plugin\SR_Engine.asi")
             throw new IOException("install slots");

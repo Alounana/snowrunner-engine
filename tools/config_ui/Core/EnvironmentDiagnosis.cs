@@ -51,26 +51,33 @@ internal static partial class PluginTools
             layout = ResolveLayout(bin, copy);
             bool dedicated = layout.Version == 2;
             files = ScanPlugins(bin, inspectOnly:true, dedicated:dedicated, data:layout.Data);
-            if (layout.RecordWarning!="") detail=layout.Summary;
+            if (layout.RecordWarning!="") detail=layout.Summary + "\n" + (copy?.Layout() ?? ResolveConfig(bin)).Description;
             else if (dedicated && LayoutItem(Path.Combine(bin,layout.Receipt),false))
             {
-                using var doc = ReadInstallation(Path.Combine(bin, layout.Receipt),out _,true);
-                var root = doc.RootElement;
-                string origin = root.TryGetProperty("loader_origin", out var kind) ? kind.GetString() switch {
-                    "bundled" => "随包通用加载器", "own" => "自有代理", "existing" => "沿用已有宿主",
-                    _ => "来源待核对"
-                } : "来源待核对";
-                string entry = root.GetProperty("proxy_entry").GetString()!;
-                var known = RecordedHashes(root);
-                var rows = files.Where(f => f.IsProxy).Select(f => f.PathName +
-                    (Names.Equals(known.GetValueOrDefault(f.PathName), f.Hash) ? " · 与记录一致" : " · 归属待核对")).ToArray();
-                detail = $"包内通用入口 · {(File.Exists(Path.Combine(AppContext.BaseDirectory,"RELEASE_MANIFEST.json")) ? "发现发行包，安装前再校验" : "未确认")}\n安装记录 · {origin} {entry}\n磁盘入口 · " +
-                    (rows.Length == 0 ? "未见常用入口，外部宿主需另核对" : string.Join("、", rows)) +
-                    "\n第三方宿主日志 · 未采集\n" + (copy?.Layout() ?? ResolveConfig(bin)).Description;
-                if (entry.Length > 0 && !files.Any(f => f.IsProxy && Names.Equals(entry, f.PathName)))
-                    detail += "\n需核对 · 未发现登记入口";
+                try
+                {
+                    using var doc = ReadInstallation(Path.Combine(bin, layout.Receipt),out _,true);
+                    var root = doc.RootElement;
+                    string origin = root.TryGetProperty("loader_origin", out var kind) ? kind.GetString() switch {
+                        "bundled" => "随包通用加载器", "own" => "自有代理", "existing" => "沿用已有宿主",
+                        _ => "来源待核对"
+                    } : "来源待核对";
+                    string entry = root.GetProperty("proxy_entry").GetString()!;
+                    var known = RecordedHashes(root);
+                    var rows = files.Where(f => f.IsProxy).Select(f => f.PathName +
+                        (Names.Equals(known.GetValueOrDefault(f.PathName), f.Hash) ? " · 与记录一致" : " · 归属待核对")).ToArray();
+                    detail = $"包内通用入口 · {(File.Exists(Path.Combine(AppContext.BaseDirectory,"RELEASE_MANIFEST.json")) ? "发现发行包，安装前再校验" : "未确认")}\n安装记录 · {origin} {entry}\n磁盘入口 · " +
+                        (rows.Length == 0 ? "未见常用入口，外部宿主需另核对" : string.Join("、", rows)) +
+                        "\n第三方宿主日志 · 未采集\n" + (copy?.Layout() ?? ResolveConfig(bin)).Description;
+                    if (entry.Length > 0 && !files.Any(f => f.IsProxy && Names.Equals(entry, f.PathName)))
+                        detail += "\n需核对 · 未发现登记入口";
+                }
+                catch (Exception ex) when (ex is IOException or JsonException or KeyNotFoundException or InvalidOperationException)
+                {
+                    detail = layout.Summary + $"\n安装记录告警 · {ex.Message}\n" + (copy?.Layout() ?? ResolveConfig(bin)).Description;
+                }
             }
-            else detail = layout.Summary + "\n未登记。若尚无可用宿主，请在安装页检查加载入口。";
+            else detail = layout.Summary + "\n未登记。若尚无可用宿主，请在安装页检查加载入口。\n" + (copy?.Layout() ?? ResolveConfig(bin)).Description;
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException or JsonException or InvalidOperationException or KeyNotFoundException)
         {
@@ -134,7 +141,7 @@ internal static partial class PluginTools
             {
                 var ipc = EngineIpcClient.QueryStatus(snap.Pid, 600);
                 if (ipc.Status == EngineIpcCallStatus.Ok && ipc.Response is { } resp &&
-                    EngineIpcClient.MatchesSession(resp, session, snap.Pid, contract.Build, layout.Engine))
+                    EngineIpcClient.MatchesProcessSession(resp, session, snap.Pid))
                 {
                     watcher = true;
                     ipcConfirmed = true;
@@ -148,7 +155,10 @@ internal static partial class PluginTools
                         m.Name + " · " + (m.Committed
                             ? (m.Active ? "已初始化（活跃）" : "已初始化（已暂停）")
                             : m.Status == 2 ? "配置关闭或已有静态补丁" : $"未提交，状态码 {m.Status}")));
-                    response = $"引擎实时通道已连通（{ipc.ElapsedMs} ms）· {resp.Session} · {resp.Build} · {layout.Engine}\n" +
+                    string buildNote = !string.IsNullOrEmpty(contract.Build) && !Names.Equals(resp.Build, contract.Build)
+                        ? $"\n提示：运行中引擎构建 {resp.Build} 与磁盘当前文件 {contract.Build} 不同（重启游戏后加载磁盘新版）。"
+                        : "";
+                    response = $"引擎实时通道已连通（{ipc.ElapsedMs} ms）· {resp.Session} · {resp.Build} · {(string.IsNullOrEmpty(resp.EnginePath) ? layout.Engine : resp.EnginePath)}{buildNote}\n" +
                         $"当前策略 · {rescueDesc}" + (resp.Rescue.DisableMask != 0 ? $"（临时关闭掩码 0x{resp.Rescue.DisableMask:X}）" : "") + "\n" +
                         modLines + "\n初始化记录不能证明玩法效果。";
                 }

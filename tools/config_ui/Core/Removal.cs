@@ -43,7 +43,7 @@ internal static partial class PluginTools
 
     static void Idle(string bin)
     {
-        GameProcessLocator.EnsureGameClosed();
+        GameProcessLocator.EnsureGameClosed(bin);
         using var others = GameProcessLocator.Query("SRConfig", excludeSelf: true);
         foreach (var entry in others.Snapshots)
         {
@@ -71,26 +71,18 @@ internal static partial class PluginTools
             string bound = NormalizeDir(boundaryRoot);
             return full.StartsWith(bound + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase);
         }
-        if (Names.Equals(full, Path.TrimEndingDirectorySeparator(immediateParent.FullName))) return true;
-        return dir.Name.Equals(PluginLayout.Home, StringComparison.OrdinalIgnoreCase) ||
-               dir.Name.Equals("Runtime", StringComparison.OrdinalIgnoreCase) ||
-               dir.Name.Equals("Backups", StringComparison.OrdinalIgnoreCase) ||
-               dir.Name.Equals("Diagnostics", StringComparison.OrdinalIgnoreCase) ||
-               dir.Name.Equals("Config", StringComparison.OrdinalIgnoreCase) ||
-               dir.Name.Equals("Logs", StringComparison.OrdinalIgnoreCase) ||
-               dir.Name.Equals("Feedback", StringComparison.OrdinalIgnoreCase) ||
-               PluginFolders.Contains(dir.Name, Names);
+        return false;
     }
 
     static SafeFileHandle OpenPinnedDirectory(DirectoryInfo dir, bool strictNoReparse)
     {
-        uint flags = strictNoReparse ? 0x02200000u : 0x02000000u;
-        var h = CreateFileW(NativePath(dir.FullName), 0x80, 3, IntPtr.Zero, 3, flags, IntPtr.Zero);
-        if (h.IsInvalid || !GetFileInformationByHandle(h, out var i) ||
-            (strictNoReparse ? (i.Attributes & 0x410) != 0x10 : (i.Attributes & 0x10) != 0x10))
+        if (strictNoReparse && FileAccessBoundary.IsPathRedirectReparsePoint(dir.FullName))
+            throw new IOException("目录包含内部重定向链接 " + dir.FullName);
+        var h = CreateFileW(NativePath(dir.FullName), 0x80, 3, IntPtr.Zero, 3, 0x02000000u, IntPtr.Zero);
+        if (h.IsInvalid || !GetFileInformationByHandle(h, out var i) || (i.Attributes & 0x10) != 0x10)
         {
             h.Dispose();
-            throw new IOException("目录不安全 " + dir.FullName);
+            throw new IOException("目录无法锁定或已消失 " + dir.FullName);
         }
         return h;
     }
@@ -130,23 +122,25 @@ internal static partial class PluginTools
                 if (handle.IsInvalid)
                 {
                     int err = Marshal.GetLastWin32Error();
-                    if (TransientLockError(err) && attempt < waits.Length)
+                    if ((TransientLockError(err) || (err == 5 && attempt < 2 && !FileAccessBoundary.IsLowerIntegrityThanTarget(src))) &&
+                        attempt < waits.Length)
                     {
                         System.Threading.Thread.Sleep(waits[attempt]);
                         continue;
                     }
-                    throw new IOException("无法独占 " + src);
+                    throw new IOException("无法独占 · " + FileAccessBoundary.FormatWin32AccessFailure("独占目标文件", src, err));
                 }
                 using var stream = new FileStream(handle,FileAccess.Read);
                 if (FileIdentity(stream)!=(op.Id,op.Hash)) throw new IOException("原件变化 " + src);
                 if (SetFileInformationByHandle(handle,3,data,data.Length)) break;
                 int moveErr = Marshal.GetLastWin32Error();
-                if (TransientLockError(moveErr) && attempt < waits.Length)
+                if ((TransientLockError(moveErr) || (moveErr == 5 && attempt < 2 && !FileAccessBoundary.IsLowerIntegrityThanTarget(dst))) &&
+                    attempt < waits.Length)
                 {
                     System.Threading.Thread.Sleep(waits[attempt]);
                     continue;
                 }
-                throw new IOException("移出失败 " + src);
+                throw new IOException("移出失败 · " + FileAccessBoundary.FormatWin32AccessFailure("重命名移动文件", src, moveErr));
             }
         } finally { foreach (var h in pins) h.Dispose(); }
         if (FileIdentity(dst)!=(op.Id,op.Hash)) throw new IOException("移动后校验失败 " + dst);
@@ -154,9 +148,16 @@ internal static partial class PluginTools
 
     static void Persist(string path, byte[] bytes)
     {
-        using var file = new FileStream(path,FileMode.CreateNew,FileAccess.Write,FileShare.None);
-        file.Write(bytes);
-        file.Flush(true);
+        try
+        {
+            using var file = new FileStream(path,FileMode.CreateNew,FileAccess.Write,FileShare.None);
+            file.Write(bytes);
+            file.Flush(true);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            throw new IOException(FileAccessBoundary.FormatAccessFailure("写入文件", path, ex), ex);
+        }
     }
 
     internal static string Manage(string bin,bool entry,bool restore,string? expected)
@@ -199,8 +200,12 @@ internal static partial class PluginTools
         if (FileIdentity(guard).Hash!=plan.State.Proof) throw new IOException("登记已变化");
         string manifest = Path.Combine(plan.Vault,"manifest.json");
         if (!restore) {
-            if (new DriveInfo(Path.GetPathRoot(plan.Vault)!).AvailableFreeSpace < 1048576 ||
-                !CreateDirectoryW(NativePath(plan.Vault),IntPtr.Zero)) throw new IOException("无法建立同卷隔离区 " + plan.Vault);
+            if (new DriveInfo(Path.GetPathRoot(plan.Vault)!).AvailableFreeSpace < 1048576)
+                throw new IOException("无法建立同卷隔离区（空间不足） " + plan.Vault);
+            if (!CreateDirectoryW(NativePath(plan.Vault),IntPtr.Zero)) {
+                int err = Marshal.GetLastWin32Error();
+                throw new IOException("无法建立同卷隔离区 · " + FileAccessBoundary.FormatWin32AccessFailure("建立同卷隔离区", plan.Vault, err));
+            }
             using var pins=new UpdatePins(plan.Vault);
             string copy=Path.Combine(plan.Vault,"layout.json");
             Persist(copy,FileAccessBoundary.ReadAllBytesShared(receipt));
@@ -254,7 +259,7 @@ internal static partial class PluginTools
                 if (FileIdentity(manifest).Hash!=mark.Hash)
                     throw new IOException("卸载记录已变化");
                 if (plan.State.Entry && Names.Equals(op.Live,Path.Combine(plan.Bin,plan.Entry)) && UninstallCandidates(plan.Bin,plan.Home)
-                        .Any(p => !Names.Equals(p,plan.Entry))) throw new IOException("出现共享候选");
+                        .Any(p => !Names.Equals(p,plan.Entry) && !Names.Equals(p,plan.Engine))) throw new IOException("出现共享候选");
                 Relocate(plan.Bin,op,false);
             }
             CheckRemoval();

@@ -1,4 +1,5 @@
 using System.IO;
+using System.Runtime.InteropServices;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
@@ -38,11 +39,14 @@ internal static partial class PluginTools
         public void Dispose() { foreach (var h in handles) h.Dispose(); }
     }
 
-    static FileStream UpdateLease(string root)
+    static FileStream UpdateLease(string root, string? bin = null)
     {
         var backups = Path.Combine(root,"Backups");
-        if (!LayoutItem(backups,true)) Directory.CreateDirectory(backups);
-        using var pins=new UpdatePins(backups);
+        try { if (!LayoutItem(backups,true)) Directory.CreateDirectory(backups); }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) {
+            throw new IOException(FileAccessBoundary.FormatAccessFailure("准备备份目录", backups, ex), ex);
+        }
+        using var pins=new UpdatePins(backups, bin ?? root);
         return AcquireBusyLease(backups);
     }
 
@@ -86,37 +90,63 @@ internal static partial class PluginTools
     // remain usable after copying the installation or changing Windows accounts.
     static byte[] Entropy(string bin,string home) => Encoding.UTF8.GetBytes(Path.Combine(bin,home).ToUpperInvariant());
 
-    static void CheckUpdateState(string bin,string home,Stamp? rescue)
+    static bool SameStampContent(Stamp? actual, Stamp? expected) =>
+        actual == null ? expected == null : expected != null && Names.Equals(actual.Hash, expected.Hash);
+
+    static void ExpectContent(string path, Stamp? expected)
+    {
+        if (!SameStampContent(ProgramStamp(path), expected))
+            throw new IOException("文件内容已变化，请保留双方并重新核对 " + path);
+    }
+
+    static byte[] DecodeJournalBytes(byte[] data, string bin, string home)
+    {
+        int i = 0;
+        while (i < data.Length && data[i] is (byte)' ' or (byte)'\t' or (byte)'\r' or (byte)'\n') i++;
+        if (i < data.Length && data[i] == (byte)'{') return data;
+        // Backward compatibility for legacy DPAPI-protected update.pending files.
+        try
+        {
+            return ProtectedData.Unprotect(data, Entropy(bin, home), DataProtectionScope.CurrentUser);
+        }
+        catch (CryptographicException ex)
+        {
+            throw new IOException("检测到旧版加密更新日志且当前账号或目录路径已变化，无法解密；请检查 Backups\\update-* 原件后手动清理 Runtime\\update.pending。", ex);
+        }
+    }
+
+    static void CheckUpdateState(string bin,string home,Stamp? rescue,bool hashOnly=false)
     {
         string runtime=Path.Combine(bin,home,"Runtime");
         foreach (var name in new[]{"SR_Switch.v2","SR_Engine.disabled"}) Expect(Path.Combine(runtime,name),null);
-        Expect(Path.Combine(runtime,Marker),rescue);
+        if (hashOnly) ExpectContent(Path.Combine(runtime,Marker),rescue);
+        else Expect(Path.Combine(runtime,Marker),rescue);
         Expect(Path.Combine(bin,Marker),null);
         Expect(Path.Combine(bin,".sr-trial.json"),null);
         foreach (var file in Directory.EnumerateFileSystemEntries(runtime,"*.pending"))
             if (!Names.Equals(file,JournalPath(bin,home))) throw new IOException("存在其他未完成事务 "+file);
     }
 
-    // Check the whole undo set before moving even the last item. A parked original
-    // and a published replacement are distinct from a later deletion or edit.
+    // Check the whole undo set before moving even the last item. Validate by content SHA-256 so
+    // disk moves or AV removal of the discarded *.new staging file never brick RecoverUpdate.
     static (UpdateJournal Journal,string Token) ReviewUndo(string bin,string home,Stamp intent)
     {
         string path=JournalPath(bin,home);
         var data=FileAccessBoundary.ReadAllBytesShared(path);
-        Expect(path,intent);
+        ExpectContent(path,intent);
         if (Sum(data)!=intent.Hash) throw new IOException(path);
-        var bytes=ProtectedData.Unprotect(data,Entropy(bin,home),DataProtectionScope.CurrentUser);
+        var bytes=DecodeJournalBytes(data,bin,home);
         var journal=JsonSerializer.Deserialize<UpdateJournal>(bytes) ?? throw new IOException(path);
         if (journal.Home!=home) throw new IOException(path);
         CheckSlots(home,journal.Steps.Select(s=>s.Target));
         CheckTransactionEngine(bin,home,journal.Steps);
-        CheckUpdateState(bin,home,journal.Rescue);
+        CheckUpdateState(bin,home,journal.Rescue,hashOnly:true);
         string vault=VaultPath(bin,home,journal.Id);
-        using var pins=new UpdatePins(vault);
-        var state=new List<Stamp?> { intent };
+        using var pins=new UpdatePins(vault, bin);
+        var state=new List<string?> { intent.Hash };
         Stamp? Observe(string file) {
             var actual=ProgramStamp(file);
-            state.Add(actual);
+            state.Add(actual?.Hash);
             return actual;
         }
         for (int i=0;i<journal.Steps.Length;i++) {
@@ -124,15 +154,15 @@ internal static partial class PluginTools
             string live=Path.Combine(bin,step.Target);
             var current=Observe(live);
             var old=Observe(Path.Combine(vault,i+".old"));
-            var staged=Observe(Path.Combine(vault,i+".new"));
-            if (current==step.Before) continue;
-            if (old!=step.Before || (current==null ? staged!=step.After : current!=step.After || staged!=null))
-                throw new IOException($"恢复原件、暂存或目标变化，请保留双方并核对 {live} 和 {vault} 下的 {i}.old、{i}.new");
+            Observe(Path.Combine(vault,i+".new"));
+            if (SameStampContent(current, step.Before)) continue;
+            if (!SameStampContent(old, step.Before) || (current != null && !SameStampContent(current, step.After)))
+                throw new IOException($"恢复原件或目标内容变化，请保留双方并核对 {live} 和 {vault} 下的 {i}.old");
         }
         string marker=Path.Combine(bin,home,"Runtime","removed.json");
-        if (Observe(marker)!=journal.Removed) {
+        if (!SameStampContent(Observe(marker), journal.Removed)) {
             Expect(marker,null);
-            Expect(Path.Combine(vault,"removed.json"),journal.Removed);
+            ExpectContent(Path.Combine(vault,"removed.json"),journal.Removed);
         }
         return (journal,Sum(JsonSerializer.SerializeToUtf8Bytes(state)));
     }
@@ -142,45 +172,61 @@ internal static partial class PluginTools
         var (journal,token)=ReviewUndo(bin,home,intent);
         if (expected!=null && expected!=token) throw new IOException("恢复现场已变化，请重新预演");
         string path=JournalPath(bin,home),vault=VaultPath(bin,home,journal.Id);
-        using var pins=new UpdatePins(vault);
+        using var pins=new UpdatePins(vault, bin);
         void Guard() {
-            Expect(path,intent);
-            CheckUpdateState(bin,home,journal.Rescue);
+            ExpectContent(path,intent);
+            CheckUpdateState(bin,home,journal.Rescue,hashOnly:true);
         }
         for (int i=journal.Steps.Length-1;i>=0;i--)
         {
             var step = journal.Steps[i];
             string live = Path.Combine(bin,step.Target), old = Path.Combine(vault,i+".old");
             var current = ProgramStamp(live);
-            if (current == step.Before) continue;
-            if (step.Before != null) Expect(old,step.Before);
+            if (SameStampContent(current, step.Before)) continue;
+            Stamp? oldActual = null;
+            if (step.Before != null) {
+                oldActual = ProgramStamp(old);
+                if (!SameStampContent(oldActual, step.Before))
+                    throw new IOException("恢复原件缺失或内容变化 " + old);
+            }
             if (current != null)
             {
-                Expect(live,step.After);
+                if (!SameStampContent(current, step.After))
+                    throw new IOException("目标内容已变化 " + live);
                 Guard();
-                Transfer(bin,live,Path.Combine(vault,i+".new"),step.After);
+                string unpub = Path.Combine(vault,i+".new");
+                if (LayoutItem(unpub, false))
+                    ReplaceChecked(new(live, unpub, current.Id, current.Hash), bin);
+                else
+                    Transfer(bin,live,unpub,current);
                 boundary?.Invoke("unpublish"+i);
             }
             if (step.Before != null) {
                 Guard();
-                Expect(Path.Combine(vault,i+".new"),step.After);
                 if (Path.GetFileName(step.Target) is EngineName or "SR_Engine.dll")
                     CheckTransactionEngine(bin,home,journal.Steps);
-                Transfer(bin,old,live,step.Before);
+                Transfer(bin,old,live,oldActual!);
                 boundary?.Invoke("restore"+i);
             }
         }
         Guard();
         if (journal.Removed is {} prior) {
             string marker=Path.Combine(bin,home,"Runtime","removed.json");
-            if (ProgramStamp(marker)==null) Transfer(bin,Path.Combine(vault,"removed.json"),marker,prior);
-            Expect(marker,prior);
+            if (ProgramStamp(marker)==null) {
+                var storedRemoved = ProgramStamp(Path.Combine(vault,"removed.json"))
+                    ?? throw new IOException("缺少卸载记录备份");
+                if (!SameStampContent(storedRemoved, prior)) throw new IOException("卸载记录备份内容不符");
+                Transfer(bin,Path.Combine(vault,"removed.json"),marker,storedRemoved);
+            }
+            ExpectContent(marker,prior);
         }
         boundary?.Invoke("reverting");
         Guard();
-        Expect(Path.Combine(bin,home,"Runtime","removed.json"),journal.Removed);
-        foreach (var step in journal.Steps) Expect(Path.Combine(bin,step.Target),step.Before);
-        Transfer(bin,path,Path.Combine(vault,"reverted"),intent);
+        ExpectContent(Path.Combine(bin,home,"Runtime","removed.json"),journal.Removed);
+        foreach (var step in journal.Steps) ExpectContent(Path.Combine(bin,step.Target),step.Before);
+        var currentIntent = ProgramStamp(path) ?? throw new IOException("更新日志已丢失 " + path);
+        if (!SameStampContent(currentIntent, intent)) throw new IOException("更新日志内容变化 " + path);
+        Transfer(bin,path,Path.Combine(vault,"reverted"),currentIntent);
         for (int i=0;i<journal.Steps.Length;i++)
             DiscardStage(Path.Combine(vault,i+".new"),journal.Steps[i].After);
     }
@@ -191,7 +237,7 @@ internal static partial class PluginTools
             using var h = CreateFileW(NativePath(path),0x80010000,0,IntPtr.Zero,3,0x00200000,IntPtr.Zero);
             if (h.IsInvalid) return;
             using var stream = new FileStream(h,FileAccess.Read);
-            if (FileIdentity(stream)==(stamp.Id,stamp.Hash))
+            if (Names.Equals(FileIdentity(stream).Hash, stamp.Hash))
                 SetFileInformationByHandle(h,4,BitConverter.GetBytes(1),4);
         } catch (IOException) { } catch (UnauthorizedAccessException) { }
     }
@@ -206,7 +252,7 @@ internal static partial class PluginTools
         CheckSlots(home,changes.Select(c=>c.Target));
         var id = Guid.NewGuid();
         string vault = VaultPath(bin,home,id), path = JournalPath(bin,home);
-        using var parents=new UpdatePins(Path.Combine(bin,home,"Backups"));
+        using var parents=new UpdatePins(Path.Combine(bin,home,"Backups"), bin);
         var steps = new List<Step>();
         var staged = new Dictionary<string,Stamp>();
         Idle(bin);
@@ -217,12 +263,29 @@ internal static partial class PluginTools
             var live = Path.Combine(bin,change.Target);
             Expect(live,change.Before);
             if (change.Before != null) {
-                using var probe = File.Open(live,FileMode.Open,FileAccess.Read,FileShare.None);
-                CheckSingle(probe);
+                int[] probeWaits = [25, 50, 100];
+                for (int attempt = 0; ; attempt++) {
+                    try {
+                        using var probe = File.Open(live,FileMode.Open,FileAccess.Read,FileShare.None);
+                        CheckSingle(probe);
+                        break;
+                    } catch (IOException ex) when ((uint)ex.HResult is 0x80070020 or 0x80070021) {
+                        if (attempt < probeWaits.Length) { System.Threading.Thread.Sleep(probeWaits[attempt]); continue; }
+                        throw new IOException(FileAccessBoundary.FormatAccessFailure("校验目标程序独占访问", live, ex), ex);
+                    } catch (UnauthorizedAccessException ex) {
+                        if (attempt < probeWaits.Length && !FileAccessBoundary.IsLowerIntegrityThanTarget(live)) {
+                            System.Threading.Thread.Sleep(probeWaits[attempt]); continue;
+                        }
+                        throw new IOException(FileAccessBoundary.FormatAccessFailure("校验目标程序独占访问", live, ex), ex);
+                    }
+                }
             }
         }
-        if (!CreateDirectoryW(NativePath(vault),IntPtr.Zero)) throw new IOException("无法新建暂存目录 " + vault);
-        using var pins=new UpdatePins(vault);
+        if (!CreateDirectoryW(NativePath(vault),IntPtr.Zero)) {
+            int err = Marshal.GetLastWin32Error();
+            throw new IOException("无法新建暂存目录 · " + FileAccessBoundary.FormatWin32AccessFailure("新建更新暂存目录", vault, err));
+        }
+        using var pins=new UpdatePins(vault, bin);
         Stamp? intent = null;
         bool committed = false, published = false;
         try {
@@ -242,10 +305,9 @@ internal static partial class PluginTools
             CheckSlots(home,steps.Select(s=>s.Target));
             string ready = Path.Combine(vault,"ready");
             var data = JsonSerializer.SerializeToUtf8Bytes(new UpdateJournal(id,home,steps.ToArray(),removed,rescue));
-            var protectedData = ProtectedData.Protect(data,Entropy(bin,home),DataProtectionScope.CurrentUser);
-            Persist(ready,protectedData);
+            Persist(ready,data);
             intent = ProgramStamp(ready)!;
-            if (intent.Hash!=Sum(protectedData)) throw new IOException(ready);
+            if (intent.Hash!=Sum(data)) throw new IOException(ready);
             boundary?.Invoke("ready");
             CheckUpdateState(bin,home,rescue);
             foreach (var step in steps) Expect(Path.Combine(bin,step.Target),step.Before);

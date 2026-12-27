@@ -35,7 +35,9 @@ internal interface IWorkspaceHost : IDisposable
     Dictionary<(string, string), decimal>? ReadTrialValues(string bin, RescueCase item, ConfigCopy? copy = null);
     string ApplyConfig(SavePlan plan, Action<string>? onDiff = null);
     void ChangeOverride(string bin, bool ending, ConfigLayout? layout, string token,
-        Guid sceneId, string? exitPreview, bool detail, ConfigCopy? copy, bool allowRunning);
+        Guid sceneId, string? exitPreview, bool detail, ConfigCopy? copy, bool allowRunning,
+        bool skipScene = false, string initialPolicy = "standard", string initialProofs = "", string initialScope = "");
+    string ForceClearRescue(string bin, ConfigCopy? copy);
     void SwitchMode(string bin, string token, PluginTools.ModeOption? choice, ConfigCopy? copy, bool allowRunning);
     RescueView SetDisableMask(string bin, string token, uint mask, ConfigCopy? copy);
     PluginTools.LiveRescueSyncResult TrySyncLiveRescue(string bin, ConfigCopy? copy);
@@ -95,9 +97,14 @@ internal class LiveWorkspaceHost : IWorkspaceHost
         PluginTools.ApplyConfig(plan, onDiff);
 
     public virtual void ChangeOverride(string bin, bool ending, ConfigLayout? layout, string token,
-        Guid sceneId, string? exitPreview, bool detail, ConfigCopy? copy, bool allowRunning) =>
+        Guid sceneId, string? exitPreview, bool detail, ConfigCopy? copy, bool allowRunning,
+        bool skipScene = false, string initialPolicy = "standard", string initialProofs = "", string initialScope = "") =>
         PluginTools.ChangeOverride(bin, ending, layout, token,
-            sceneId: sceneId, exitPreview: exitPreview, detail: detail, copy: copy, allowRunning: allowRunning);
+            sceneId: sceneId, exitPreview: exitPreview, detail: detail, copy: copy, allowRunning: allowRunning,
+            skipScene: skipScene, initialPolicy: initialPolicy, initialProofs: initialProofs, initialScope: initialScope);
+
+    public virtual string ForceClearRescue(string bin, ConfigCopy? copy) =>
+        PluginTools.ForceClearRescue(bin, copy);
 
     public virtual void SwitchMode(string bin, string token, PluginTools.ModeOption? choice, ConfigCopy? copy, bool allowRunning) =>
         PluginTools.SwitchMode(bin, token, choice, copy: copy, allowRunning: allowRunning);
@@ -241,16 +248,20 @@ internal class LiveWorkspaceHost : IWorkspaceHost
             return "引擎实时通道重载超时，请稍后重试（或切到游戏按 Ctrl+F9）。";
         if (call.Status != EngineIpcCallStatus.Ok || call.Response is not { } resp)
             return $"引擎实时通道响应异常（{call.Detail}），请检查插件版本或运行日志。";
-        if (layout?.Engine != null && contract?.Build != null && session != null &&
-            !EngineIpcClient.MatchesSession(resp, session, liveGame.Id, contract.Build, layout.Engine))
-            return "实时通道返回的引擎身份与当前选定目录不一致，已拒绝确认。";
+        if (session != null && !EngineIpcClient.MatchesProcessSession(resp, session, liveGame.Id))
+            return "实时通道返回的进程会话与目标游戏不一致，已拒绝确认。";
+
+        string diffNote = layout?.Engine != null && contract?.Build != null &&
+            !EngineIpcClient.MatchesSession(resp, session, liveGame.Id, contract.Build, layout.Engine)
+            ? $"（提示：运行中引擎构建 {resp.Build} 与磁盘当前文件 {contract.Build} 不同，重启游戏后将加载磁盘新版）"
+            : "";
 
         if (resp.Ok)
-            return $"已确认游戏当场重载生效（成功重载 {resp.Reloaded} 个模块，耗时 {call.ElapsedMs} ms）。";
+            return $"已确认游戏当场重载生效（成功重载 {resp.Reloaded} 个模块，耗时 {call.ElapsedMs} ms）{diffNote}。";
         string reason = !string.IsNullOrEmpty(resp.FailedMod)
             ? $"模块 {resp.FailedMod} 重载失败（错误码 {resp.FailedError}）"
             : "模块重载失败";
-        return $"游戏已收到重载请求，但{reason}，请检查配置或运行日志。";
+        return $"游戏已收到重载请求，但{reason}，请检查配置或运行日志{diffNote}。";
     }
 
     public static string CaptureFromGame(string? expectedBin)
@@ -286,14 +297,18 @@ internal class LiveWorkspaceHost : IWorkspaceHost
                 return "抓拍请求超时，请稍后重试（或切到游戏按 Ctrl+F12）。";
             if (call.Status != EngineIpcCallStatus.Ok || call.Response is not { } resp)
                 return $"抓拍通道响应异常（{call.Detail}），请检查插件版本。";
-            if (layout?.Engine != null && contract?.Build != null &&
-                !EngineIpcClient.MatchesSession(resp, session, game.Id, contract.Build, layout.Engine))
-                return "实时通道返回的引擎身份与当前选定目录不一致，已拒绝确认。";
+            if (!EngineIpcClient.MatchesProcessSession(resp, session, game.Id))
+                return "实时通道返回的进程会话与目标游戏不一致，已拒绝确认。";
+
+            string diffNote = layout?.Engine != null && contract?.Build != null &&
+                !EngineIpcClient.MatchesSession(resp, session, game.Id, contract.Build, layout.Engine)
+                ? $"（提示：运行中引擎构建 {resp.Build} 与磁盘当前文件 {contract.Build} 不同）"
+                : "";
 
             if (resp.Ok)
             {
                 string file = string.IsNullOrEmpty(resp.CaptureFile) ? "(已写入)" : resp.CaptureFile;
-                return $"发现本局手动快照 #{resp.CaptureId}  {file}（耗时 {call.ElapsedMs} ms）";
+                return $"发现本局手动快照 #{resp.CaptureId}  {file}（耗时 {call.ElapsedMs} ms）{diffNote}";
             }
             return resp.CaptureReason switch
             {

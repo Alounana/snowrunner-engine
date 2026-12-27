@@ -28,12 +28,20 @@ public partial class EraWindow
         SyncViewMode();
         SimpleViewBtn.Click += (_, _) => SelectView(false);
         DetailedViewBtn.Click += (_, _) => SelectView(true);
+        ViewModeSwitch.Click += (_, _) => SelectView(!detailed);
     }
 
     void SyncViewMode()
     {
         MarkChoice(SimpleViewBtn, !detailed);
         MarkChoice(DetailedViewBtn, detailed);
+        if (ViewModeSwitch != null)
+        {
+            ViewModeSwitch.Content = detailed ? "[视图:详细]" : "[视图:简洁]";
+            ViewModeSwitch.ToolTip = detailed
+                ? "当前为详细版（全参数表）· 点击立即切换为简洁版（保留草稿）"
+                : "当前为简洁版（按组快调）· 点击立即切换为详细版（保留草稿）";
+        }
     }
 
     void ClearDetailFilters()
@@ -44,7 +52,8 @@ public partial class EraWindow
 
     void SelectView(bool next)
     {
-        if (settingsBusy || !SettingsPanel.IsVisible || ActiveScope != null) return;
+        if (settingsBusy || ActiveScope != null) return;
+        DismissInlineEditor(commit: true, refresh: false);
         bool changed = detailed != next;
         detailed = next;
         SyncViewMode();
@@ -52,6 +61,7 @@ public partial class EraWindow
         {
             quickOnly = false;
             detailFiltering = false;
+            detailFilterOpen.Clear();
             lastView = null;
             lineHeights.Clear();
             ClearDetailFilters();
@@ -69,6 +79,8 @@ public partial class EraWindow
                 }
             }
             ApplyTheme();
+            if (!SettingsPanel.IsVisible && !Monitoring) Refresh();
+            else if (Monitoring) drawMonitor?.Invoke();
             LogOp("视图", detailed ? "详细版 · 高密度全参数表" : "简洁版 · 按组快速调节", CBlue);
             PlayTransitionBanner(detailed ? TransitionKind.SimpleToDetailed : TransitionKind.DetailedToSimple);
         }
@@ -93,11 +105,14 @@ public partial class EraWindow
 
     // Unlike the simple view, the shortcut value also occupies a child line.
     readonly Dictionary<int, bool> detailOpen = [];
+    readonly Dictionary<int, bool> detailFilterOpen = [];
     readonly HashSet<Value> detailLastChildren = [];
     bool detailFiltering;
+    string? lastDetailFilterKey;
     bool lastDetailExpanded;
-    bool DetailOpen(Row row) => detailFiltering || selectedGroup == row ||
-        detailOpen.GetValueOrDefault(row.Id);
+    bool DetailOpen(Row row) => (detailFiltering || selectedGroup == row)
+        ? detailFilterOpen.GetValueOrDefault(row.Id, true)
+        : detailOpen.GetValueOrDefault(row.Id);
 
     static string DetailReloadColor(string reload) => reload switch
     {
@@ -144,7 +159,7 @@ public partial class EraWindow
 
         var candidates = from row in rows
                          where selectedGroup == null || selectedGroup == row
-                         where query != "" || onlyChanged || navIndex == 1 || row.Page == navIndex - 2
+                         where query != "" || navIndex == 1 || row.Page == navIndex - 2
                          from v in row.Values
                          where detailModule == null || v.Schema.Section == detailModule
                          where !onlyChanged || DirectoryChanged(v)
@@ -180,12 +195,20 @@ public partial class EraWindow
         Chip($"已关闭 {offCount}", switchFilter == SwitchStateFilter.DisabledOnly, () => {
             switchFilter = switchFilter == SwitchStateFilter.DisabledOnly ? SwitchStateFilter.All : SwitchStateFilter.DisabledOnly;
         }, "state-off", geek ? "#FAB387" : COrange, geek ? "#2B1E1A" : "#261808");
-        Chip(totalChanged > 0 ? $"改动 {totalChanged}" : "改动", onlyChanged, () => { onlyChanged = !onlyChanged; quickOnly = conflictOnly = false; }, "changed", geek ? "#FAD975" : CGold, geek ? "#221D12" : "#28220E");
+        Chip(totalChanged > 0 ? $"改动 {totalChanged}" : "改动", onlyChanged, () => { onlyChanged = !onlyChanged; }, "changed", geek ? "#FAD975" : CGold, geek ? "#221D12" : "#28220E");
         Chip(totalNonDef > 0 ? $"非默认 {totalNonDef}" : "非默认", nonDefaultOnly, () => nonDefaultOnly = !nonDefaultOnly, "nondefault");
-        Chip("可能冲突", conflictOnly, () => { conflictOnly = !conflictOnly; quickOnly = onlyChanged = false; navIndex = 1; selectedGroup = null; }, "conflict", "#E8C060", "#332A10");
+        Chip("可能冲突", conflictOnly, () => { conflictOnly = !conflictOnly; }, "conflict", "#E8C060", "#332A10");
 
         bool wasFiltering = detailFiltering;
         detailFiltering = query != "" || onlyChanged || conflictOnly || nonDefaultOnly;
+        string? filterKey = (detailFiltering || selectedGroup != null)
+            ? $"{navIndex}:{selectedGroup?.Id}:{query}:{onlyChanged}:{conflictOnly}:{nonDefaultOnly}:{detailModule}"
+            : null;
+        if (lastDetailFilterKey != filterKey)
+        {
+            lastDetailFilterKey = filterKey;
+            detailFilterOpen.Clear();
+        }
         var groups = matches.GroupBy(x => x.row).ToArray();
         var foldable = groups.Select(g => g.Key).Where(r => BranchCount(r) > 0).ToArray();
 
@@ -199,11 +222,17 @@ public partial class EraWindow
             ? "当前为展开说明模式（显示完整范围与中文说明）；点击切回紧凑单行表"
             : "当前为紧凑单行表（一屏浏览更多参数，说明见右侧当前焦点）；点击展开行内说明";
 
-        if (!detailFiltering && selectedGroup == null && foldable.Length > 0)
+        if (foldable.Length > 0)
         {
             bool open = foldable.All(DetailOpen);
             Chip(open ? "收起参数" : "全部展开", false, () => {
-                foreach (var row in foldable) detailOpen[row.Id] = !open;
+                bool targetOpen = !open;
+                foreach (var row in foldable)
+                {
+                    if (detailFiltering || selectedGroup != null) detailFilterOpen[row.Id] = targetOpen;
+                    else detailOpen[row.Id] = targetOpen;
+                }
+                lastView = null;
             }, "fold");
         }
         if (selectedGroup != null) Chip("返回分类", true, () => selectedGroup = null, "back");
@@ -256,7 +285,7 @@ public partial class EraWindow
             : $"{groups.Length} 组 / {matches.Length} 键";
 
         // Keep distant rows realized during edits. Filtered membership can change even on undo.
-        var view = new View(navIndex, selectedGroup?.Id, query, false, conflictOnly, switchFilter, LocalGateBlocked, LockMode);
+        var view = new View(navIndex, selectedGroup?.Id, query, false, onlyChanged, conflictOnly, switchFilter, LocalGateBlocked, LockMode, detailModule, nonDefaultOnly);
         var lines = StageContent.Children.OfType<FrameworkElement>().Where(e => e.Tag is Value).ToArray();
         bool reuse = fields.Length > 0 && wasFiltering == detailFiltering && lastDetailExpanded == detailExpanded &&
             lastView == view && lines.Select(e => (Value)e.Tag).SequenceEqual(fields.Select(x => x.v));

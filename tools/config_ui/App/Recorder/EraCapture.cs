@@ -98,7 +98,7 @@ public partial class EraWindow
                     : (DetailGeekTheme ? "◈ ↻  [25] 立即重载配置 (Ctrl+F9)  ↻ ◈" : "░▒▓  [25] 立即重载配置 (Ctrl+F9)  ▓▒░");
             }
         }
-        if (!outcome.Executed || outcome.Stale || stopped || EditingCopy) return;
+        if (!outcome.Executed || outcome.Stale || stopped) return;
         RecordMonitor("重载", outcome.Message, outcome.Ok ? CGreen : COrange);
         if (captureResult != null)
         {
@@ -148,7 +148,7 @@ public partial class EraWindow
                     : (DetailGeekTheme ? "◈ ✦  [26] 立即抓拍 · 保存黑匣子快照  ✦ ◈" : "░▒▓  [26] 立即抓拍 · 保存黑匣子快照  ▓▒░");
             }
         }
-        if (!outcome.Executed || outcome.Stale || stopped || EditingCopy) return;
+        if (!outcome.Executed || outcome.Stale || stopped) return;
         drawMonitor?.Invoke();
         RecordMonitor("抓拍", captureStatus, outcome.Ok ? CGreen : COrange);
         if (captureResult != null)

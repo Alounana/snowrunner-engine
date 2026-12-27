@@ -48,12 +48,12 @@
 
 ## 离线首装
 
-完整解压可信发行包到游戏目录外，关闭游戏后由设置终端「安装插件」或[安装脚本](../../安装升级_Install.bat)执行，核对预演清单后确认。
+完整解压可信发行包到游戏目录外，关闭游戏后由 `SRConfig.exe` 设置终端「安装插件」或命令行 `--manage "<Bin>" Install` 执行（仓内 [安装脚本](../../安装升级_Install.bat) 作为内嵌源随 `SRConfig.exe` 编译，不再散放于发行包），核对预演清单后确认。
 
 - **加载入口选择与备选载荷**：
-  - 默认「自动选择」优先复用试加载确认的已有宿主；无宿主且无冲突时首选自有 **`version.dll`**。
-  - 备选入口可选自有 `dinput8.dll`、`hid.dll`、`iphlpapi.dll`（后两者取自包内 `candidates/` 子目录，独立校验与缓存，不可互换）或随包通用加载器（`-Entry Universal`，写 `dinput8.dll` + `plugins\SR_Plugin\SR_Engine.asi`，许可留 `ThirdParty\ASI-Loader`）。
-  - 包内 `winmm.dll` 仅作代理源文件名，**禁止用于新装、自动认领、更新或补回**。已有第三方宿主时可手动选自有入口预演共存，禁止覆盖或叠装第二个本套代理。
+  - 默认「自动选择」优先复用试加载确认的已有宿主；无宿主且无冲突时首选自有 **`version.dll`**（取自包内 `proxies/version.dll`）。
+  - 备选入口可选自有 `dinput8.dll`（与 `version.dll` 同源）、`hid.dll` 或 `iphlpapi.dll`（统一位于包内 `proxies/` 目录，独立校验与缓存，不同载荷不可互换）。
+  - 构建中间名 `build/winmm.dll` 在发行包内统一重命名为 `proxies/version.dll`，**禁止用于 `winmm.dll` 同名新装、自动认领、更新或补回**。已有第三方宿主时可手动选自有入口预演共存，禁止覆盖或叠装第二个本套代理。
   - `Bin` 下 `powrprof.dll`（含 `powrprof.ini`）与 `dinput8.dll.spotter-backup` 均列为可能入口并保留原件；`powrprof.dll` 暂不作为首装宿主。
 - **试加载（[EraInstall.cs](App/Settings/EraInstall.cs) / [LoadTrial.cs](Core/LoadTrial.cs)）**：
   - 仅在存在可疑宿主时于 `Bin`/`plugins`/`scripts`/`mods` 及各自 `SR_Plugin` 放空白探针（不装钩子、不写回执），手动进主菜单核验映射后完全退出游戏（不进存档）。
@@ -68,7 +68,7 @@
 
 **更新来源**：不做在线更新。「下载插件」仅用浏览器打开 GitHub Releases；「更新插件」只用本地已解压可信发行包，「自动」仅指本地查找。
 
-设置页发现专属目录后进入[程序预演](Core/Installation/ProgramUpdate.cs)；脚本使用 `安装升级_Install.bat -GameBin "<Bin>" -LayoutAction <动作>`（加 `-DryRun` 预演，除首装与 `RecoverInstall` 由 PowerShell 执行外，其余管理动作复用包内 `SRConfig.exe --manage`）：
+设置页发现专属目录后进入[程序预演](Core/Installation/ProgramUpdate.cs)；命令行统一使用 `SRConfig.exe --manage "<Bin>" <动作>`（含 `Install`、`RecoverInstall`、`Status`、`Update`、`UpdateModified`、`RepairPrograms`、`RecoverUpdate`、`Withdraw`、`Restore`、`PreviewUninstall`、`Uninstall`、`UninstallEntry`、`RecoverUninstall`）：
 
 | 动作 | 范围与保护 |
 |---|---|
@@ -85,7 +85,8 @@
 设置页「停用/恢复引擎」（[Withdrawal.cs](Core/Installation/Withdrawal.cs)）将唯一已识别引擎移至 `Runtime\SR_Engine.disabled` 并记原相对路径至 `Runtime\withdraw-<摘要>.txt`，保留所有加载器、托管标记与个人数据（无管理记录亦可操作）。恢复前核对原位与占用，并显示游戏适配提示。命令行预演与管理示例：
 
 ```powershell
-.\安装升级_Install.bat -GameBin "E:\游戏\SnowRunner\Sources\Bin" -LayoutAction Withdraw -DryRun
+.\SRConfig.exe --manage "E:\游戏\SnowRunner\Sources\Bin" Install -DryRun
+.\SRConfig.exe --manage "E:\游戏\SnowRunner\Sources\Bin" Withdraw | Out-Host
 .\SRConfig.exe --manage "E:\游戏\SnowRunner\Sources\Bin" Restore | Out-Host
 .\SRConfig.exe --manage "E:\游戏\SnowRunner\Sources\Bin" Uninstall | Out-Host
 ```

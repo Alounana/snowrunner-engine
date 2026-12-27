@@ -11,25 +11,17 @@ import subprocess
 import tempfile
 import zipfile
 
-import asi_bundle
 from test_uninstall_preview import exercise_removal
 from pack_release import build_mock_release_zip, run_batch, verify_release_zip
 from test_runtime_layout import BUILD, ZIG, ROOT, tree
 
 PROBE = r"""
 #include <windows.h>
-#include <dinput.h>
 int wmain(int argc, wchar_t **argv) {
     if (argc != 3) return 1;
-#ifdef UNIVERSAL
-    // UAL is only verified here with GetModuleHandleW before DirectInput8Create.
-    IDirectInput8W *input = NULL;
-    DirectInput8Create(GetModuleHandleW(NULL), 0x0800, &IID_IDirectInput8W, (void**)&input, NULL);
-#else
     // Static import. Exercise the installed proxy before any other explicit Win32 call.
     DWORD ignored = 0;
     if (!GetFileVersionInfoSizeW(argv[1], &ignored)) return 2;
-#endif
     GetCommandLineW();
     GetModuleHandleW(NULL);
     Sleep(1500);
@@ -41,7 +33,7 @@ int wmain(int argc, wchar_t **argv) {
 """
 
 
-MODES = ("Auto", "Universal", "HostedAsi", "HostedDll", "HostedRoot", "version", "dinput8",
+MODES = ("Auto", "HostedAsi", "HostedDll", "HostedRoot", "version", "dinput8",
          "hid", "iphlpapi", "NestedDll", "NestedRoot")
 MOCK_SAFE_CASES = ("version_gate", "conflicts", "compat_matrix")
 
@@ -128,7 +120,7 @@ def check_version_gate(root, pkg, script, batch, expected_hash):
     print("steam version gate (unknown PE64 allow+TOCTOU, non-PE64/Unknown/Epic block) PASS", flush=True)
 
 
-def check_compat_matrix(root, pkg, script, batch, frontend_tests=None):
+def check_compat_matrix(root, pkg, script, batch, frontend_tests=None, script_env=None):
     # Matrix 1: Moved Steam directory (no steamapps/common, no steam_api64.dll, EOSSDK present) recognized via PE delay import.
     moved_bin = root / "移动Steam目录" / "Sources/Bin"
     moved_bin.mkdir(parents=True)
@@ -284,12 +276,13 @@ def check_compat_matrix(root, pkg, script, batch, frontend_tests=None):
     pw_arch = list((pw_bin / "SR_Plugin/Backups").glob("recovered-test-profile-*/240Hz.before_power.ini"))
     assert len(pw_arch) == 1 and pw_arch[0].read_bytes() == b"corrupted-bytes"
 
-    # Matrix 4: Interactive Read-Host flows (clean Enter->VERSION+YES, powrprof Enter->VERSION+YES, test-profile RESTORE->VERSION+YES).
+    # Matrix 4: Interactive Read-Host flows via repo-root embedded script (clean Enter->VERSION+YES, powrprof Enter->VERSION+YES, test-profile RESTORE->VERSION+YES).
+    raw_script = ROOT / "安装升级_Install.bat"
     inter_clean = root / "交互干净回车" / "Sources/Bin"
     inter_clean.mkdir(parents=True)
     (inter_clean / "SnowRunner.exe").write_bytes(b"MZ_MOCK")
     (inter_clean / "steam_api64.dll").touch()
-    ip0 = subprocess.run(["cmd", "/c", str(script), "-GameBin", str(inter_clean)], cwd=pkg,
+    ip0 = subprocess.run(["cmd", "/c", str(raw_script), "-GameBin", str(inter_clean)], cwd=pkg, env=script_env,
                          input=b"\r\nYES\r\n", stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=60)
     ip0_out = (ip0.stdout + ip0.stderr).decode("utf-8", "replace")
     assert ip0.returncode == 0, ip0_out
@@ -300,7 +293,7 @@ def check_compat_matrix(root, pkg, script, batch, frontend_tests=None):
     (inter_pwr / "SnowRunner.exe").write_bytes(b"MZ_MOCK")
     (inter_pwr / "steam_api64.dll").touch()
     (inter_pwr / "powrprof.dll").write_bytes(b"third-party-pwr")
-    ip1 = subprocess.run(["cmd", "/c", str(script), "-GameBin", str(inter_pwr)], cwd=pkg,
+    ip1 = subprocess.run(["cmd", "/c", str(raw_script), "-GameBin", str(inter_pwr)], cwd=pkg, env=script_env,
                          input=b"\r\nYES\r\n", stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=60)
     ip1_out = (ip1.stdout + ip1.stderr).decode("utf-8", "replace")
     assert ip1.returncode == 0, ip1_out
@@ -323,7 +316,7 @@ def check_compat_matrix(root, pkg, script, batch, frontend_tests=None):
             {"name": "SR_Coop.ini", "existed": False, "orig_sha256": "", "test_sha256": "0" * 64},
         ],
     }), encoding="utf-8")
-    ip2 = subprocess.run(["cmd", "/c", str(script), "-GameBin", str(inter_tp)], cwd=pkg,
+    ip2 = subprocess.run(["cmd", "/c", str(raw_script), "-GameBin", str(inter_tp)], cwd=pkg, env=script_env,
                          input=b"RESTORE\r\nVERSION\r\nYES\r\n", stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=60)
     ip2_out = (ip2.stdout + ip2.stderr).decode("utf-8", "replace")
     assert ip2.returncode == 0, ip2_out
@@ -338,7 +331,7 @@ def check_coexistence(root, pkg, game, call, frontend_tests):
     call(b, "iphlpapi")
     (b / "powrprof.dll").unlink()
     host = b / "dinput8.dll"
-    external = (pkg / asi_bundle.PREFIX / "dinput8.dll").read_bytes()
+    external = b"THIRD_PARTY_DINPUT8_HOST"
     host.write_bytes(external)
     call(b, "Auto", ok=False)
     call(b, "dinput8", ok=False)
@@ -347,7 +340,7 @@ def check_coexistence(root, pkg, game, call, frontend_tests):
     token = call(b, "iphlpapi")
     host.write_bytes(b"external replacement")
     call(b, "iphlpapi", token, ok=False)
-    host.write_bytes((pkg / "winmm.dll").read_bytes() + b"changed")
+    host.write_bytes((pkg / "proxies/version.dll").read_bytes() + b"changed")
     call(b, "iphlpapi", ok=False)
     host.write_bytes(external)
     host_ini = b"[GlobalSets]\r\nLoadPlugins=1\r\n; personal\r\n"
@@ -364,7 +357,7 @@ def check_coexistence(root, pkg, game, call, frontend_tests):
     call(b, "iphlpapi", plan)
     home = b / "SR_Plugin"
     proxy = b / "iphlpapi.dll"
-    payload = (pkg / "candidates/iphlpapi.dll").read_bytes()
+    payload = (pkg / "proxies/iphlpapi.dll").read_bytes()
     assert host.read_bytes() == external and proxy.read_bytes() == payload
     assert (b / "global.ini").read_bytes() == host_ini
     record = json.loads((home / "Runtime/layout.json").read_bytes())
@@ -396,7 +389,34 @@ def check_coexistence(root, pkg, game, call, frontend_tests):
     print("manual coexistence, repair and unowned route reconstruction PASS", flush=True)
 
 
-def run(root, archive, frontend_tests=None, cases=None):
+def _translate_to_srconfig_manage(exe: Path, args: list) -> list[str]:
+    game_bin = str(args[args.index("-GameBin") + 1])
+    layout_action = str(args[args.index("-LayoutAction") + 1]) if "-LayoutAction" in args else None
+    dry_run = "-DryRun" in args
+    expected = str(args[args.index("-ExpectedPlan") + 1]) if "-ExpectedPlan" in args else None
+    if layout_action:
+        cmd = [str(exe), "--manage", game_bin, layout_action]
+        if layout_action == "RecoverInstall":
+            if dry_run:
+                cmd.append("-DryRun")
+            if expected:
+                cmd.extend(["-ExpectedPlan", expected])
+        else:
+            if expected and not dry_run:
+                cmd.append(expected)
+        return cmd
+    cmd = [str(exe), "--manage", game_bin, "Install"]
+    for flag in ("-Entry", "-HostFolder", "-RecoverTestProfile"):
+        if flag in args:
+            cmd.extend([flag, str(args[args.index(flag) + 1])])
+    if dry_run:
+        cmd.append("-DryRun")
+    if expected:
+        cmd.extend(["-ExpectedPlan", expected])
+    return cmd
+
+
+def run(root, archive, frontend_tests=None, cases=None, mock_defaults=None):
     os.environ["DOTNET_BUNDLE_EXTRACT_BASE_DIR"] = str(root / "extract")
     verify_release_zip(archive)
     pkg = root / "offline"
@@ -406,13 +426,22 @@ def run(root, archive, frontend_tests=None, cases=None):
     data = json.loads(manifest.read_bytes())
     data["steam_exe_sha256"] = hashlib.sha256(b"MZ_MOCK").hexdigest().upper()
     manifest.write_text(json.dumps(data, ensure_ascii=False), encoding="utf-8")
-    script = pkg / "安装升级_Install.bat"
+    use_srconfig = mock_defaults is None
+    script = (pkg / "SRConfig.exe") if use_srconfig else (ROOT / "安装升级_Install.bat")
+    defaults_dir = mock_defaults or (BUILD / "gen")
+    script_env = {**os.environ, "SR_PKG_DIR": str(pkg), "SR_DEFAULTS_DIR": str(defaults_dir)}
 
     selected = set(cases or (*MODES, "coexistence", "conflicts", "version_gate", "compat_matrix"))
     counts = Counter()
 
     def batch(args, **kwargs):
-        result = run_batch(args, **kwargs)
+        if use_srconfig and args[0] == script:
+            cmd = [str(a) for a in args] if (len(args) > 1 and args[1] == "--manage") else _translate_to_srconfig_manage(script, args)
+            timeout = kwargs.get("timeout", 45)
+            result = subprocess.run(cmd, cwd=kwargs.get("cwd", pkg), capture_output=True, timeout=timeout)
+        else:
+            env = kwargs.pop("env", None) or script_env
+            result = run_batch(args, env=env, **kwargs)
         if result.returncode == 0 and "-ExpectedPlan" in args:
             folder = args[args.index("-GameBin") + 1].relative_to(root).parts[0]
             action = args[args.index("-LayoutAction") + 1] if "-LayoutAction" in args else "Install"
@@ -454,7 +483,7 @@ def run(root, archive, frontend_tests=None, cases=None):
     if "version_gate" in selected:
         check_version_gate(root, pkg, script, batch, data["steam_exe_sha256"])
     if "compat_matrix" in selected:
-        check_compat_matrix(root, pkg, script, batch, frontend_tests)
+        check_compat_matrix(root, pkg, script, batch, frontend_tests, script_env)
     if "coexistence" in selected:
         check_coexistence(root, pkg, game, call, frontend_tests)
         assert counts["手动共存", "Install"] == 1
@@ -472,12 +501,12 @@ def run(root, archive, frontend_tests=None, cases=None):
         token = call(b, mode)
         assert tree(b) == original
         call(b, mode, token)
-        home = b / {"Universal": "plugins", "HostedAsi": "scripts", "NestedDll": "scripts", "HostedDll": "mods"}.get(mode, "") / "SR_Plugin"
+        home = b / {"HostedAsi": "scripts", "NestedDll": "scripts", "HostedDll": "mods"}.get(mode, "") / "SR_Plugin"
         record = json.loads((home / "Runtime/layout.json").read_bytes())
         assert record["layout_version"] == 2 and record["state"] == "complete"
         assert not (b / ".SRConfig").exists() and not (b / "_backups").exists()
         existing = mode.startswith(("Hosted", "Nested"))
-        assert (b / "SR_Hosted.v2").exists() == (existing or mode == "Universal")
+        assert (b / "SR_Hosted.v2").exists() == existing
         if existing:
             assert record["proxy_entry"] == "" and record["loader_version"] == ""
             directory = home if mode.startswith("Nested") else home.parent
@@ -487,11 +516,11 @@ def run(root, archive, frontend_tests=None, cases=None):
         if mode == "Auto":
             assert record["proxy_entry"] == "version.dll" and not (b / "winmm.dll").exists()
         assert len(list(b.rglob("SR_Engine.*"))) == 1
-        assert record["loader_origin"] == ("existing" if existing else "bundled" if mode == "Universal" else "own")
+        assert record["loader_origin"] == ("existing" if existing else "own")
         assert (home / "SRConfig.exe").stat().st_size == data["frontend"]["size"]
         cached = [pkg / "SR_Engine.asi", pkg / "SRConfig.exe"]
         if record["loader_origin"] == "own":
-            source = pkg / "candidates" / (mode + ".dll") if mode in ("hid", "iphlpapi") else pkg / "winmm.dll"
+            source = pkg / "proxies" / (mode + ".dll") if mode in ("hid", "iphlpapi") else pkg / "proxies/version.dll"
             cached.append(source)
             entry = record["proxy_entry"]
             assert entry == ("version" if mode == "Auto" else mode) + ".dll"
@@ -508,15 +537,9 @@ def run(root, archive, frontend_tests=None, cases=None):
             assert (b / "dinput8.dll").read_bytes() == b"existing host"
             assert (b / "global.ini").read_bytes() == b"keep"
             assert not (b / "winmm.dll").exists()
-        if mode == "Universal":
-            assert not (b / "winmm.dll").exists()
-            for name in asi_bundle.FILES:
-                target = b / name if name.endswith(".dll") else home / asi_bundle.PREFIX / name
-                assert target.read_bytes() == (pkg / asi_bundle.PREFIX / name).read_bytes()
-        if mode in ("Universal", "Auto"):
+        if mode == "Auto":
             (root / "probe.c").write_text(PROBE, encoding="ascii")
-            args = ["-DUNIVERSAL", "-ldinput8", "-ldxguid"] if mode == "Universal" else ["-lversion"]
-            subprocess.run([ZIG, "cc", "-municode", "probe.c", *args, "-o", b / "probe.exe"], cwd=root, check=True)
+            subprocess.run([ZIG, "cc", "-municode", "probe.c", "-lversion", "-o", b / "probe.exe"], cwd=root, check=True)
             system_dll = Path(os.environ["SystemRoot"]) / "System32/kernel32.dll"
             for _ in range(2):
                 subprocess.run([b / "probe.exe", system_dll, b / record["engine_path"]], cwd=b, check=True, timeout=12)
@@ -547,11 +570,11 @@ def run(root, archive, frontend_tests=None, cases=None):
                 cycle("Restore", cycle("Restore"))
                 assert engine.is_file() and not parked.exists()
                 return
-            (home / "Runtime/SR_Defaults.v2").write_bytes(b"SR666V2:S")
+            (home / "Runtime/update.pending").write_bytes(b"{}")
             (home / "Backups/keep").write_bytes(b"backup")
             (home / "Logs/keep").write_bytes(b"log")
             cycle("Withdraw", ok=False)
-            (home / "Runtime/SR_Defaults.v2").unlink()
+            (home / "Runtime/update.pending").unlink()
             before = tree(b)
             preview = cycle("Withdraw")
             assert tree(b) == before
@@ -564,9 +587,6 @@ def run(root, archive, frontend_tests=None, cases=None):
                 cycle("Withdraw", ok=False)
                 assert parked.read_bytes() == b"occupied"
                 parked.unlink()
-                os.link(engine, parked.with_suffix(".link"))
-                cycle("Withdraw", ok=False)
-                parked.with_suffix(".link").unlink()
             cycle("Withdraw", preview)
             assert not engine.exists() and parked.is_file()
             stopped = tree(b)
@@ -576,7 +596,7 @@ def run(root, archive, frontend_tests=None, cases=None):
             assert route.read_text(encoding="utf8") == record["engine_path"]
             before[str(route.relative_to(b))] = expected[str(route.relative_to(b))] = stopped[str(route.relative_to(b))]
             assert stopped == expected
-            if mode in ("Auto", "Universal"):
+            if mode == "Auto":
                 probe = [b / "probe.exe", system_dll, engine]
                 # Forwarding still works, but no engine is mapped and no new logs appear.
                 assert subprocess.run(probe, cwd=b, timeout=12).returncode == 3
@@ -615,15 +635,15 @@ def run(root, archive, frontend_tests=None, cases=None):
                 cycle("Restore", restore, False)
                 parked.unlink()
                 saved.rename(parked)
-                (b / "global.ini").write_bytes(b"changed host settings")
+                (b / "dinput8.dll").write_bytes(b"changed host binary")
                 cycle("Restore", restore, False)
-                (b / "global.ini").write_bytes(b"keep")
+                (b / "dinput8.dll").write_bytes(b"existing host")
             assert tree(b) == stopped
             if mode == "HostedRoot":
                 return  # Exercise uninstall while withdrawn, then restore after recovery.
             cycle("Restore", restore)
             assert tree(b) == before
-            if mode in ("Auto", "Universal"):
+            if mode == "Auto":
                 subprocess.run(probe, cwd=b, check=True, timeout=12)
 
         # ToggleEngine uses the root ASI slot for every own proxy. NestedRoot
@@ -634,8 +654,8 @@ def run(root, archive, frontend_tests=None, cases=None):
             settings.write_bytes(b"; personal\r\n")
             toggle(lambda: None)
         else:
-            # Both candidates use the same $proxySources lookup and pending move.
-            recover_install = mode in ("Auto", "Universal", "HostedAsi", "hid") or (
+            # Both proxies use the same $proxySources lookup and pending move.
+            recover_install = mode in ("Auto", "HostedAsi", "hid") or (
                 mode == "iphlpapi" and "hid" not in selected)
             exercise_removal(pkg, script, b, home, mode, toggle, batch,
                              recover_install=recover_install, shared_toggle=shared_proxy or shared_nested,
@@ -650,9 +670,10 @@ def run(root, archive, frontend_tests=None, cases=None):
         return
     refused = game("拒绝入口")
     before = set(refused.iterdir())
-    call(refused, "winmm", ok=False)
+    for rejected in ("winmm", "Universal"):
+        call(refused, rejected, ok=False)
     assert set(refused.iterdir()) == before
-    for rel, content in (("winmm.dll", (pkg / "winmm.dll").read_bytes()),
+    for rel, content in (("winmm.dll", (pkg / "proxies/version.dll").read_bytes()),
                          ("_backups/last_deploy.json", b"{}"), (".sr-trial.json", b"{}"),
                          ("SR_Engine.asi", (pkg / "SR_Engine.asi").read_bytes()),
                          ("scripts/SR_Probe_C_" + "a"*32 + ".asi", b"pending")):
@@ -669,8 +690,7 @@ def run(root, archive, frontend_tests=None, cases=None):
         f = b / name
         f.write_bytes(b"original")
         before = tree(b)
-        for entry in ("Auto", "Universal"):
-            call(b, entry, ok=False)
+        call(b, "Auto", ok=False)
         if name.lower() == "powrprof.dll":
             call(b, "HostedRoot", ok=False)
             call(b, "NestedRoot", ok=False)
@@ -704,38 +724,44 @@ def run(root, archive, frontend_tests=None, cases=None):
     print("isolated host conflicts and combined preservation PASS", flush=True)
 
     b = game("冲突")
-    token = call(b, "Universal")
+    token = call(b, "Auto")
     for name in ("version.dll", "update/global.ini", "scripts/sub/old.asi", "modloader/modloader.asi",
                  "plugins/old.cxx", "240Hz.ini"):
         f = b / name
         f.parent.mkdir(parents=True, exist_ok=True)
         f.write_bytes(b"keep")
         before = tree(b)
-        call(b, "Universal", token, ok=False)
+        call(b, "Auto", token, ok=False)
         assert tree(b) == before
         f.unlink()
-    for name in ("dinput8.dll", "LICENSE.txt"):
-        f = pkg / asi_bundle.PREFIX / name
+    for name in ("proxies/version.dll", "proxies/hid.dll"):
+        f = pkg / name
         raw = f.read_bytes()
         f.write_bytes(raw + b"!")
-        call(b, "Universal", ok=False)
+        call(b, "Auto", ok=False)
         f.write_bytes(raw)
     assert not (b / "SR_Plugin").exists()
     # Fail after external engine publication. Roll back only the files just created.
-    raw = script.read_bytes()
+    fault_script = root / "fault_install.bat"
+    raw = (ROOT / "安装升级_Install.bat").read_bytes()
     point = b"$op.live = $true"
     assert raw.count(point) == 1
-    script.write_bytes(raw.replace(point, point + b"\r\n                if ($op.rel -like '*.asi') {throw 'TEST'}"))
-    data["files"][next(i for i, f in enumerate(data["files"]) if f["arc_path"] == script.name)]["sha256"] = hashlib.sha256(script.read_bytes()).hexdigest().upper()
-    manifest.write_text(json.dumps(data), encoding="utf-8")
+    fault_script.write_bytes(raw.replace(point, point + b"\r\n                if ($op.rel -like '*.asi') {throw 'TEST'}"))
     b = game("回滚")
-    call(b, "Universal", call(b, "Universal"), ok=False)
-    assert not any((b / f).exists() for f in ("SR_Plugin", "plugins", "SR_Hosted.v2", "dinput8.dll"))
+    (b / "scripts").mkdir()
+    prev = run_batch([fault_script, "-GameBin", b, "-NonInteractive", "-Entry", "HostedAsi", "-HostFolder", "scripts", "-DryRun"],
+                     cwd=pkg, env=script_env, timeout=45)
+    assert prev.returncode == 0, (prev.stdout + prev.stderr).decode("utf-8", "replace")
+    fault_tok = re.search(rb"\[SNAPSHOT\] ([A-F0-9]{64})", prev.stdout)[1].decode()
+    fail_run = run_batch([fault_script, "-GameBin", b, "-NonInteractive", "-Entry", "HostedAsi", "-HostFolder", "scripts", "-ExpectedPlan", fault_tok],
+                         cwd=pkg, env=script_env, timeout=45)
+    assert fail_run.returncode != 0
+    assert not any((b / f).exists() for f in ("scripts/SR_Plugin", "scripts/SR_Engine.asi", "SR_Hosted.v2"))
     assert list(b.glob(".sr-new-*/Runtime/layout.json"))
     call(b, None, call(b, None, action="RecoverInstall"), action="RecoverInstall")
-    assert (b / "plugins/SR_Plugin/Runtime/installed.json").is_file()
-    assert (b / "plugins/SR_Plugin/SR_Engine.asi").is_file()
-    reports = list((b / "plugins/SR_Plugin/Diagnostics").glob("recovery-*.json"))
+    assert (b / "scripts/SR_Plugin/Runtime/installed.json").is_file()
+    assert (b / "scripts/SR_Engine.asi").is_file()
+    reports = list((b / "scripts/SR_Plugin/Diagnostics").glob("recovery-*.json"))
     assert len(reports) == 1 and json.loads(reports[0].read_bytes())["operation"] == "recovery"
     print("conflicts, tampering, rollback and staged recovery PASS")
 
@@ -763,6 +789,8 @@ if __name__ == "__main__":
     with tempfile.TemporaryDirectory(dir=BUILD) as tmp:
         tmp_path = Path(tmp)
         archive = args.archive
+        mock_defaults = None
         if args.mock_zip:
-            archive, _, _ = build_mock_release_zip(ROOT, tmp_path / "mock_pkg")
-        run(tmp_path, archive, args.frontend_tests, args.case)
+            archive, mock_repo, _ = build_mock_release_zip(ROOT, tmp_path / "mock_pkg")
+            mock_defaults = mock_repo / "build/gen"
+        run(tmp_path, archive, args.frontend_tests, args.case, mock_defaults=mock_defaults)

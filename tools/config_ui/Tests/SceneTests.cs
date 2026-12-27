@@ -46,7 +46,17 @@ internal static partial class PluginTools
         try { ManageIncident(bin,item,true); } catch (IOException) { blocked=true; }
         Require(blocked && File.Exists(archive),"incident protected");
         EndPreservation(bin,token,s.Id);
-        ManageIncident(bin,item,true);
-        Require(!File.Exists(archive),"incident released");
+        // #36: Simulate disk move (new FileId + changed CreationTimeUtc) on sealed incident -> still visible, exportable, and deletable.
+        string migratedCopy = archive + ".migrated";
+        File.Copy(archive, migratedCopy, true);
+        File.Delete(archive);
+        File.Move(migratedCopy, archive);
+        File.SetCreationTimeUtc(archive, DateTime.UtcNow.AddDays(-2));
+        var (listed, skipped) = Incidents(bin);
+        Require(skipped == 0 && listed.Length == 1 && listed[0].Registered && listed[0].Migrated, "migrated incident stays visible and registered");
+        string exported = ManageIncident(bin, listed[0], false);
+        Require(File.Exists(exported), "migrated incident exportable");
+        ManageIncident(bin, listed[0], true);
+        Require(!File.Exists(archive) && !File.Exists(archive + ".seal"), "migrated incident released with seal");
     }
 }

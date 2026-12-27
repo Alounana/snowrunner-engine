@@ -1,12 +1,13 @@
 using System.IO;
 using System.IO.Compression;
+using System.Runtime.InteropServices;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 using Microsoft.Win32.SafeHandles;
 
 internal static partial class PluginTools
 {
-    internal record Incident(string Path,string Id,string Hash,DateTime Created,string Summary,bool Registered)
+    internal record Incident(string Path,string Id,string Hash,DateTime Created,string Summary,bool Registered,bool Migrated=false)
     {
         public override string ToString() => $"{Created.ToLocalTime():yyyy-MM-dd HH:mm:ss}   {Summary.Split('\n')[0]}";
     }
@@ -38,18 +39,28 @@ internal static partial class PluginTools
         if(summary.Length>65536 || !summary.StartsWith(m.Groups[1].Value+"\n",StringComparison.Ordinal))
             throw new IOException("现场局次不符");
         DateTime created=File.GetCreationTimeUtc(file);
-        bool registered=false;
+        bool registered=false, migrated=false;
         if(LayoutItem(file+".seal",false)) {
-            using var doc=ReadLayoutRecord(file+".seal");
-            registered=doc.RootElement.Deserialize<Seal>()==new Seal(identity.Id,identity.Hash,created.Ticks);
-            if(!registered) throw new IOException("现场身份改变");
+            try {
+                using var doc=ReadLayoutRecord(file+".seal");
+                var seal=doc.RootElement.Deserialize<Seal>();
+                if(seal!=null && Names.Equals(seal.Hash, identity.Hash)) {
+                    registered=true;
+                    migrated=seal.Id!=identity.Id || seal.Created!=created.Ticks;
+                    if(seal.Created>0 && seal.Created<=DateTime.MaxValue.Ticks)
+                        created=new DateTime(seal.Created,DateTimeKind.Utc);
+                }
+            } catch(Exception e) when (e is IOException or JsonException or UnauthorizedAccessException) {
+                registered=false;
+            }
         }
-        return new(file,identity.Id,identity.Hash,created,summary,registered);
+        return new(file,identity.Id,identity.Hash,created,summary,registered,migrated);
     }
 
-    internal static (Incident[] Items,int Skipped) Incidents(string bin)
+    internal static (Incident[] Items,int Skipped) Incidents(string bin, ConfigCopy? copy = null)
     {
-        string dir=Path.Combine(bin,ResolveLayout(bin).Diagnostics);
+        string dir=Path.Combine(bin,ResolveLayout(bin, copy).Diagnostics);
+        if (!LayoutItem(dir, true)) return ([], 0);
         NoLink(dir);
         var list=new List<Incident>();
         int skipped=0;
@@ -60,28 +71,35 @@ internal static partial class PluginTools
         return (list.OrderByDescending(i=>i.Created).ToArray(),skipped);
     }
 
-    internal static string ManageIncident(string bin,Incident item,bool release)
+    internal static string ManageIncident(string bin,Incident item,bool release, ConfigCopy? copy = null)
     {
-        var l=ResolveLayout(bin);
+        var l=ResolveLayout(bin, copy);
         string dir=Path.Combine(bin,l.Diagnostics);
         if(!Names.Equals(dir,Path.GetDirectoryName(item.Path)) || !IncidentName.IsMatch(Path.GetFileName(item.Path)))
             throw new IOException("登记目录已变化");
-        using var lease=release ? new SaveStore(bin).Enter() : null;
-        if (release) RequireFreeIncident(bin,item);
+        using var lease=release ? new SaveStore(bin, copy).Enter() : null;
+        if (release && copy == null) RequireFreeIncident(bin,item);
         var pins=new List<SafeFileHandle>();
         try {
             var target = new DirectoryInfo(dir);
             for(var d=target;d!=null;d=d.Parent)
                 pins.Add(OpenPinnedDirectory(d, IsManagedStrictDir(d, target, bin)));
-            if(release && (!item.Registered || !InspectIncident(item.Path).Registered))
-                throw new IOException("登记无法确认，保留原件");
             using var handle=CreateFileW(item.Path,release?0x80010000u:0x80000000u,0,IntPtr.Zero,3,0x00200000,IntPtr.Zero);
-            if(handle.IsInvalid) throw new IOException("现场正被占用或已移动");
+            if(handle.IsInvalid) {
+                int err = Marshal.GetLastWin32Error();
+                throw new IOException("现场正被占用或已移动 · " + FileAccessBoundary.FormatWin32AccessFailure("独占现场包", item.Path, err));
+            }
             using var input=new FileStream(handle,FileAccess.Read);
-            if(FileIdentity(input)!=(item.Id,item.Hash)) throw new IOException("现场已变化，请刷新");
+            if(!Names.Equals(FileIdentity(input).Hash, item.Hash)) throw new IOException("现场内容已变化，请刷新");
             if(release) {
                 if(!SetFileInformationByHandle(handle,4,[1],1)) throw new IOException("无法释放现场");
-                return "已释放现场，保留退出报告和导出的反馈包。";
+                try {
+                    string sealPath = item.Path + ".seal";
+                    if (LayoutItem(sealPath, false)) { NoLink(sealPath); File.Delete(sealPath); }
+                } catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
+                return item.Registered
+                    ? "已释放现场，保留退出报告和导出的反馈包。"
+                    : "已按内容核对并释放未登记/密封失效的现场，保留退出报告和导出的反馈包。";
             }
             string dest=Path.Combine(bin,l.Feedback);
             if (!LayoutItem(dest,true)) Directory.CreateDirectory(dest);

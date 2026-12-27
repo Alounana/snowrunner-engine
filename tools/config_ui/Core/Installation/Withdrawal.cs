@@ -1,4 +1,5 @@
 using System.IO;
+using System.Runtime.InteropServices;
 using System.Text;
 
 internal static partial class PluginTools
@@ -9,29 +10,15 @@ internal static partial class PluginTools
         CheckProgramLocation(home,ScanPlugins(bin,dedicated:true,data:home),expected);
         string At(string name)=>Path.Combine(bin,name);
         string runtime=At(Path.Combine(home,"Runtime"));
-        if (LayoutItem(At(Marker),false) || LayoutItem(At(".sr-trial.json"),false) ||
+        if (LayoutItem(At(".sr-trial.json"),false) ||
             Directory.EnumerateFileSystemEntries(bin,".sr-new-*").Any() ||
-            LayoutItem(At("_backups"),true) && LayoutItem(At(LastDeploy),false) ||
-            LayoutItem(At(".SRConfig"),true) && LayoutItem(At(@".SRConfig\busy"),false))
-            throw new IOException("请先核对试加载、开发部署或未完成操作 "+bin);
+            LayoutItem(At(".SRConfig"),true) && IsBusyLeaseHeld(At(".SRConfig")))
+            throw new IOException("请先核对试加载或未完成操作 "+bin);
         if (LayoutItem(runtime,true)) {
             if (Directory.EnumerateFileSystemEntries(runtime,"*.pending").Any(p=>
                 !recovering || Path.GetFileName(p)!="removal.pending"))
                 throw new IOException("存在未完成事务 "+runtime);
-            foreach (string name in new[]{Marker,"SR_Switch.v2"})
-                if (LayoutItem(Path.Combine(runtime,name),false)) throw new IOException("请先核对并结束救援 "+runtime);
         }
-        string diagnostics=At(Path.Combine(home,"Diagnostics"));
-        if (!recovering && LayoutItem(diagnostics,true) && Directory.EnumerateFileSystemEntries(diagnostics,"Rescue-*.json").Any() &&
-            !LayoutItem(Path.Combine(runtime,"SR_Engine.disabled"),false) &&
-            InspectRescue(bin).Locked) throw new IOException("请先核对救援历史 "+diagnostics);
-        string backups=At(Path.Combine(home,"Backups"));
-        if (LayoutItem(backups,true))
-            foreach (var group in Directory.EnumerateDirectories(backups)) {
-                NoLink(group);
-                foreach (var name in new[]{"pending.json","ACTIVE_DEFAULT_PROFILE.json","ACTIVE_POWER_TEST.json"})
-                    if (LayoutItem(Path.Combine(group,name),false)) throw new IOException("请先恢复配置 "+group);
-            }
     }
 
     static string GameNotice(string bin) => GameEvidence!="" && Digest(Path.Combine(bin,"SnowRunner.exe"))==GameEvidence
@@ -160,12 +147,18 @@ internal static partial class PluginTools
         if (expected==null) return report+"\n[SNAPSHOT] "+token;
         if (token!=expected) throw new IOException("预演已变化");
         Idle(bin);
-        using var parents=new UpdatePins(Path.GetDirectoryName(root)!);
-        if (!hasHome && !CreateDirectoryW(NativePath(root),IntPtr.Zero)) throw new IOException(root);
-        using var pins=new UpdatePins(root);
-        if (!hasRuntime && !CreateDirectoryW(NativePath(runtime),IntPtr.Zero)) throw new IOException(runtime);
-        using var guard=new UpdatePins(runtime);
-        using var lease=UpdateLease(root);
+        using var parents=new UpdatePins(Path.GetDirectoryName(root)!, bin);
+        if (!hasHome && !CreateDirectoryW(NativePath(root),IntPtr.Zero)) {
+            int err = Marshal.GetLastWin32Error();
+            throw new IOException(FileAccessBoundary.FormatWin32AccessFailure("创建插件目录", root, err));
+        }
+        using var pins=new UpdatePins(root, bin);
+        if (!hasRuntime && !CreateDirectoryW(NativePath(runtime),IntPtr.Zero)) {
+            int err = Marshal.GetLastWin32Error();
+            throw new IOException(FileAccessBoundary.FormatWin32AccessFailure("创建 Runtime 目录", runtime, err));
+        }
+        using var guard=new UpdatePins(runtime, bin);
+        using var lease=UpdateLease(root, bin);
         if (!ToggleEngine(bin,restore,null).EndsWith(token,StringComparison.Ordinal)) throw new IOException("预演已变化");
         if (!recorded) {
             string temp=route+"."+Guid.NewGuid().ToString("N");

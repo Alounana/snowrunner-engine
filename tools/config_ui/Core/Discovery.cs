@@ -47,7 +47,6 @@ internal static partial class PluginTools
         {
             string candidate = Path.Combine(root.FullName, sub);
             if (!File.Exists(Path.Combine(candidate, "SnowRunner.exe"))) continue;
-            FileAccessBoundary.NoLinkWithin(candidate, root.FullName);
             hits.Add(Bin(candidate));
         }
 
@@ -72,8 +71,6 @@ internal static partial class PluginTools
         }
         if (parent==null) return [];
         try {
-            NoLink(local.FullName);
-            if (local.Parent!=null) NoLink(local.Parent.FullName);
             return [Bin(parent.FullName)];
         } catch (Exception e) when (e is IOException or UnauthorizedAccessException) { return []; }
     }

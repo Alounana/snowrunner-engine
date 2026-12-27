@@ -60,6 +60,7 @@ public partial class EraWindow
     void Browse(int direction)
     {
         if (browsing || settingsBusy || ActiveScope != null) return;
+        DismissInlineEditor(commit: true, refresh: false);
         int next = visitIndex + direction;
         if (next < 0 || next >= visits.Count) return;
         browsing = true;

@@ -22,9 +22,17 @@ public partial class EraWindow
     void SetMonitorPage(bool show)
     {
         CloseTerminalNav();
-        if (show == Monitoring || settingsBusy || ActiveScope != null || SettingsPanel.IsVisible) return;
+        if (show == Monitoring || settingsBusy || ActiveScope != null) return;
+        DismissInlineEditor(commit: true, refresh: false);
+        if (show && SettingsPanel.IsVisible)
+        {
+            coordinator.InvalidateReadDomain(ReadDomain.Settings);
+            StopSettingsBusyVisual();
+            SettingsPanel.Visibility = SettingsFooterBar.Visibility = Visibility.Collapsed;
+            ConfigPanel.Visibility = FooterBar.Visibility = Visibility.Visible;
+        }
         if (show) monitorReturnOffset = ListScroll.VerticalOffset;
-        ConfigPanel.Visibility = FooterBar.Visibility = SettingsSwitch.Visibility = show ? Visibility.Collapsed : Visibility.Visible;
+        ConfigPanel.Visibility = FooterBar.Visibility = show ? Visibility.Collapsed : Visibility.Visible;
         MonitorShell.Visibility = MonitorFooterBar.Visibility = show ? Visibility.Visible : Visibility.Collapsed;
         MonitorSwitch.Content = show ? "[配置终端]" : "[运行监测]";
         TerminalTitle.Text = show ? "SNOWRUNNER 运行监测" : (EditingCopy ? "SNOWRUNNER 配置副本" : "SNOWRUNNER 配置终端");
@@ -174,10 +182,21 @@ public partial class EraWindow
 
         var right = new DockPanel();
         var logHdrRow = new DockPanel { Margin = new Thickness(0, 0, 0, 10) };
+        var logTools = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
         var logSub = Txt("每 2 秒后台观测 · 离页不丢记录", "#7989B0", 11);
         logSub.VerticalAlignment = VerticalAlignment.Center;
-        DockPanel.SetDock(logSub, Dock.Right);
-        logHdrRow.Children.Add(logSub);
+        logSub.Margin = new Thickness(0, 0, 8, 0);
+        logTools.Children.Add(logSub);
+        var copyMonBtn = MakeBtn("⟨复制⟩", "#80C8E0", CopyMonitorLogs, pad: new Thickness(4, 0, 4, 0));
+        copyMonBtn.FontSize = 11.5;
+        copyMonBtn.ToolTip = "复制全部运行记录到剪贴板";
+        logTools.Children.Add(copyMonBtn);
+        var exportMonBtn = MakeBtn("⟨导出⟩", "#88D098", ExportMonitorLogs, pad: new Thickness(4, 0, 4, 0));
+        exportMonBtn.FontSize = 11.5;
+        exportMonBtn.ToolTip = "将全部运行记录导出为文本文件";
+        logTools.Children.Add(exportMonBtn);
+        DockPanel.SetDock(logTools, Dock.Right);
+        logHdrRow.Children.Add(logTools);
         var heading = new TextBlock { FontSize = 15, FontWeight = FontWeights.Bold };
         logHdrRow.Children.Add(heading);
         DockPanel.SetDock(logHdrRow, Dock.Top);
@@ -197,12 +216,12 @@ public partial class EraWindow
             int cnt = monitorEntries.Children.Count;
             if (!followMonitor)
             {
-                logSub.Text = $"⏸ 回看中 · {cnt}/60 · 滚到底恢复";
+                logSub.Text = $"⏸ 回看中 · {cnt}/{MonitorHistoryLimit} · 滚到底恢复";
                 logSub.Foreground = Ink(sbMode ? "#C4C8D0" : "#E8B058");
             }
             else
             {
-                logSub.Text = $"● 实时跟随 · {cnt}/60 · 每 2 秒观测";
+                logSub.Text = $"● 实时跟随 · {cnt}/{MonitorHistoryLimit} · 每 2 秒观测";
                 logSub.Foreground = Ink(sbMode ? "#6E7480" : ovMode ? "#B07676" : tkMode ? "#7989B0" : "#789288");
             }
         };
@@ -320,7 +339,9 @@ public partial class EraWindow
                 }
             }
 
-            codeTag.Text = EditingCopy ? "MAGI // COPY · ISOLATED"
+            bool hasLiveTelemetry = reading.Running || reading.Alert || gameBin != null ||
+                reading.Game is not ("等待检测" or "未定位" or "独立副本");
+            codeTag.Text = EditingCopy && !hasLiveTelemetry ? "MAGI // COPY · ISOLATED"
                 : sb ? "MAGI // STANDBY · NO PLUGIN"
                 : ov ? st switch
                 {
@@ -333,16 +354,16 @@ public partial class EraWindow
                     MagiState.EngineLost => "OVERRIDE // PLUG LOST",
                     _ => "OVERRIDE // ABORTED"
                 }
-                : "MAGI // " + st.ToString().ToUpperInvariant();
-            codeTag.Foreground = Ink(EditingCopy ? CBlue : lCol);
+                : (EditingCopy ? "MAGI // COPY + LIVE · " : "MAGI // ") + st.ToString().ToUpperInvariant();
+            codeTag.Foreground = Ink(EditingCopy && !hasLiveTelemetry ? CBlue : lCol);
 
-            rdGame.val.Text = EditingCopy ? "副本模式（未绑定游戏）" : sb ? "未识别" : reading.Game; rdGame.val.Foreground = Ink(EditingCopy ? CBlue : gCol);
-            rdEng.val.Text = EditingCopy ? "仅作用于当前副本" : sb ? "未安装或未定位" : reading.Engine; rdEng.val.Foreground = Ink(EditingCopy ? CBlue : eCol);
-            rdLink.val.Text = EditingCopy ? "未关联真实游戏进程" : linkLabel; rdLink.val.Foreground = Ink(EditingCopy ? CBlue : lCol);
+            rdGame.val.Text = (EditingCopy && !hasLiveTelemetry) ? "等待游戏（副本编辑中）" : (sb && !hasLiveTelemetry) ? "未识别" : reading.Game; rdGame.val.Foreground = Ink(EditingCopy && !hasLiveTelemetry ? CBlue : gCol);
+            rdEng.val.Text = (EditingCopy && !hasLiveTelemetry) ? "编辑目标：当前副本" : (sb && !hasLiveTelemetry) ? "未安装或未定位" : reading.Engine; rdEng.val.Foreground = Ink(EditingCopy && !hasLiveTelemetry ? CBlue : eCol);
+            rdLink.val.Text = (EditingCopy && !hasLiveTelemetry) ? "独立后台监测中" : linkLabel; rdLink.val.Foreground = Ink(EditingCopy && !hasLiveTelemetry ? CBlue : lCol);
 
-            MonitorFooterTip.Text = EditingCopy ? "独立副本视图 · 仅预览监测界面与本地状态，不影响真实游戏；实时抓拍需切回游戏目录 · Esc 返回"
-                : sb ? "未检测到配套插件 · 请前往设置终端安装或指定游戏目录 · Esc 返回"
-                : ov ? "救援模式进行中 · 原 3 份 INI 未被改写 · Esc 返回"
+            MonitorFooterTip.Text = EditingCopy ? "当前编辑配置副本 · 后台游戏监测、抓拍与日志查看仍独立可用 · Esc 返回"
+                : sb ? (hasLiveTelemetry ? "实时遥测保持展示 · 如需管理插件配置，请前往设置终端定位或安装 · Esc 返回" : "未检测到配套插件 · 请前往设置终端安装或指定游戏目录 · Esc 返回")
+                : ov ? "救援模式进行中 · 个人 INI 仍可随时编辑保存（解除救援后生效） · Esc 返回"
                 : "每 2 秒检查一次 · 离开页面后仍在后台监测 · Esc 返回";
 
             magi.Apply(reading, mode, perf);
@@ -354,19 +375,18 @@ public partial class EraWindow
 
             capture.Tag = sb ? "Standby" : ov ? "Override" : tokyo ? "Tokyo" : "Normal";
             capture.Content = requesting ? "░▒▓  [26] 等待游戏导出…  ▓▒░"
-                : EditingCopy ? "◇  [26] 独立副本 · 实时抓拍需切回真实游戏目录  ◇"
                 : sb ? "▪ □  [26] 封锁中 · 未识别插件，暂不可抓拍  □ ▪"
                 : ov ? "▲ ▓  [26] 立即抓拍 · 保存默认基准快照  ▓ ▲"
                 : tokyo ? "◈ ✦  [26] 立即抓拍 · 保存黑匣子快照  ✦ ◈"
                 : "░▒▓  [26] 立即抓拍 · 保存黑匣子快照  ▓▒░";
             capture.IsEnabled = !requesting;
-            status.Text = EditingCopy ? "当前处于独立副本（未绑定真实游戏进程）：监测页面可正常浏览，不会向真实游戏发送抓拍信号。" :
-                requesting || !captureStatus.StartsWith("启动游戏") ? captureStatus :
+            status.Text = requesting || !captureStatus.StartsWith("启动游戏") ? captureStatus :
                 sb ? "未识别插件，暂不可抓拍；请前往设置终端安装或定位。" :
-                !reading.Running ? "启动游戏后可在这里抓拍黑匣子快照。" : "抓拍会将当前黑匣子快照保存到本机。";
+                !reading.Running ? "启动游戏后可在这里抓拍黑匣子快照。" :
+                EditingCopy ? "当前编辑配置副本；抓拍将直接向运行中的游戏发送请求。" : "抓拍会将当前黑匣子快照保存到本机。";
             status.Foreground = Ink(sb ? "#828894" : ov ? "#C49090" : tokyo ? "#8FA0CC" : CText);
             pack.IsEnabled = !exportingIncident;
-            pack.Visibility = !sb && incident?.Archive != null ? Visibility.Visible : Visibility.Collapsed;
+            pack.Visibility = incident?.Archive != null ? Visibility.Visible : Visibility.Collapsed;
             pack.Content = reading == incident ? "[生成本局反馈包]" : "[取回上次异常现场]";
         };
 

@@ -41,6 +41,7 @@ static class LoadTrialTests
             string? image = PluginTools.ProcessImagePath(self);
             Check(image != null && string.Equals(image, Environment.ProcessPath, StringComparison.OrdinalIgnoreCase),
                 "query process image path");
+            Check(GameProcessLocator.IsSameSession(self, self.SessionId), "same session probe works");
         }
         string source = Path.Combine(bin, "host.c");
         File.WriteAllText(source, Host);
@@ -88,12 +89,15 @@ static class LoadTrialTests
         Reject(() => Trial.Cleanup(bin));
         Check(File.Exists(saved) && File.Exists(probe), "hard link removed");
         File.Delete(saved);
+        // #36: Replacing probe with identical bytes (new FileId / disk move) is now allowed to clean up by SHA-256.
         File.Move(probe, saved);
         File.Copy(saved, probe);
-        Reject(() => Trial.Cleanup(bin));
-        Check(File.Exists(probe), "same bytes replacement removed");
-        File.Delete(probe);
-        File.Move(saved, probe);
+        File.Delete(saved);
+        Trial.Cleanup(bin);
+        Check(!Trial.Pending(bin) && Files().Length == 0, "cleanup succeeds after probe FileId change");
+
+        using (new Trial(bin)) { }
+        probe = Directory.GetFiles(inner).Single();
         Directory.Move(inner, inner + ".old");
         using (var link = Process.Start(new ProcessStartInfo("cmd.exe") {
             UseShellExecute = false, CreateNoWindow = true, ArgumentList = { "/c", "mklink", "/J", inner, inner + ".old" }
@@ -102,10 +106,12 @@ static class LoadTrialTests
         Check(File.Exists(probe), "junction followed");
         Directory.Delete(inner);
         Directory.CreateDirectory(inner);
-        Reject(() => Trial.Cleanup(bin));
-        Check(Directory.Exists(inner), "replacement directory");
-        Directory.Delete(inner);
-        Directory.Move(inner + ".old", inner);
+        // #36: Empty recreated inner directory (new DirectoryId) cleans up cleanly while old directory is untouched.
+        Trial.Cleanup(bin);
+        Check(!Trial.Pending(bin) && !Directory.Exists(inner), "cleanup succeeds after empty dir DirectoryId change");
+        Directory.Delete(inner + ".old", true);
+
+        using (new Trial(bin)) { }
         string keep = Path.Combine(inner, "keep");
         File.WriteAllText(keep, "test");
         Reject(() => Trial.Cleanup(bin));
@@ -114,16 +120,24 @@ static class LoadTrialTests
         Trial.Cleanup(bin);
         using (new Trial(bin)) { }
         string journal = Path.Combine(bin, ".sr-trial.json");
-        string valid = File.ReadAllText(journal);
-        var legacy = System.Text.Json.Nodes.JsonNode.Parse(File.ReadAllText(journal))!;
-        legacy.AsObject().Remove("Created");
-        var entries = legacy["Entries"]!.AsArray();
-        while (entries.Count > 4) entries.RemoveAt(4);
-        File.WriteAllText(journal, legacy.ToJsonString());
-        Reject(() => Trial.Cleanup(bin));
-        Check(Files().Length == 8, "unregistered trial retained");
-        File.WriteAllText(journal,valid);
+        // #36: Simulate moved Bin path + missing Created + upgraded tool hash -> Cleanup still succeeds by recorded hash!
+        var migrated = System.Text.Json.Nodes.JsonNode.Parse(File.ReadAllText(journal))!;
+        migrated["Bin"] = @"Z:\Moved\SnowRunner\Sources\Bin";
+        migrated.AsObject().Remove("Created");
+        File.WriteAllText(journal, migrated.ToJsonString());
         Trial.Cleanup(bin);
+        Check(!Trial.Pending(bin) && Files().Length == 0, "moved bin & legacy journal cleaned");
+
+        // #36: Corrupted .sr-trial.json rejects standard Cleanup but ForceCleanup clears remnants safely.
+        using (new Trial(bin)) { }
+        string userFile = Path.Combine(bin, "user_keep.txt");
+        File.WriteAllText(userFile, "keep");
+        File.WriteAllText(journal, "{corrupted-json");
+        Reject(() => Trial.Cleanup(bin));
+        string forcedMsg = Trial.ForceCleanup(bin);
+        Check(forcedMsg.Contains("已强制清理") && !Trial.Pending(bin) && Files().Length == 0 && File.Exists(userFile),
+            "force cleanup clears corrupted trial and keeps user files");
+        File.Delete(userFile);
         foreach (var (slots, mode, folder) in new[] {
             ("ABCDEFGH", "NestedAsi", "plugins"), ("BF", "NestedAsi", "scripts"),
             ("BG", "NestedDll", "mods"), ("BH", "NestedRoot", ""),

@@ -144,6 +144,8 @@ public partial class EraWindow
         HeaderSep1.Foreground = Ink(tokyoFrame ? "#27324F" : "#444444");
         SubHeaderSep.Foreground = Ink(tokyoFrame ? "#27324F" : "#3A3A3A");
         TheaterBtn.Foreground = Ink(tokyoFrame ? "#CBA6F7" : "#B89030");
+        if (ViewModeSwitch != null)
+            ViewModeSwitch.Foreground = Ink(sb ? "#9CA2AC" : ov ? "#E8A088" : tokyoFrame ? "#7DCFFF" : "#80C8E0");
 
         // 方案 2 · 东京晴夜（Tokyo Breeze）：去掉对不齐的 ▸ 小箭头，统一用等宽 ┏━ 与 6 色柔亮生态
         static void SetDualHeader(TextBlock tb, bool on, string plainText, string plainCol, string lead, string title, string sub, string tail)

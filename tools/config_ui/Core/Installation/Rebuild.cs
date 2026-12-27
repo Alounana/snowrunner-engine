@@ -121,7 +121,7 @@ internal static partial class PluginTools
         string path=Path.Combine(bin,file.Target);
         string dir=Path.GetDirectoryName(path)!;
         if (!LayoutItem(dir,true)) Directory.CreateDirectory(dir);
-        using var pins=new UpdatePins(dir);
+        using var pins=new UpdatePins(dir, bin);
         Expect(path,null);
         string temp=Path.Combine(dir,Guid.NewGuid().ToString("N")+".part");
         Persist(temp,file.Bytes);

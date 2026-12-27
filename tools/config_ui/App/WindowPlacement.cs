@@ -30,9 +30,22 @@ public partial class EraWindow
     [DllImport("gdi32.dll")]
     static extern int GetDeviceCaps(IntPtr hdc, int index);
 
+    [DllImport("shcore.dll")]
+    static extern int GetDpiForMonitor(IntPtr hmonitor, int dpiType, out uint dpiX, out uint dpiY);
+
+    internal static Rect ScaleMonitorWorkArea(int left, int top, int right, int bottom, double dpiX, double dpiY)
+    {
+        double scaleX = dpiX > 0 ? dpiX / 96.0 : 1.0;
+        double scaleY = dpiY > 0 ? dpiY / 96.0 : 1.0;
+        double w = (right - left) / scaleX;
+        double h = (bottom - top) / scaleY;
+        if (w <= 0 || h <= 0) return Rect.Empty;
+        return new Rect(left / scaleX, top / scaleY, w, h);
+    }
+
     static List<Rect> GetMonitorWorkAreas()
     {
-        double scaleX = 1.0, scaleY = 1.0;
+        double fallbackDpiX = 96.0, fallbackDpiY = 96.0;
         IntPtr hdc = GetDC(IntPtr.Zero);
         if (hdc != IntPtr.Zero)
         {
@@ -40,8 +53,8 @@ public partial class EraWindow
             {
                 int dpiX = GetDeviceCaps(hdc, 88);
                 int dpiY = GetDeviceCaps(hdc, 90);
-                if (dpiX > 0) scaleX = dpiX / 96.0;
-                if (dpiY > 0) scaleY = dpiY / 96.0;
+                if (dpiX > 0) fallbackDpiX = dpiX;
+                if (dpiY > 0) fallbackDpiY = dpiY;
             }
             finally { ReleaseDC(IntPtr.Zero, hdc); }
         }
@@ -53,12 +66,19 @@ public partial class EraWindow
                 var info = new MonitorInfo { Size = Marshal.SizeOf<MonitorInfo>() };
                 if (GetMonitorInfoW(hMon, ref info))
                 {
-                    double left = info.Work.Left / scaleX;
-                    double top = info.Work.Top / scaleY;
-                    double right = info.Work.Right / scaleX;
-                    double bottom = info.Work.Bottom / scaleY;
-                    if (right > left && bottom > top)
-                        areas.Add(new Rect(left, top, right - left, bottom - top));
+                    double monDpiX = fallbackDpiX, monDpiY = fallbackDpiY;
+                    try
+                    {
+                        if (GetDpiForMonitor(hMon, 0, out uint dx, out uint dy) == 0 && dx > 0 && dy > 0)
+                        {
+                            monDpiX = dx;
+                            monDpiY = dy;
+                        }
+                    }
+                    catch (EntryPointNotFoundException) { }
+                    catch (DllNotFoundException) { }
+                    var rect = ScaleMonitorWorkArea(info.Work.Left, info.Work.Top, info.Work.Right, info.Work.Bottom, monDpiX, monDpiY);
+                    if (!rect.IsEmpty) areas.Add(rect);
                 }
                 return true;
             }, IntPtr.Zero);

@@ -34,18 +34,13 @@ public partial class EraWindow
         CheckAlignment();
         foreach (var page in rows.GroupBy(r => r.Page))
         {
-            var large = page.Where(r => r.Extra.Count() >= 5).ToArray();
-            if (large.Length == 0)
-            {
-                if (RowButtons(NavList).Any(b => b.Tag is int p && p == page.Key))
-                    throw new InvalidOperationException("empty branch");
-                continue;
-            }
+            var allInPage = page.ToArray();
+            if (allInPage.Length == 0) continue;
             Click(Arrow(page.Key));
-            if (Count() != rows.Count || RowButtons(NavList).Count(b => b.Tag is Row && b.IsVisible) != large.Length)
+            if (Count() != rows.Count || RowButtons(NavList).Count(b => b.Tag is Row && b.IsVisible) != allInPage.Length)
                 throw new InvalidOperationException("branch changed list");
             if (page.Key == 0) CaptureElement(root, stem + "_branch.png");
-            foreach (var row in large)
+            foreach (var row in allInPage.Where(r => r.Extra.Count() >= 5))
             {
                 Click(Item(row));
                 if (Count() != 1 || selectedGroup != row ||
@@ -59,18 +54,21 @@ public partial class EraWindow
             Click(Filter("全部"));
         }
         if (Count() != rows.Count) throw new InvalidOperationException("all groups");
-        Click(Arrow(rows.First(r => r.HasBranch).Page));
+        int sampleBranchPage = rows.First(r => r.HasBranch).Page;
+        Click(Arrow(sampleBranchPage));
         Click(FoldDirectory);
         Click(FoldDirectory);
-        if (openCategories.Count != 0 || RowButtons(NavList).Any(b => b.Tag is Row && b.IsVisible))
-            throw new InvalidOperationException("directory reset");
+        if (!openCategories.Contains(sampleBranchPage) || !RowButtons(NavList).Any(b => b.Tag is Row && b.IsVisible))
+            throw new InvalidOperationException("directory should preserve open categories");
+        openCategories.Clear();
+        Refresh();
+        UpdateLayout();
         for (int i = 0; i < configPageNames.Length; i++)
         {
             Click(RowButtons(MainNavList).Single());
             Click(RowButtons(StageContent).Single(b => b.Content.ToString() == $"⟨{100 + i}⟩ {configPageNames[i]}"));
             int page = i - 1;
-            if (Count() != rows.Count(r => i == 0 || r.Page == page) || selectedGroup != null ||
-                openCategories.Count != 0)
+            if (Count() != rows.Count(r => i == 0 || r.Page == page) || selectedGroup != null)
                 throw new InvalidOperationException("home jump " + configPageNames[i]);
             if (i == 1) CaptureElement(root, stem + "_jump.png");
 
@@ -164,17 +162,15 @@ public partial class EraWindow
         ApplyRedConfirm();
         FillLines(int.MaxValue);
         UpdateLayout();
-        var awdLockedBtn = Switch(awd, awd.Switch);
-        var mudLockedBtn = Switch(awd, mud);
-        var iceRow = rows.Single(r => r.Switch.F.Key == "IceTerrainRestore");
-        var iceLockedBtn = Switch(iceRow, iceRow.Switch);
-        Require(awdLockedBtn.Content?.ToString()?.EndsWith("· 锁定]") == true &&
-            mudLockedBtn.Content?.ToString()?.EndsWith("· 锁定]") == true &&
-            iceLockedBtn.Content?.ToString() == "[关 · 改动 · 强制关闭]", "simple override switch aligned with detailed");
+        // #37: During [666] rescue, simple view stays editable for personal INI while keeping rescue active.
+        var awdRescueBtn = Switch(awd, awd.Switch);
+        var mudRescueBtn = Switch(awd, mud);
         CaptureElement(root, stem + "_simple_override.png");
         Click(Choice(core, hz, hz.F.Options.Values.First(n => n != hz.Current)));
-        Click(mudLockedBtn);
-        Require(!draft.CanUndo && !draft.Changes.Any(), "override");
+        Click(mudRescueBtn);
+        Require(OverrideLocked && draft.CanUndo && draft.Changes.Count() == 2, "override keeps personal INI editable");
+        draft.Reset();
+        Refresh();
         OpenRedModal();
         ApplyRedConfirm();
         CmdInput.Text = "压缩阻尼";

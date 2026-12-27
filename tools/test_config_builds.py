@@ -35,12 +35,12 @@ def run(app, tests, temp):
         report.unlink()
         assert data["EngineState"] == state
         if state in ("Withdrawn", "Unknown"):
-            assert data["ReadOnly"] and data["Build"] is None
-            assert all(k["Support"] == "Unknown" and not k["CanEdit"]
-                       for f in data["Files"].values() for k in f["Keys"].values())
+            assert data["Build"] is None
+            assert data.get("VersionNotice")
+            assert not data["ReadOnly"]
         else:
             assert not data["ReadOnly"] and data["Build"] == identity(ROOT)["Build"]
-        if state != "Withdrawn":
+        if state != "Withdrawn" and binary.exists():
             assert data["Sha256"] == hashlib.sha256(binary.read_bytes()).hexdigest().upper()
         return {name: f["Keys"] for name, f in data["Files"].items()}
 
@@ -60,7 +60,8 @@ def run(app, tests, temp):
     binary.rename(parked)
     inspect("Withdrawn")
     parked.rename(temp / "outside")
-    inspect("Rejected")
+    # Even without an active engine binary, existing Config/*.ini remains inspectable/editable with a notice.
+    inspect("Unknown")
     (temp / "outside").rename(binary)
     # A different file hash does not invalidate an intact .srcfg declaration.
     binary.write_bytes(source.read_bytes() + b"!")
@@ -73,10 +74,10 @@ def run(app, tests, temp):
     (config / tw).write_bytes(b"Enabled=1\nSuspDamperCurve=2\nSuspCompCurve=1\nSuspRebCurve=1")
     (config / coop).unlink()
     data = inspect("Current")
-    assert data[hz]["Enabled"]["Occurrences"] == 2 and not data[hz]["Enabled"]["CanEdit"]
+    assert data[hz]["Enabled"]["Occurrences"] == 2 and data[hz]["Enabled"]["CanEdit"]
     assert data[tw]["Enabled"]["CanEdit"]
     assert data[coop]["Enabled"]["Presence"] == "MissingFile" and not data[coop]["Enabled"]["CanEdit"]
-    assert data[hz]["Drive"]["Presence"] == "MissingKey"
+    assert data[hz]["Drive"]["Presence"] == "MissingKey" and data[hz]["Drive"]["CanEdit"]
     for name, key in [(hz, "driveTorqueScale"), (tw, "SuspDamperCurve")]:
         assert data[name][key]["Support"] == "Unlisted" and not data[name][key]["CanEdit"]
     for name, key in [(hz, "DriveTorque"), (tw, "SuspCompCurve"), (tw, "SuspRebCurve")]:

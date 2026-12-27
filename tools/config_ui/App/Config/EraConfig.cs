@@ -71,6 +71,7 @@ public partial class EraWindow
                 throw new InvalidOperationException($"快捷参数归属不符 {shortcut.Id}");
             string title = card.Section switch { "SR_Tweaks" => "驾驶", "SR_Coop" => "联机", _ => "物理" };
             title = values[0].F.Page == ModulePage && card.Key != "Enabled" ? title + " · " + card.Title : card.Title;
+            if (shortcut.Id == 0 && next == 240) next++; // Reserve "240" for searching 240Hz physics settings.
             rows.Add(new(shortcut.Id == 0 ? next++ : shortcut.Id, title, values[0], shortcut.Setting, values));
         }
         if (quick.Count != 0) throw new InvalidOperationException("快捷参数缺少所属分组");
@@ -102,11 +103,11 @@ public partial class EraWindow
             return;
         }
         activeRow = row;
-        if (!row.On) { LogOp("提示", "请先打开该项，原值已保留。", COrange); return; }
         var v = row.Quick!;
         decimal prev = v.Current;
         if (!TryChange(v, n)) return;
-        LogOp("档位", $"[{row.Id:00}] {row.Title} → {v.F.Label(n)}", CGold);
+        string note = !row.On ? "（本组当前关闭，开启后生效）" : "";
+        LogOp("档位", $"[{row.Id:00}] {row.Title} → {v.F.Label(n)}{note}", !row.On ? COrange : CGold);
         if (anchor != null && prev != n) ShowRowToast(anchor, $"{NumberText(prev)} → {NumberText(n)}", CGold);
     }
 
@@ -265,7 +266,7 @@ public partial class EraWindow
             (selectedGroup == null || selectedGroup == r) &&
             (!onlyChanged || r.Values.Any(DirectoryChanged)) && (!quickOnly || r.HasOptions) &&
             (!conflictOnly || r.Values.Any(v => PossibleConflictNote(v) != null)) &&
-            (query.Length > 0 || onlyChanged || quickOnly || navIndex == 1 || r.Page == navIndex - 2));
+            (query.Length > 0 || navIndex == 1 || r.Page == navIndex - 2));
         return query.Length > 0
             ? ConfigSearch.FilterAndRank(baseRows, r => r.SearchDoc, query)
             : baseRows;
@@ -275,7 +276,7 @@ public partial class EraWindow
         switchFilter == SwitchStateFilter.All ? ScopeRows(query) : ScopeRows(query).Where(MatchesSwitchFilter);
 
     // Keep the visual tree for ordinary edits. Reconcile expanded groups in place when the filter is stable.
-    record View(int Page, int? Group, string Query, bool Quick, bool Conflict, SwitchStateFilter SwitchFilter, bool GateBlocked, ConfigLockMode LockMode);
+    record View(int Page, int? Group, string Query, bool Quick, bool Changed, bool Conflict, SwitchStateFilter SwitchFilter, bool GateBlocked, ConfigLockMode LockMode, string? DetailModule = null, bool NonDefault = false);
     View? lastView;
     readonly HashSet<int> displayedExpanded = [];
 
@@ -356,10 +357,10 @@ public partial class EraWindow
             b.Tag = tag;
             FilterBar.Children.Add(b);
         }
-        Chip("全部", !onlyChanged && !quickOnly && !conflictOnly && switchFilter == SwitchStateFilter.All && !searching && navIndex == 1, () => {
-            navIndex = 1; ClearCommonFilters(); ClearCmd();
+        Chip("全部", !onlyChanged && !quickOnly && !conflictOnly && switchFilter == SwitchStateFilter.All && !searching && navIndex == 1 && selectedGroup == null, () => {
+            navIndex = 1; selectedGroup = null; ClearCommonFilters(); ClearCmd();
         }, "all");
-        Chip("快捷调节", quickOnly, () => { quickOnly = !quickOnly; onlyChanged = conflictOnly = false; ClearCmd(); }, "quick");
+        Chip("快捷调节", quickOnly, () => { quickOnly = !quickOnly; Refresh(); }, "quick");
         Chip($"已开启 {onCount}", switchFilter == SwitchStateFilter.EnabledOnly, () => {
             switchFilter = switchFilter == SwitchStateFilter.EnabledOnly ? SwitchStateFilter.All : SwitchStateFilter.EnabledOnly;
             Refresh();
@@ -368,21 +369,40 @@ public partial class EraWindow
             switchFilter = switchFilter == SwitchStateFilter.DisabledOnly ? SwitchStateFilter.All : SwitchStateFilter.DisabledOnly;
             Refresh();
         }, "state-off", COrange, "#261808");
-        Chip($"改动 {draft.Values.Values.Count(DirectoryChanged)}", onlyChanged, () => { onlyChanged = !onlyChanged; quickOnly = conflictOnly = false; ClearCmd(); }, "changed");
-        Chip("可能冲突", conflictOnly, () => { conflictOnly = !conflictOnly; quickOnly = onlyChanged = false; navIndex = 1; selectedGroup = null; ClearCmd(); }, "conflict");
-        bool all = visible.Where(r => r.ExtraCount > 0).All(r => expanded.Contains(r.Id));
+        Chip($"改动 {draft.Values.Values.Count(DirectoryChanged)}", onlyChanged, () => { onlyChanged = !onlyChanged; Refresh(); }, "changed");
+        Chip("可能冲突", conflictOnly, () => { conflictOnly = !conflictOnly; Refresh(); }, "conflict");
+        var foldable = visible.Where(r => r.ExtraCount > 0).ToArray();
+        bool all = foldable.Length > 0 && foldable.All(r => expanded.Contains(r.Id));
         if (selectedGroup != null) Chip("返回分类", true, ReturnToCategory, "back");
-        else Chip(all ? "收起参数" : "全部展开", false, () => {
-            foreach (var r in visible.Where(r => r.ExtraCount > 0)) { if (all) expanded.Remove(r.Id); else expanded.Add(r.Id); }
-            Refresh();
-        }, "fold");
+        if (foldable.Length > 0)
+        {
+            Chip(all ? "收起参数" : "全部展开", false, () => {
+                foreach (var r in foldable) { if (all) expanded.Remove(r.Id); else expanded.Add(r.Id); }
+                Refresh();
+            }, "fold");
+        }
         if (!ConfigLocked && visible.Count > 0)
         {
             bool allSel = visible.All(r => selectedRowIds.Contains(r.Id));
             Chip(allSel ? "取消当前" : "全选当前", allSel, () => ToggleSelectAllVisible(visible), "select-all");
         }
+        if (quickOnly || onlyChanged || conflictOnly || switchFilter != SwitchStateFilter.All || searching || selectedGroup != null)
+        {
+            var clearBtn = MakeBtn("[×清空筛选]", CGreen, () => {
+                selectedGroup = null;
+                ClearCommonFilters();
+                ClearCmd(false);
+                ListScroll.ScrollToTop();
+                Refresh();
+            }, "#102418");
+            clearBtn.FontSize = 12.5;
+            clearBtn.Margin = new Thickness(4, 0, 0, 0);
+            clearBtn.Tag = "clear";
+            clearBtn.ToolTip = "一键清空当前筛选、搜索与单项聚焦";
+            FilterBar.Children.Add(clearBtn);
+        }
         RenderBatchBar(visible);
-        var view = new View(navIndex, selectedGroup?.Id, query, quickOnly, conflictOnly, switchFilter, LocalGateBlocked, LockMode);
+        var view = new View(navIndex, selectedGroup?.Id, query, quickOnly, onlyChanged, conflictOnly, switchFilter, LocalGateBlocked, LockMode);
         if (UpdateExisting(view))
         {
             if (activeRow != null && visible.Contains(activeRow)) ShowInfo(activeRow, activeRow.Quick ?? activeRow.Switch);

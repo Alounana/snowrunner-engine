@@ -29,11 +29,15 @@ public partial class EraWindow
         };
         var v=draft.Values[(section,key)];
         if(id==29 || (v.F.Kind=="bool" && arg==null)) n=v.Current==1?0:1;
-        if(n<0 || !v.F.CanWrite(n)) {
-            LogOp("诊断",$"{SimpleName(v)} · 输入 {id} 和数值，范围 {LimitsText(v.F)} {v.F.Unit}",COrange);
+        if(n<0 || !v.F.CanWriteRaw(n)) {
+            LogOp("诊断",$"{SimpleName(v)} · 输入 {id} 和有效整数，推荐范围 {LimitsText(v.F)} {v.F.Unit}",COrange);
             return;
         }
-        if(TryChange(v,n)) LogOp("诊断",$"{section} · {SimpleName(v)} → {v.F.Label(n)}",CGold);
+        if(TryChange(v,n))
+        {
+            string extra = v.F.IsOutOfRecommendedRange(n) ? "（超出推荐范围）" : "";
+            LogOp("诊断",$"{section} · {SimpleName(v)} → {v.F.Label(n)}{extra}", v.F.IsOutOfRecommendedRange(n) ? COrange : CGold);
+        }
     }
 
     WrapPanel RecorderNumber(Row row, Value value, Func<string, bool, Action, Button>? create = null,
@@ -201,6 +205,7 @@ public partial class EraWindow
     }
 
     string? evidenceBin;
+    ConfigCopy? evidenceCopy;
     PluginTools.Incident[] evidenceItems = [];
     PluginTools.Incident? selectedIncident;
     bool evidenceBusy => coordinator.IsReading(ReadDomain.Evidence) || coordinator.IsWriteActive(WriteOperationKind.EvidenceWrite);
@@ -353,8 +358,8 @@ public partial class EraWindow
             var item = evidenceItems[i];
             bool picked = ReferenceEquals(item, selectedIncident);
             var row = new DockPanel();
-            var regBadge = Txt(item.Registered ? "⟦已登记⟧" : "⟦未登记⟧",
-                item.Registered ? (tokyo ? "#73E2B8" : CGreen) : COrange, 11.5, picked);
+            var regBadge = Txt(item.Registered ? (item.Migrated ? "⟦已迁移⟧" : "⟦已登记⟧") : "⟦未登记⟧",
+                item.Registered ? (item.Migrated ? CGold : (tokyo ? "#73E2B8" : CGreen)) : COrange, 11.5, picked);
             DockPanel.SetDock(regBadge, Dock.Right);
             row.Children.Add(regBadge);
             var label = Txt($"{(picked ? "▸ " : "  ")}[{i + 1}] {item}", picked ? selFg : itemFg, 12.5, picked);
@@ -381,28 +386,29 @@ public partial class EraWindow
 
         EvidenceSummaryText.Text = selectedIncident?.Summary ?? "选择上方保全现场后显示本局摘要。";
         EvidenceExportBtn.IsEnabled = !evidenceBusy && selectedIncident != null;
-        EvidenceRemoveBtn.IsEnabled = !evidenceBusy && selectedIncident?.Registered == true;
+        EvidenceRemoveBtn.IsEnabled = !evidenceBusy && selectedIncident != null;
     }
 
     async Task RefreshEvidenceAsync()
     {
-        if (evidenceBusy || evidenceBin is not string bin) return;
+        if (coordinator.IsWriteActive(WriteOperationKind.EvidenceWrite) || evidenceBin is not string bin) return;
         if (!coordinator.TryBeginRead(ReadDomain.Evidence, out var lease, rejectIfWriteActive: false) || lease == null) return;
+        var activeCopy = evidenceCopy;
         EvidenceRefreshBtn.IsEnabled = EvidenceExportBtn.IsEnabled = EvidenceRemoveBtn.IsEnabled = false;
         EvidenceInfoText.Text = "正在核对本地日志占用与保全现场…";
-        string? expected = reading.Bin == bin && reading.Running ? reading.Session : null;
+        string? expected = activeCopy == null && reading.Bin == bin && reading.Running ? reading.Session : null;
         using (lease)
         {
             try
             {
                 string usageText;
-                try { usageText = await Task.Run(() => PluginTools.Usage(bin, expected), lease.Token); }
+                try { usageText = await Task.Run(() => PluginTools.Usage(bin, expected, activeCopy), lease.Token); }
                 catch (OperationCanceledException) { return; }
                 catch (Exception e) { usageText = "占用情况待确认 · " + e.Message; }
                 if (!lease.IsCurrent) return;
                 RenderEvidenceUsage(usageText);
 
-                var result = await Task.Run(() => PluginTools.Incidents(bin), lease.Token);
+                var result = await Task.Run(() => PluginTools.Incidents(bin, activeCopy), lease.Token);
                 if (!lease.IsCurrent) return;
                 evidenceItems = result.Items;
                 selectedIncident = evidenceItems.Length > 0 ? evidenceItems[0] : null;
@@ -426,9 +432,15 @@ public partial class EraWindow
 
     async Task ManageEvidenceAsync(bool release)
     {
-        if (evidenceBusy || evidenceBin is not string bin || selectedIncident is not { } item) return;
+        if (coordinator.IsWriteActive(WriteOperationKind.EvidenceWrite) || evidenceBin is not string bin || selectedIncident is not { } item) return;
+        var activeCopy = evidenceCopy;
+        string extraNote = !item.Registered
+            ? "\n\n⚠ 提示：此现场缺少或未通过密封登记，已按压缩包内容核对，确认后将一并删除。"
+            : item.Migrated
+                ? "\n\nℹ 提示：此现场曾随目录迁移/换盘，已按内容 SHA-256 校验通过。"
+                : "";
         if (release && !await ConfirmAsync("永久释放保全现场",
-            $"确认永久删除此保全包？\n\n{item}\n\n保留已导出的反馈包和退出报告，此操作不可撤销。",
+            $"确认永久删除此保全包？\n\n{item}{extraNote}\n\n保留已导出的反馈包和退出报告，此操作不可撤销。",
             EraDialogTone.Danger, "确认永久删除", "取消保留", "⟦ 释放现场 ⟧")) return;
         if (!coordinator.TryBeginWrite(WriteOperationKind.EvidenceWrite, out var lease) || lease == null) return;
         EvidenceRefreshBtn.IsEnabled = EvidenceExportBtn.IsEnabled = EvidenceRemoveBtn.IsEnabled = false;
@@ -437,7 +449,7 @@ public partial class EraWindow
         {
             try
             {
-                string result = await Task.Run(() => PluginTools.ManageIncident(bin, item, release));
+                string result = await Task.Run(() => PluginTools.ManageIncident(bin, item, release, activeCopy));
                 if (!lease.IsCurrent) return;
                 if (release)
                 {
@@ -469,17 +481,21 @@ public partial class EraWindow
     void OpenEvidence(Window parent)
     {
         CloseTerminalNav();
-        if (gameBin is not string bin)
+        string? bin = gameBin ?? copy?.Root ?? draft.Version?.DirectoryPath;
+        ConfigCopy? activeCopy = gameBin == null ? copy : null;
+        if (bin == null)
         {
-            coordinator.FireAndForget(() => ShowNoticeAsync("未定位游戏目录",
-                "请先在设置终端定位包含 SnowRunner.exe 的 Sources\\Bin 目录，再查看日志占用与异常现场。",
-                EraDialogTone.Warning, "我知道了", "⟦ 运行监测 ⟧"));
-            return;
+            string? picked = PickFolder("选择游戏根目录、Sources\\Bin 或配置副本目录（查看日志占用与异常现场）");
+            if (picked == null) return;
+            bin = PluginTools.TryResolveLogSourceDirectory(picked);
+            if (!File.Exists(Path.Combine(bin, "SnowRunner.exe")))
+                activeCopy = new ConfigCopy(bin);
         }
         coordinator.InvalidateReadDomain(ReadDomain.Evidence);
         evidencePrevFocus = Keyboard.FocusedElement;
         evidenceBin = bin;
-        EvidenceBinText.Text = "▸ 目标目录：" + bin;
+        evidenceCopy = activeCopy;
+        EvidenceBinText.Text = (activeCopy != null ? "▸ 目标副本：" : "▸ 目标目录：") + bin;
         EvidenceBinText.ToolTip = bin;
         ApplyEvidenceTheme();
         ScrambleTo(EvidenceTitle, "◈ □ 日志占用与异常现场 □ ◈", 380);

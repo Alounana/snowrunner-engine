@@ -191,8 +191,9 @@ internal static class UserDataStore
         Action<Stream, byte[]>? write = null,
         string? boundaryRoot = null)
     {
-        FileAccessBoundary.PrepareDirectoryWithin(Path.GetDirectoryName(path) ?? "", boundaryRoot);
-        PluginTools.LayoutItem(path, false);
+        string parent = Path.GetDirectoryName(path) ?? "";
+        FileAccessBoundary.PrepareDirectoryWithin(parent, boundaryRoot ?? parent);
+        if (File.Exists(path)) FileAccessBoundary.NoLink(path);
         string temp = path + "." + Guid.NewGuid().ToString("N");
         bool created = false;
         try

@@ -88,7 +88,7 @@ param(
     [switch]$NonInteractive,
     [ValidateSet('Withdraw','Restore','PreviewUninstall','Uninstall','UninstallEntry','RecoverUninstall','RecoverInstall','Status','Update','UpdateModified','RecoverUpdate','RepairPrograms')]
     [string]$LayoutAction,
-    [ValidateSet('Auto','AutoCoexist','Universal','version','dinput8','hid','iphlpapi','HostedAsi','HostedDll','HostedRoot','NestedAsi','NestedDll','NestedRoot')]
+    [ValidateSet('Auto','AutoCoexist','version','dinput8','hid','iphlpapi','HostedAsi','HostedDll','HostedRoot','NestedAsi','NestedDll','NestedRoot')]
     [string]$Entry = 'Auto',
     [string]$HostFolder = '',
     [string]$ExpectedPlan = '',
@@ -202,6 +202,9 @@ function Get-FixedDriveRoots {
 }
 
 function Resolve-PackageDir {
+    if ($env:SR_PKG_DIR) {
+        return $env:SR_PKG_DIR
+    }
     if ($env:SR_INSTALL_BAT) {
         return (Split-Path -Parent $env:SR_INSTALL_BAT)
     }
@@ -708,10 +711,9 @@ $relBuildId = [string]$relManifest.build_id
 Write-Host ("=== SnowRunner SR_Engine 首装与恢复 (build={0}) ===" -f $relBuildId) -ForegroundColor Cyan
 
 # First install and its recovery: verify package payload SHA-256 before modifying anything
-$proxySources = @{'version.dll'='winmm.dll';'dinput8.dll'='winmm.dll';'winmm.dll'='winmm.dll'
-                  'hid.dll'='candidates\hid.dll';'iphlpapi.dll'='candidates\iphlpapi.dll'}
-$payload = @('SR_Engine.asi','winmm.dll','candidates\hid.dll','candidates\iphlpapi.dll','安装升级_Install.bat','收集日志_CollectLogs.bat',
-             'defaults\240Hz.default.ini','defaults\SR_Tweaks.default.ini','defaults\SR_Coop.default.ini')
+$proxySources = @{'version.dll'='proxies\version.dll';'dinput8.dll'='proxies\version.dll'
+                  'hid.dll'='proxies\hid.dll';'iphlpapi.dll'='proxies\iphlpapi.dll'}
+$payload = @('SR_Engine.asi','proxies\version.dll','proxies\hid.dll','proxies\iphlpapi.dll')
 $pkgMap = @{}
 foreach ($f in @($relManifest.files)) {
     $arcPath = ([string]$f.arc_path).Replace('/', '\')
@@ -734,26 +736,28 @@ foreach ($f in @($relManifest.files)) {
 if ($pkgMap.Count -ne $payload.Count) { throw "发行清单缺少安装文件" }
 Write-Host "[OK] 安装包完整性与 SHA-256 校验通过。" -ForegroundColor Green
 
+function Get-DefaultIniTemplate([string]$moduleName) {
+    $fileName = "$moduleName.default.ini"
+    if ($script:EmbeddedDefaults -and $script:EmbeddedDefaults.ContainsKey($fileName)) {
+        $bytes = [byte[]]$script:EmbeddedDefaults[$fileName]
+    } else {
+        $searchDir = if ($env:SR_DEFAULTS_DIR) { $env:SR_DEFAULTS_DIR } else { Join-PathSafe $PkgDir 'defaults' }
+        $path = Join-PathSafe $searchDir $fileName
+        if (!(Test-FileSafe $path)) {
+            throw "缺少默认配置模板 $fileName，请通过包内 SRConfig.exe 执行安装或恢复。"
+        }
+        $bytes = [IO.File]::ReadAllBytes($path)
+    }
+    $sha = [Security.Cryptography.SHA256]::Create()
+    try { $hash = [BitConverter]::ToString($sha.ComputeHash($bytes)).Replace('-','') }
+    finally { $sha.Dispose() }
+    return [pscustomobject]@{ Bytes = $bytes; Hash = $hash }
+}
+
 # Dedicated first installation only. No existing destination is ever replaced.
 function Assert-Bundle {
-    $bundle = $relManifest.asi_loader
-    $pinned = @{
-        'dinput8.dll'='BADC560E509EB3DC416B9C0AA9D17541AB297FB38D2FDFAE52D9699D8C8AED1B'
-        'LICENSE.txt'='CECA73C504E39084B0B80D2A437AEA9988313D1915418D3C629C3E4A8313F5A1'
-        'NOTICES.txt'='56418A101EF8B1D49E78A09422EE1225CF45D578C1FFAEA034035E7F66AA3B56'
-        'SOURCE.txt'='CC69A3C8858A83026027DFC2149E5A2184AC4E0C5BB9B9F1A6045B8DB5F1A802'
-    }
-    if ($relManifest.layout_version -ne 2 -or $bundle.version -cne '10.1.4' -or
-        $bundle.architecture -cne 'x64' -or $bundle.entry -cne 'dinput8.dll' -or
-        $bundle.source -cne 'https://github.com/ThirteenAG/Ultimate-ASI-Loader/releases/download/v10.1.4/Ultimate-ASI-Loader-NoPDB_x64.zip' -or $bundle.archive_sha256 -ne 'D16E0FCCF13B92C07BAF41EF5B3394A085A03027F07186A1FC44085C574CA461' -or
-        @($bundle.files.PSObject.Properties).Count -ne $pinned.Count) { throw '[BLOCKED] 通用加载器版本、来源或架构不符' }
-    foreach ($dir in @('ThirdParty','ThirdParty\ASI-Loader','defaults','candidates')) {
-        if (!(Test-PlainPath (Join-PathSafe $PkgDir $dir) $true)) { throw "缺少发行目录 $dir" }
-    }
-    foreach ($name in $pinned.Keys) {
-        if ($bundle.files.$name -ne $pinned[$name]) { throw "[BLOCKED] 通用加载器清单不符 $name" }
-        $bundleHashes["ThirdParty\ASI-Loader\$name"] = $pinned[$name]
-    }
+    if ($relManifest.layout_version -ne 2) { throw '[BLOCKED] 发行清单 layout_version 不受支持' }
+    if (!(Test-PlainPath (Join-PathSafe $PkgDir 'proxies') $true)) { throw '缺少发行目录 proxies' }
     $bundleHashes['SRConfig.exe'] = $relManifest.frontend.sha256
     $bundleHashes['README_安装说明.txt'] = $relManifest.readme_sha256
     foreach ($key in $bundleHashes.Keys) {
@@ -761,7 +765,6 @@ function Assert-Bundle {
         if (!(Test-PlainPath $path $false) -or $bundleHashes[$key] -notmatch '^[A-F0-9]{64}$' -or
             (Get-SafeUpperSha256 $path '发行文件') -ne $bundleHashes[$key]) { throw "[BLOCKED] 发行包损坏或不完整 $key" }
     }
-    Write-Host '[PACKAGE] Ultimate ASI Loader v10.1.4 x64 · dinput8.dll · 文件和许可已核对'
 }
 
 # Windows PowerShell Add-Type starts a compiler that writes temporary files.
@@ -1167,8 +1170,7 @@ function Get-FirstInstallSnapshot([string[]]$lifecycleRows = @(), [hashtable]$su
                 }
                 if ($hash -eq $engineHash -or $conflicts.ContainsKey($hash) -or
                     ($ext -in @('.dll','.asi') -and (Test-EngineCandidate $file))) { throw "[BLOCKED] 发现其他引擎或独立模块 $file" }
-                if ($folder -or $ext -ne '.dll' -or $name -match '^(winmm|version|dinput8|powrprof|wintrust|dxgi|d3d9|d3d10|d3d11|d3d12|dsound|wininet|winhttp|binkw64|bink2w64|xinput.*|openal32|x3daudio1_7|xapofx1_5|dbghelp|cryptbase|msacm32|winspool|hid|iphlpapi|xidi\.64)\.dll$' -or
-                    $hash -eq $relManifest.asi_loader.files.'dinput8.dll') {
+                if ($folder -or $ext -ne '.dll' -or $name -match '^(winmm|version|dinput8|powrprof|wintrust|dxgi|d3d9|d3d10|d3d11|d3d12|dsound|wininet|winhttp|binkw64|bink2w64|xinput.*|openal32|x3daudio1_7|xapofx1_5|dbghelp|cryptbase|msacm32|winspool|hid|iphlpapi|xidi\.64)\.dll$') {
                     $risks.Add($file)
                 }
             }
@@ -1255,11 +1257,11 @@ function Save-RecoveryPayload([string]$homeDir,[bool]$own) {
     }
 }
 
-function Assert-InstallPaths([string]$bin, [string]$data, [string]$stagePath, [bool]$bundled) {
+function Assert-InstallPaths([string]$bin, [string]$data, [string]$stagePath) {
     # Windows PowerShell uses legacy directory creation and native file handles.
     $homeDir = Join-PathSafe $bin $data
-    $dir = Join-PathSafe $stagePath $(if ($bundled) { 'ThirdParty\ASI-Loader' } else { 'Diagnostics' })
-    $leaf = Join-PathSafe $stagePath $(if ($bundled) { 'ThirdParty\ASI-Loader\LICENSE.txt' } else { 'Diagnostics\install.txt' })
+    $dir = Join-PathSafe $stagePath 'Diagnostics'
+    $leaf = Join-PathSafe $stagePath 'Diagnostics\install.txt'
     $guard = Join-PathSafe $homeDir 'Runtime\SR_Engine.disabled'
     foreach ($path in @($guard,$leaf,$dir)) {
         $limit = if ($path -eq $dir) { 247 } else { 259 }
@@ -1320,8 +1322,8 @@ function Install-FirstLayout {
             elseif ($answer.ToLowerInvariant() -in $freeSlots) { $Entry = $answer.ToLowerInvariant() }
             else { throw '已取消' }
         } elseif (!$occupied.Count -and !$shared) {
-            $answer = Read-Host '建议先用 SRConfig.exe 试加载。已确认无可用宿主，直接回车或输入 VERSION（默认）、DINPUT8、HID 或 IPHLPAPI 安装单个自有入口，或 UAL 安装通用入口，其他输入取消'
-            if ([string]::IsNullOrWhiteSpace($answer)) { $Entry = 'version' } elseif ($answer -eq 'UAL') { $Entry = 'Universal' } elseif ($answer -in @('version','dinput8','hid','iphlpapi')) { $Entry=$answer.ToLowerInvariant() } else { throw '已取消' }
+            $answer = Read-Host '建议先用 SRConfig.exe 试加载。已确认无可用宿主，直接回车或输入 VERSION（默认）、DINPUT8、HID 或 IPHLPAPI 安装单个自有入口，其他输入取消'
+            if ([string]::IsNullOrWhiteSpace($answer)) { $Entry = 'version' } elseif ($answer -in @('version','dinput8','hid','iphlpapi')) { $Entry=$answer.ToLowerInvariant() } else { throw '已取消' }
         }
     }
     $resolvedCoexistSlot = ''
@@ -1332,18 +1334,17 @@ function Install-FirstLayout {
         $resolvedCoexistSlot = $freeSlots[0]
         Write-Host "[PLAN] 自动共存选位 · 选中首个空闲自有入口 $resolvedCoexistSlot.dll（候选空闲：$($freeSlots -join ' / ')）" -ForegroundColor Cyan
     }
-    $universal = $Entry -eq 'Universal'
     $reuse = $Entry -in @('HostedAsi','HostedDll','HostedRoot','NestedAsi','NestedDll','NestedRoot')
-    $hosted = $reuse -or $universal
+    $hosted = $reuse
     $manualProxyMode = $Entry -in @('version','dinput8','hid','iphlpapi','AutoCoexist')
-    $loader = if ($universal) { 'dinput8.dll' } elseif ($Entry -eq 'AutoCoexist') { $resolvedCoexistSlot + '.dll' } elseif (!$reuse) { if ($Entry -eq 'Auto') { 'version.dll' } else { $Entry.ToLowerInvariant()+'.dll' } }
-    $parentDir = if ($universal) { 'plugins' } elseif ($reuse) { $HostFolder } else { '' }
+    $loader = if ($Entry -eq 'AutoCoexist') { $resolvedCoexistSlot + '.dll' } elseif (!$reuse) { if ($Entry -eq 'Auto') { 'version.dll' } else { $Entry.ToLowerInvariant()+'.dll' } }
+    $parentDir = if ($reuse) { $HostFolder } else { '' }
     if ($parentDir -and $parentDir -notin @('plugins','scripts','mods')) {
         throw '新首装只支持已核验的 plugins、scripts、mods 和 Bin，保留其他目录现场'
     }
     $dataDir = if ($parentDir) { "$parentDir\SR_Plugin" } else { 'SR_Plugin' }
     $stage = Join-PathSafe $ResolvedBin ('.sr-new-' + [guid]::NewGuid().ToString('N'))
-    Assert-InstallPaths $ResolvedBin $dataDir $stage $universal
+    Assert-InstallPaths $ResolvedBin $dataDir $stage
     $leaf = if ($Entry -in @('HostedDll','NestedDll')) { 'SR_Engine.dll' } else { 'SR_Engine.asi' }
     $engine = if (!$reuse -or $Entry -like 'Nested*') { "$dataDir\$leaf" }
               elseif ($HostFolder) { "$HostFolder\$leaf" } else { $leaf }
@@ -1355,7 +1356,6 @@ function Install-FirstLayout {
     Write-Host "[TARGET] $ResolvedBin"
     Write-Host "[PLAN] 首装 v2 · 引擎 $engine · 设置 $dataDir\Config · 日志 $dataDir\Logs · 终端 $dataDir\SRConfig.exe"
     if ($loader) { Write-Host "[PLAN] 唯一新增入口 $loader" }
-    if ($universal) { Write-Host "[PLAN] 通用入口还会加载其他 ASI，可能启用脚本及 update 覆盖。随附许可保存在 $dataDir\ThirdParty\ASI-Loader。" }
     if ($reuse) { Write-Host '[PLAN] 沿用已有宿主，须自行确认扫描范围。保留原入口和配置。' }
     if ($hosted) { Write-Host '[PLAN] 同时创建 Bin\SR_Hosted.v2，防止目录丢失后误建旧配置。' }
     if ($script:testProfilePlan) {
@@ -1384,15 +1384,20 @@ function Install-FirstLayout {
         "$dataDir\SRConfig.exe"='SRConfig.exe'
         "$dataDir\README.txt"='README_安装说明.txt'
     }
-    foreach ($name in @('240Hz','SR_Tweaks','SR_Coop')) { $targets["$dataDir\Config\$name.ini"]="defaults\$name.default.ini" }
-    if ($universal) {
-        foreach ($name in @('LICENSE.txt','NOTICES.txt','SOURCE.txt')) { $targets["$dataDir\ThirdParty\ASI-Loader\$name"]="ThirdParty\ASI-Loader\$name" }
+    $iniTemplates = @{}
+    foreach ($name in @('240Hz','SR_Tweaks','SR_Coop')) {
+        $iniTemplates["$dataDir\Config\$name.ini"] = Get-DefaultIniTemplate $name
+        $targets["$dataDir\Config\$name.ini"] = '__EMBEDDED_INI__'
     }
     if ($hosted) { $targets['SR_Hosted.v2']='' }
     $targets[$engine]='SR_Engine.asi'
-    if ($loader) { $targets[$loader] = if ($universal) { 'ThirdParty\ASI-Loader\dinput8.dll' } else { $proxySources[$loader] } }
+    if ($loader) { $targets[$loader] = $proxySources[$loader] }
     $size = 1MB
-    foreach ($src in $targets.Values) { if ($src) { $size += [IO.FileInfo]::new((Join-PathSafe $PkgDir $src)).Length } }
+    foreach ($rel in $targets.Keys) {
+        $src = $targets[$rel]
+        if ($src -eq '__EMBEDDED_INI__') { $size += $iniTemplates[$rel].Bytes.Length }
+        elseif ($src) { $size += [IO.FileInfo]::new((Join-PathSafe $PkgDir $src)).Length }
+    }
     if ([IO.DriveInfo]::new([IO.Path]::GetPathRoot($ResolvedBin)).AvailableFreeSpace -lt $size) { throw '可用空间不足' }
     $pluginRoot = Join-PathSafe $ResolvedBin $dataDir
     $intentId = $null
@@ -1404,7 +1409,6 @@ function Install-FirstLayout {
         [void][IO.Directory]::CreateDirectory($stage)
         [void](Test-PlainPath $stage $true)
         $subdirs = @('Config','Logs','Runtime','Backups','Diagnostics','Feedback')
-        if ($universal) { $subdirs += @('ThirdParty','ThirdParty\ASI-Loader') }
         foreach ($sub in $subdirs) {
             $path = Join-PathSafe $stage $sub
             [void][IO.Directory]::CreateDirectory($path)
@@ -1414,10 +1418,16 @@ function Install-FirstLayout {
             $src = $targets[$rel]
             $internal = $rel.StartsWith("$dataDir\") -and !($hosted -and $rel -eq $engine)
             $temp = if ($internal) { Join-PathSafe $stage $rel.Substring($dataDir.Length + 1) } else { Join-PathSafe $stage ("Runtime\" + $ops.Count + ".pending") }
-            $hash = if (!$src) { 'E3B0C44298FC1C149AFBF4C8996FB92427AE41E4649B934CA495991B7852B855' }
-                    elseif ($pkgMap[$src]) { $pkgMap[$src].sha256 } else { $bundleHashes[$src] }
-            if ($src) { [IO.File]::Copy((Join-PathSafe $PkgDir $src),$temp,$false) }
-            else { [IO.File]::WriteAllBytes($temp,[byte[]]@()) }
+            if ($src -eq '__EMBEDDED_INI__') {
+                $hash = $iniTemplates[$rel].Hash
+                [IO.File]::WriteAllBytes($temp, $iniTemplates[$rel].Bytes)
+            } elseif (!$src) {
+                $hash = 'E3B0C44298FC1C149AFBF4C8996FB92427AE41E4649B934CA495991B7852B855'
+                [IO.File]::WriteAllBytes($temp,[byte[]]@())
+            } else {
+                $hash = if ($pkgMap[$src]) { $pkgMap[$src].sha256 } else { $bundleHashes[$src] }
+                [IO.File]::Copy((Join-PathSafe $PkgDir $src),$temp,$false)
+            }
             $id = [InstallFile]::Check($temp,$hash,'','')
             $ops.Add([pscustomobject]@{rel=$rel;hash=$hash;id=$id;temp=$temp;internal=$internal;live=$false})
         }
@@ -1425,8 +1435,8 @@ function Install-FirstLayout {
             layout_version=2; state='complete'; game_bin=$ResolvedBin; engine_path=$engine; engine_sha256=$engineHash
             build_id=$relBuildId; mode=$(if ($hosted) {'hosted'} else {'proxy'}); proxy_entry=$(if ($reuse) {''} else {$loader})
             manual_proxy=([bool]$summary.coexist)
-            loader_origin=$(if ($reuse) {'existing'} elseif ($universal) {'bundled'} else {'own'})
-            loader_version=$(if ($universal) {$relManifest.asi_loader.version} else {''})
+            loader_origin=$(if ($reuse) {'existing'} else {'own'})
+            loader_version=''
             files=@(foreach ($op in $ops) { @{rel_dest=$op.rel;sha256=$op.hash;file_id=$op.id;owned=$true} })
         }
         [IO.File]::WriteAllLines((Join-PathSafe $stage 'Diagnostics\install.txt'),[string[]]@(
@@ -1442,12 +1452,6 @@ function Install-FirstLayout {
         $intentId = [InstallFile]::Check($intent,$layoutHash,'','')
         $layoutId = [InstallFile]::Check($layoutPath,$layoutHash,'','')
         if ((Get-FirstInstallSnapshot) -ne $token) { throw '安装期间候选发生变化' }
-        if ($universal -and !(Test-PlainPath (Join-PathSafe $ResolvedBin 'plugins') $true)) {
-            $plugins = Join-PathSafe $ResolvedBin 'plugins'
-            [void][IO.Directory]::CreateDirectory($plugins)
-            [void](Test-PlainPath $plugins $true)
-            $dirs.Add($plugins)
-        }
         [void](Test-PlainPath $stage $true)
         foreach ($sub in $subdirs) { [void](Test-PlainPath (Join-PathSafe $stage $sub) $true) }
         if ($parentDir) { [void](Resolve-HostFolder $parentDir) }
@@ -1470,7 +1474,7 @@ function Install-FirstLayout {
         }
         Complete-FirstInstall $pluginRoot $data.files $layoutHash $layoutId $intentId
         $committed = $true
-        Save-RecoveryPayload $pluginRoot (!$reuse -and !$universal -and !!$loader)
+        Save-RecoveryPayload $pluginRoot (!$reuse -and !!$loader)
         if ($script:testProfilePlan) {
             Complete-TestProfileRecovery $pluginRoot $script:testProfilePlan
         }
@@ -1555,8 +1559,8 @@ function Invoke-Rescue {
     $parent = $Matches[1]
     $dataDir = if ($parent) { "$parent\SR_Plugin" } else { 'SR_Plugin' }
     $dest = Join-PathSafe $ResolvedBin $dataDir
-    $missingParent = $parent -eq 'plugins' -and $stages.Count -and $r.loader_origin -ceq 'bundled' -and !(Test-PlainPath (Join-PathSafe $ResolvedBin 'plugins') $true)
-    if ($parent -and !$missingParent) { [void](Resolve-HostFolder $parent) }
+    $missingParent = $false
+    if ($parent) { [void](Resolve-HostFolder $parent) }
     if ($homes.Count -and $root -ne $dest) { throw '登记目录不符' }
     if ($stages.Count -and (Test-PlainPath $dest $true)) { throw '目标已占用' }
     if ((Join-PathSafe $dest 'Runtime\SR_Engine.disabled').Length -ge 260) {
@@ -1564,23 +1568,17 @@ function Invoke-Rescue {
     }
     $loader = $r.proxy_entry
     $own = $r.loader_origin -ceq 'own'
-    $ual = $r.loader_origin -ceq 'bundled'
     if ($own) {
         if ($r.mode -cne 'proxy' -or $loader -cnotin $choices -or $engine -cne 'SR_Plugin\SR_Engine.asi') { throw '入口异常' }
-    } elseif ($r.mode -cne 'hosted' -or ($ual -and ($engine -cne 'plugins\SR_Plugin\SR_Engine.asi' -or $loader -cne 'dinput8.dll')) -or
-        (!$ual -and ($r.loader_origin -cne 'existing' -or $loader -or (!$parent -and $engine.EndsWith('.dll'))))) { throw '宿主异常' }
+    } elseif ($r.mode -cne 'hosted' -or $r.loader_origin -cne 'existing' -or $loader -or (!$parent -and $engine.EndsWith('.dll'))) { throw '宿主异常' }
     foreach ($dir in 'Config','Logs','Diagnostics','Backups','Feedback') {
         if (!(Test-PlainPath (Join-PathSafe $root $dir) $true)) { throw "缺少目录 $dir" }
     }
     $expected = [ordered]@{"$dataDir\SRConfig.exe"=$bundleHashes['SRConfig.exe'];"$dataDir\README.txt"=$bundleHashes['README_安装说明.txt']}
-    foreach ($name in '240Hz','SR_Tweaks','SR_Coop') { $expected["$dataDir\Config\$name.ini"]=$pkgMap["defaults\$name.default.ini"].sha256 }
-    if ($ual) {
-        foreach ($dir in 'ThirdParty','ThirdParty\ASI-Loader') { if (!(Test-PlainPath (Join-PathSafe $root $dir) $true)) { throw '缺少许可目录' } }
-        foreach ($name in 'LICENSE.txt','NOTICES.txt','SOURCE.txt') { $expected["$dataDir\ThirdParty\ASI-Loader\$name"]=$bundleHashes["ThirdParty\ASI-Loader\$name"] }
-    }
+    foreach ($name in '240Hz','SR_Tweaks','SR_Coop') { $expected["$dataDir\Config\$name.ini"]=(Get-DefaultIniTemplate $name).Hash }
     if (!$own) { $expected['SR_Hosted.v2']='E3B0C44298FC1C149AFBF4C8996FB92427AE41E4649B934CA495991B7852B855' }
     $expected[$engine]=$engineHash
-    if ($loader) { $expected[$loader]=if ($ual) { $bundleHashes['ThirdParty\ASI-Loader\dinput8.dll'] } else { $pkgMap[$proxySources[$loader]].sha256 } }
+    if ($loader) { $expected[$loader]=$pkgMap[$proxySources[$loader]].sha256 }
     $steps = @()
     $extra = @("install=$hash@$recordId","intent=$intentId",$root)
     $i=0
@@ -1640,7 +1638,6 @@ function Invoke-Rescue {
         }
         foreach ($step in $steps) { $known+=$step.part }
         $dirs=@('','Runtime','Config','Logs','Backups','Diagnostics','Feedback')
-        if ($ual) { $dirs+=@('ThirdParty','ThirdParty\ASI-Loader') }
         foreach ($dir in $dirs) {
             foreach ($file in [IO.Directory]::GetFileSystemEntries((Join-PathSafe $root $dir))) {
                 $relative=$file.Substring($root.Length+1)

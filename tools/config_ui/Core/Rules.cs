@@ -22,6 +22,39 @@ partial record Field
 
     public bool CanWrite(decimal n) => Normalize((float)n) == (float)n &&
         (Kind is "float" or "float_zero_or" || decimal.Truncate(n) == n);
+
+    /// <summary>
+    /// Permissive syntax-only check: accepts any finite numeric value (integers for int fields,
+    /// 0/1 for bool fields) regardless of Schema Min/Max/Allowed/RateFloor bounds.
+    /// </summary>
+    public bool CanWriteRaw(decimal n)
+    {
+        float f = (float)n;
+        if (!float.IsFinite(f)) return false;
+        if (Kind == "bool") return n is 0 or 1;
+        if (Kind is "float" or "float_zero_or") return true;
+        return decimal.Truncate(n) == n;
+    }
+
+    public bool IsOutOfRecommendedRange(decimal n) => CanWriteRaw(n) && !CanWrite(n);
+
+    public string? RangeWarning(decimal n)
+    {
+        if (!CanWriteRaw(n)) return "数值无效或类型不匹配";
+        if (CanWrite(n)) return null;
+        float f = (float)n;
+        if (Allowed.Length > 0)
+            return $"超出推荐档位（推荐：{string.Join(" / ", Allowed)}），插件运行时可能截断、取整或忽略";
+        if (RateFloor > 0 && f > 0 && f < RateFloor)
+            return $"低于插件下限（插件将抬升至 {RateFloor}）";
+        string bound = Kind switch
+        {
+            "float_zero_or" or "int_zero_or" => $"0 或 {Min:G} ~ {Max:G}",
+            "int_lt" => $"{Min:G} ~ {Max:G}（不含上限）",
+            _ => $"{Min:G} ~ {Max:G}"
+        };
+        return $"超出推荐范围（推荐 {bound}），插件运行时可能截断、取整或按边界处理";
+    }
 }
 
 record Schema(string Section, string Name, bool Inline, Dictionary<string, Field> Fields, Constraint[] Constraints, Constraint[] RuntimeConstraints)
@@ -31,7 +64,11 @@ record Schema(string Section, string Name, bool Inline, Dictionary<string, Field
     {
         var values = Fields.ToDictionary(p => p.Key, p => (float)p.Value.Default);
         foreach (var (k, value) in supplied)
-            values[k] = Fields[k].Normalize((float)value) ?? throw new ArgumentOutOfRangeException(k);
+        {
+            var field = Fields[k];
+            float raw = (float)value;
+            values[k] = field.Normalize(raw) ?? (float.IsFinite(raw) ? raw : (float)field.Default);
+        }
         foreach (var (k, field) in Fields)
             if (field.Follow is string src && !supplied.ContainsKey(k) && supplied.ContainsKey(src))
                 values[k] = Math.Max(values[src], field.Floor);

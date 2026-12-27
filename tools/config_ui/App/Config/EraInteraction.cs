@@ -9,16 +9,16 @@ public partial class EraWindow
     FrameworkElement? ActiveScope => DialogOverlay.IsVisible ? DialogOverlay :
         RedOverlay.IsVisible ? RedOverlay :
         EvidenceOverlay.IsVisible ? EvidenceOverlay :
-        DiffOverlay.IsVisible ? DiffOverlay : editor;
+        DiffOverlay.IsVisible ? DiffOverlay : null;
 
-    // Only a live button belonging to the current interaction can change the draft.
+    // Only a live button belonging to the current modal scope can change the draft.
     bool CanInvoke(Button button) => button.IsEnabled && button.IsVisible && IsAncestorOf(button) &&
-        (ActiveScope == null || ActiveScope.IsAncestorOf(button) ||
-            (ActiveScope == editor && button == editOrigin));
+        (ActiveScope == null || ActiveScope.IsAncestorOf(button));
 
     void ApplyChoice(Row row, decimal? preset = null)
     {
         if (ActiveScope != null) return;
+        DismissInlineEditor(commit: true, refresh: false);
         if (preset is decimal n) SetQuick(row, n);
         else ToggleRow(row);
     }

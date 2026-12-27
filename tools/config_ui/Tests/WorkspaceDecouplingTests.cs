@@ -99,16 +99,31 @@ public sealed class WorkspaceDecouplingTests
         Assert.IsTrue(coord.IsReading(ReadDomain.Rescue));
         Assert.IsTrue(coord.IsRescueBusy);
 
-        // Duplicate read in the same domain is blocked while active.
-        var duplicate = await coord.RunReadAsync(ReadDomain.Rescue, _ => Task.FromResult("dup"));
-        Assert.IsFalse(duplicate.Ran);
-
-        // Leaving the page invalidates the read domain and cancels the in-flight operation.
-        coord.InvalidateReadDomain(ReadDomain.Rescue);
+        // #38: A newer read in the same domain cancels the prior in-flight read instead of dropping clicks.
+        var newer = await coord.RunReadAsync(ReadDomain.Rescue, _ => Task.FromResult("fresh"));
+        Assert.IsTrue(newer.Ran && newer.Succeeded && newer.Value == "fresh");
         var outcome = await readTask.WaitAsync(TimeSpan.FromSeconds(2));
         Assert.IsTrue(outcome.Cancelled);
         Assert.IsFalse(outcome.Succeeded);
         Assert.AreEqual(1, Volatile.Read(ref cancelledFlag));
+
+        // #38: A rescue write automatically cancels an in-flight rescue read instead of blocking clicks.
+        var read2Started = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var read2Task = coord.RunReadAsync(ReadDomain.Rescue, async ct =>
+        {
+            read2Started.TrySetResult(true);
+            await Task.Delay(5000, ct);
+            return "stale-read";
+        });
+        await read2Started.Task.WaitAsync(TimeSpan.FromSeconds(2));
+        Assert.IsTrue(coord.TryBeginWrite(WriteOperationKind.RescueWrite, out var rescueWrite));
+        Assert.IsNotNull(rescueWrite);
+        var read2Outcome = await read2Task.WaitAsync(TimeSpan.FromSeconds(2));
+        Assert.IsTrue(read2Outcome.Cancelled);
+        rescueWrite.Dispose();
+
+        // Leaving the page invalidates the read domain cleanly.
+        coord.InvalidateReadDomain(ReadDomain.Rescue);
         Assert.IsFalse(coord.IsReading(ReadDomain.Rescue));
         Assert.IsFalse(coord.IsRescueBusy);
     }
@@ -130,6 +145,27 @@ public sealed class WorkspaceDecouplingTests
         lease.Dispose();
         await drain.WaitAsync(TimeSpan.FromSeconds(2));
         Assert.IsFalse(coord.IsChannelActive(RuntimeChannel.MonitorPoll));
+    }
+
+    [TestMethod]
+    [TestCategory("Core")]
+    [TestCategory("Contract")]
+    [TestCategory("ConfigUI")]
+    public async Task WaitForActiveWriteAwaitsActiveWriteLeaseWithoutBusySpin()
+    {
+        using var coord = new OperationCoordinator();
+        Assert.IsTrue(coord.WaitForActiveWriteAsync().IsCompleted);
+
+        Assert.IsTrue(coord.TryBeginWrite(WriteOperationKind.SettingsMaintenance, out var lease));
+        Assert.IsNotNull(lease);
+
+        var wait = coord.WaitForActiveWriteAsync();
+        Assert.IsFalse(wait.IsCompleted);
+
+        lease.Dispose();
+        await wait.WaitAsync(TimeSpan.FromSeconds(2));
+        Assert.IsFalse(coord.HasActiveWrite);
+        Assert.IsTrue(coord.WaitForActiveWriteAsync().IsCompleted);
     }
 
     [TestMethod]

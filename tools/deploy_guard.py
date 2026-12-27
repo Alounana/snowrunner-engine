@@ -1,7 +1,9 @@
 """Read-only checks for log discovery and INI profile switching."""
+import ctypes
 import json
 import stat
 import sys
+import time
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -161,14 +163,48 @@ def release_home(folder: Path) -> Path:
     return inspect_layout(folder)[0]
 
 
+def _check_busy_lease(busy: Path):
+    if not plain(busy):
+        return
+    if busy.lstat().st_size > 0:
+        raise ValueError(f"Non-empty busy lock file: {busy}")
+    if sys.platform != "win32":
+        raise ValueError(f"Configuration busy: {busy}")
+    kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
+    kernel32.CreateFileW.argtypes = [
+        ctypes.c_wchar_p, ctypes.c_uint32, ctypes.c_uint32, ctypes.c_void_p,
+        ctypes.c_uint32, ctypes.c_uint32, ctypes.c_void_p,
+    ]
+    kernel32.CreateFileW.restype = ctypes.c_void_p
+    kernel32.CloseHandle.argtypes = [ctypes.c_void_p]
+    kernel32.CloseHandle.restype = ctypes.c_int
+    invalid = ctypes.c_void_p(-1).value
+    # Read-only exclusive probe: never modifies/deletes, works on ReadOnly 0-byte files,
+    # and reliably detects active FileShare.None leases (ERROR_SHARING_VIOLATION=32).
+    for wait_s in (0.025, 0.05, None):
+        handle = kernel32.CreateFileW(str(busy), 0x80000000, 0, None, 3, 0, None)
+        if handle != invalid:
+            kernel32.CloseHandle(handle)
+            return  # stale 0-byte leftover, no active holder
+        err = ctypes.get_last_error()
+        if err == 2:  # ERROR_FILE_NOT_FOUND
+            return
+        if err in (32, 33):  # ERROR_SHARING_VIOLATION / ERROR_LOCK_VIOLATION
+            raise ValueError(f"Configuration busy (active lock, Win32={err}): {busy}")
+        if err == 5 and wait_s is not None:  # transient STATUS_DELETE_PENDING
+            time.sleep(wait_s)
+            continue
+        raise ValueError(f"Configuration busy or access denied (Win32={err}): {busy}")
+
+
 def profile_home(folder, locked):
     home, engine = inspect_layout(folder)
     runtime = home / "Runtime"
     if not has_section(engine) or any(plain(runtime / n) for n in ("SR_Defaults.v2", "SR_Switch.v2")):
         raise ValueError("Missing engine declaration or override in progress")
     archive = home / "Backups"
-    if not locked and plain(archive / "busy"):
-        raise ValueError("Configuration busy")
+    if not locked:
+        _check_busy_lease(archive / "busy")
     for group in (archive.iterdir() if plain(archive, True) else ()):
         if group.is_dir() and plain(group, True) and plain(group / "pending.json"):
             raise ValueError(f"Incomplete save: {group}")

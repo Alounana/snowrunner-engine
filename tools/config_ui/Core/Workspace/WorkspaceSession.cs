@@ -35,6 +35,8 @@ internal sealed class WorkspaceSession
     public bool PreviewUnlock { get; set; }
     public bool PreviewStandby { get; set; }
     public string PluginMissingReason { get; set; } = DefaultMissingReason;
+    public string? EngineNotice { get; set; }
+    public string[] DetectedGameBins { get; set; } = [];
 
     public bool ForceDefaultOverride { get; set; }
     public RescueView? RescueState { get; set; }
@@ -61,7 +63,7 @@ internal sealed class WorkspaceSession
 
     public bool StandbyLocked => (!PluginDetected && !PreviewUnlock) || (PluginDetected && PreviewStandby);
     public bool OverrideLocked => !StandbyLocked && ForceDefaultOverride;
-    public bool ConfigLocked => StandbyLocked || OverrideLocked;
+    public bool ConfigLocked => StandbyLocked;
 
     public WorkspaceLockMode LockMode => StandbyLocked
         ? WorkspaceLockMode.Standby
@@ -69,7 +71,7 @@ internal sealed class WorkspaceSession
 
     public bool PreviewWithoutPlugin => !PluginDetected && PreviewUnlock;
 
-    public bool Live => Draft.Version is { EngineState: "Current", ReadOnly: false } && !PreviewWithoutPlugin;
+    public bool Live => Draft.Version != null && !PreviewWithoutPlugin && !StandbyLocked;
 
     public bool IsAllDefaultConfig => Draft.Values.Values.All(v => !v.Available || v.Current == v.F.Default);
 
@@ -197,6 +199,8 @@ internal sealed class WorkspaceSession
         var enabled = Draft.Values[(key, "Enabled")];
         if (!Live) return "仅预览";
         if (!enabled.Available) return "只读 · 请核对 INI";
+        if (OverrideLocked) return enabled.Changed ? "未保存 · 救援解除后生效" : "已保存 · 救援中暂按策略覆盖";
+        if (!string.IsNullOrEmpty(EngineNotice)) return enabled.Changed ? "未保存 · 引擎就绪后生效" : "已保存 · 请核对引擎状态";
         return enabled.Changed ? "未保存 · 按 [903] 保存后当场生效" : "已保存 · 当场生效";
     }
 

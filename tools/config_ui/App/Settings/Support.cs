@@ -9,7 +9,7 @@ public partial class EraWindow
 
     void InitDiagnosis()
     {
-        ExportDiagnosis.Click += (_, _) => RunSettings(async () =>
+        ExportDiagnosis.Click += (_, _) => RunSettingsRead(async () =>
         {
             var snapshot = new PluginTools.Diagnosis(
                 string.IsNullOrEmpty(diagnosisSummary) ? Evidence.Text : diagnosisSummary,
@@ -127,12 +127,12 @@ public partial class EraWindow
         var p = RescueFormPalette();
         DialogBody.Children.Clear();
 
-        var intro = Txt("前四项必填且可独立反馈；对照试验每轮保存一次。请勿填写账号、私人路径或房间号，记录将随反馈包导出。", p.MutedCol, 12.5, false, true);
+        var intro = Txt("可只填关键信息（任意填写至少一项即可提交，尝试/复现次数留空默认 0）；未定位游戏目录也可保存本地摘要。请勿填写账号或房间号。", p.MutedCol, 12.5, false, true);
         intro.LineHeight = 19;
         intro.Margin = new Thickness(0, 0, 0, 10);
         DialogBody.Children.Add(intro);
 
-        var sec1 = Txt("■ 1. 核心现象（必填 · 前四项）", p.TitleCol, 12.5, true);
+        var sec1 = Txt("■ 1. 核心现象（按需选填，至少填写一项）", p.TitleCol, 12.5, true);
         sec1.Margin = new Thickness(0, 0, 0, 6);
         DialogBody.Children.Add(sec1);
         DialogBody.Children.Add(MakeTwoColRow(
@@ -175,7 +175,7 @@ public partial class EraWindow
     {
         (string Title, string Action)[] cases = [
             ("[666] 紧急救援", "从任一终端顶部打开 [666]，先保存现场或仅检查。游戏运行中可直接切换或结束救援，当场生效；可随时预览本地反馈。"),
-            ("首装失败", "截下完整错误和失败步骤。退出游戏，从完整包运行安装脚本 -LayoutAction Status。未完成首装可预演 RecoverInstall，回滚失败时保留两端文件。"),
+            ("首装失败", "截下完整错误和失败步骤。退出游戏，从完整解压包运行 SRConfig.exe --manage \"<Bin>\" Status。未完成首装可预演 --manage \"<Bin>\" RecoverInstall，回滚失败时保留两端文件。"),
             ("打不开、闪退或卡死", "记下时间和最后一步，进程结束后在下次启动前打包。缺少本局日志也可提交报错截图及上次正常条件。"),
             ("插件没效果", "运行游戏时点环境诊断。分别核对磁盘、实际映射、引擎响应，再说明哪个功能未生效。"),
             ("设置没变化", "记录改动和保存时间。核对登记 Config、默认覆盖，并在运行中点「立即重载配置」(Ctrl+F9) 或重启游戏复核。来源不明时停止写入。"),
@@ -193,20 +193,23 @@ public partial class EraWindow
             BuildProblemSymptomBody(choices, guidance);
         }, true, "查看反馈步骤", "返回", "⟦ 反馈 ⟧");
         if (!selected) return;
-        Report("遇到问题", next + "\n\n可只记录时间、操作、预期和实际表现。打包前检查隐私，不能打包时可附截图。");
+        Report("遇到问题", next + "\n\n可只填写关键信息提交；未定位游戏目录也可生成本地文本摘要。打包前请检查隐私。");
         var activeCopy = copy;
-        if (await GetTargetRootAsync() is not string bin) return;
+        string? bin = EditingCopy ? activeCopy!.Root : gameBin;
         string observed = "";
-        try { observed = PluginTools.LastAttempt(bin, PluginTools.ResolveLayout(bin, activeCopy)); }
-        catch (Exception) { /* Text-only feedback remains available. */ }
-        string[] labels = ["异常时间（当地时间）", "操作", "预期表现", "实际表现", "场景 / 车辆（选填）",
-            "配置或版本", "实际启用组合", "联机角色或单人", "尝试次数", "复现次数", "人工结论 / 抓拍编号"];
+        if (bin != null)
+        {
+            try { observed = PluginTools.LastAttempt(bin, PluginTools.ResolveLayout(bin, activeCopy)); }
+            catch (Exception) { /* Text-only feedback remains available. */ }
+        }
+        string[] labels = ["异常时间（选填）", "操作（选填）", "预期表现（选填）", "实际表现（选填）", "场景 / 车辆（选填）",
+            "配置或版本（选填）", "实际启用组合（选填）", "联机角色或单人（选填）", "尝试次数（留空默认 0）", "复现次数（留空默认 0）", "人工结论 / 抓拍编号（选填）"];
         var boxes = labels.Select(_ => new TextBox
         {
-            MaxLength = 400, FontSize = 13.5, Style = (Style)Resources["EraFormTextBox"]
+            MaxLength = 4000, FontSize = 13.5, Style = (Style)Resources["EraFormTextBox"]
         }).ToArray();
-        boxes[8].Text = boxes[9].Text = "0";
-        var bind = new CheckBox { Content = "确认对应最近观测局次  " + observed, IsEnabled = observed.Length > 0 };
+        boxes[8].Text = boxes[9].Text = "";
+        var bind = new CheckBox { Content = observed.Length > 0 ? "确认对应最近观测局次  " + observed : "未绑定观测局次（可照常保存本地记录）", IsEnabled = observed.Length > 0 };
         var lost = new CheckBox { Content = "共享宿主失效或其他模块被连带停用" };
         while (true)
         {
@@ -214,17 +217,29 @@ public partial class EraWindow
                 BuildProblemRoundBody(labels, boxes, bind, lost), true, "保存并比较", "返回", "⟦ 本地记录 ⟧");
             if (!save) return;
             var v = boxes.Select(t => t.Text.Trim()).ToArray();
-            if (!int.TryParse(v[8], out int tries) || !int.TryParse(v[9], out int hits) ||
-                tries < 0 || hits < 0 || hits > tries || v.Take(4).Any(string.IsNullOrWhiteSpace)) {
-                await ShowNoticeAsync("请核对", "前四项不能为空。次数填非负整数，复现次数不能大于尝试次数。", EraDialogTone.Warning, "返回", "⟦ 反馈 ⟧");
+            bool hasTries = v[8].Length > 0;
+            bool hasHits = v[9].Length > 0;
+            int tries = 0, hits = 0;
+            if ((hasTries && !int.TryParse(v[8], out tries)) || (hasHits && !int.TryParse(v[9], out hits)) ||
+                tries < 0 || hits < 0 || (hasTries && hits > tries) ||
+                v.All(string.IsNullOrWhiteSpace))
+            {
+                await ShowNoticeAsync("请核对", "请至少填写一项关键信息。尝试与复现次数可留空（默认 0），填写时须为非负整数且复现次数不大于尝试次数。", EraDialogTone.Warning, "返回", "⟦ 反馈 ⟧");
                 continue;
             }
+            if (!hasTries && hits > 0) tries = hits;
             var round = new PluginTools.Round(v[0], v[1], v[2], v[3], v[4], v[5], v[6], v[7], tries, hits,
                 lost.IsChecked == true, bind.IsChecked == true ? observed : "", v[10]);
+            string plainSummary = string.Join("\n", labels.Zip(v, (label, text) => $"{label}：{text}").Where(line => !line.EndsWith("：", StringComparison.Ordinal)));
+            if (bin == null)
+            {
+                string recordText = $"本地问题记录（未绑定游戏目录）\n记录时间：{DateTime.Now:yyyy-MM-dd HH:mm:ss}\n\n{plainSummary}\n\n{PluginTools.CompareRounds([round])}";
+                Report("本地问题记录已整理（可点右上角「复制报告」粘贴反馈）", recordText);
+                return;
+            }
             try { Report(activeCopy != null ? "副本本地记录（不影响真实游戏）" : "本地记录 · 点打包日志生成反馈包", PluginTools.RecordRound(bin, round, activeCopy)); }
             catch (Exception e) {
-                Report("未能完整保存 · 可复制此摘要单独反馈", e.Message + "\n" +
-                    string.Join("\n", labels.Zip(v, (label, text) => label + "  " + text)));
+                Report("未能写入目录 · 已整理为可复制摘要", e.Message + "\n\n" + plainSummary);
             }
             return;
         }

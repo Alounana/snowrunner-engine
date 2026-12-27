@@ -7,13 +7,13 @@ using System.Text.Json;
 record EngineContract(int Format, int Interface, Dictionary<string, Dictionary<string,string>> Files,
                       string? Build = null, int Rescue = 0, string? TrialSchema = null, int Ipc = 0)
 {
-    internal bool SupportsIpc => Interface == 1 && Ipc >= 1;
+    internal bool SupportsIpc => Interface >= 1 && Ipc >= 1;
 
     internal bool Accepts(EngineContract? other) =>
         other != null && Format == other.Format && Interface == other.Interface;
 
     internal bool CanRescue(string policy, string schema) =>
-        Interface == 1 && Rescue >= 3 && (policy is "standard" or "cautious" ||
+        Interface >= 1 && Rescue >= 3 && (policy is "standard" or "cautious" ||
             policy == "normal" && schema is { Length:64 } && TrialSchema == schema);
 
     internal bool Supports(EngineContract? other, string name, string key) =>
@@ -91,8 +91,9 @@ record EngineContract(int Format, int Interface, Dictionary<string, Dictionary<s
                 if (reader.TokenType == JsonTokenType.PropertyName && !keys.Peek().Add(reader.GetString()!)) return null;
             }
             var value = JsonSerializer.Deserialize<EngineContract>(payload);
-            if (value is not { Format: 1, Interface: > 0, Files: not null, Build: not null } ||
-                value.Build != "dev" && (value.Build.Length != 8 || !value.Build.All(char.IsAsciiHexDigit)) ||
+            if (value is not { Format: >= 1, Interface: >= 1, Files: not null, Build: not null } ||
+                string.IsNullOrWhiteSpace(value.Build) || value.Build.Length > 64 ||
+                value.Build.Any(c => char.IsControl(c) || c > 0x7E) ||
                 value.Files.Values.Any(f => f == null || f.Values.Any(v => v is not { Length: 64 } ||
                     !v.All(char.IsAsciiHexDigit)))) return null;
             return value;

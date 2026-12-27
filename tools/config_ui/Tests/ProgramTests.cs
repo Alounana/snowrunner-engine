@@ -155,16 +155,24 @@ internal static partial class PluginTools
                         }
                     } finally { package.Delete(true); }
                     using (File.Open(single,FileMode.Open,FileAccess.ReadWrite,FileShare.None))
-                        Fails(()=>ResolveLayout(bin));
+                        Check(ResolveLayout(bin).RecordWarning != "", "locked receipt degrades to warning");
                     foreach (byte[] bad in new byte[][] { [],good[..^1],"{}"u8.ToArray(),"unknown"u8.ToArray() }) {
                         File.WriteAllBytes(sibling,bad);
-                        Fails(()=>ResolveLayout(bin));
-                        Fails(()=>UpdatePrograms(bin,"","RepairPrograms"));
-                        Check(File.ReadAllBytes(sibling).SequenceEqual(bad) && File.ReadAllBytes(single).SequenceEqual(good),"retain both");
+                        Check(ResolveLayout(bin).RecordWarning != "", "damaged receipt degrades to warning");
+                        // #36: RepairPrograms tolerates one-sided damaged receipt and plans rebuild instead of bricking.
+                        var repairDamagedReceipt = UpdatePrograms(bin,"","RepairPrograms");
+                        Check(repairDamagedReceipt.Changed && repairDamagedReceipt.Report.Contains("单边安装记录受损"),"repair single damaged receipt");
+                        Check(File.ReadAllBytes(sibling).SequenceEqual(bad) && File.ReadAllBytes(single).SequenceEqual(good),"retain both during preview");
                     }
                     File.WriteAllText(sibling,rebuilt.RootElement.GetRawText().Replace("version.dll","winmm.dll"));
                     Check(ResolveLayout(bin).RecordWarning!="" && ResolveLayout(bin).Mode=="自动识别","conflicting routes");
-                    Fails(()=>UpdatePrograms(bin,"","RepairPrograms"));
+                    if (Catalog.Load().Current.Sha256 != "") {
+                        var repairConflicting = UpdatePrograms(bin,"","RepairPrograms");
+                        Check(repairConflicting.Changed && repairConflicting.Report.Contains("重建安装记录"),"repair conflicting receipts");
+                    } else {
+                        // In tests-debug without embedded engine payload, rebuilding from conflicting receipts with a 1-byte dummy engine requires a package.
+                        Fails(()=>UpdatePrograms(bin,"","RepairPrograms"));
+                    }
                     File.Delete(sibling);
                     File.Delete(single);
                 }
@@ -287,18 +295,26 @@ internal static partial class PluginTools
             File.Delete(external);
             UpdatePrograms(bin,"","RecoverUpdate",retry.Token);
             Expect(engine,original);
-            // The old file and its same-content substitute must never be confused.
+            // #36: Same-content substitute (e.g. disk move / new FileId) and missing discarded *.new still allow RecoverUpdate.
             string hold=Path.Combine(root,"hold");
+            string pauseGate=Path.Combine(runtimeDir,"SR_Switch.v2");
             string backup="";
+            string discardedNew="";
             Fails(()=>Run(at=>{
                 if (at!="retired") return;
                 var review=ReviewUndo(bin,home,ProgramStamp(pending)!);
-                backup=Path.Combine(VaultPath(bin,home,review.Journal.Id),"0.old");
+                string vaultDir=VaultPath(bin,home,review.Journal.Id);
+                backup=Path.Combine(vaultDir,"0.old");
+                discardedNew=Path.Combine(vaultDir,"0.new");
                 File.Move(backup,hold);
                 File.Copy(hold,backup);
+                if (File.Exists(discardedNew)) File.Delete(discardedNew);
+                Persist(pauseGate,[7]); // suspend automatic catch-block rollback so RecoverUpdate runs explicitly
             }));
-            Fails(()=>UpdatePrograms(bin,"","RecoverUpdate"));
-            Check(File.ReadAllBytes(front)[0]==5,"preflight before any rollback");
+            Check(File.Exists(pending),"update.pending retained while suspended");
+            File.Delete(pauseGate);
+            var movedRecover=UpdatePrograms(bin,"","RecoverUpdate");
+            Check(movedRecover.Changed,"recover allowed after FileId change and missing .new");
             File.Delete(backup);
             File.Move(hold,backup);
             var stale=UpdatePrograms(bin,"","RecoverUpdate");
@@ -477,10 +493,100 @@ internal static partial class PluginTools
             Directory.CreateDirectory(Path.Combine(slotsBin, "hid.dll"));
             Check(string.Join(",", FreeCoexistProxies(slotsBin)) == "iphlpapi,dinput8", "cascade skips occupied file and dir");
             Check(ResolveTrialNoHitChoice(slotsBin, new("Auto")).Entry == "iphlpapi", "trial no-hit falls back to first free own slot");
-            Check(ResolveTrialNoHitChoice(slotsBin, new("Universal")).Entry == "Universal", "trial no-hit preserves explicit Universal choice");
+            Check(ResolveTrialNoHitChoice(slotsBin, new("NestedAsi", "plugins")).Entry == "NestedAsi", "trial no-hit preserves explicit hosted choice");
             File.WriteAllText(Path.Combine(slotsBin, "iphlpapi.dll"), "ext");
             File.WriteAllText(Path.Combine(slotsBin, "dinput8.dll"), "ext");
             Check(ResolveTrialNoHitChoice(slotsBin, new("Auto")).Entry == "Auto", "trial no-hit stays Auto when all own slots occupied");
+
+            // #36: Real-structure Bin with vanilla game DLLs allows uninstalling own proxy, migrating FileId, and repairing 0-byte SR_Engine.asi.
+            if (Catalog.Load().Current.Sha256 != "" || (File.Exists("build/SR_Engine.asi") && File.Exists("build/winmm.dll"))) {
+                string realBin = Directory.CreateDirectory(Path.Combine(temp.FullName, "real-structure", "Sources", "Bin")).FullName;
+                string realHome = Path.Combine(realBin, home);
+                Directory.CreateDirectory(Path.Combine(realHome, "Runtime"));
+                Directory.CreateDirectory(Path.Combine(realHome, "Config"));
+                Directory.CreateDirectory(Path.Combine(realHome, "Backups"));
+                File.WriteAllBytes(Path.Combine(realBin, "SnowRunner.exe"), BuildPe64WithImport("steam_api64.dll", delay: false));
+                foreach (string vanilla in new[] { "steam_api64.dll", "fmod.dll", "fmodstudio.dll", "bink2w64.dll", "d3dcompiler_47.dll", "nvngx_dlss.dll", "oo2core_8_win64.dll" })
+                    File.WriteAllBytes(Path.Combine(realBin, vanilla), "vanilla-game-runtime"u8.ToArray());
+                var enginePayload = Catalog.Load().Current.Sha256 != ""
+                    ? EmbeddedProgram(EngineName)
+                    : new Payload(File.ReadAllBytes("build/SR_Engine.asi"), "本地构建");
+                var proxyPayload = Catalog.Load().Current.Sha256 != ""
+                    ? EmbeddedProgram(Proxy)
+                    : new Payload(File.ReadAllBytes("build/winmm.dll"), "本地构建");
+                string realEngine = Path.Combine(realHome, EngineName);
+                string realProxy = Path.Combine(realBin, "version.dll");
+                string realFront = Path.Combine(realHome, "SRConfig.exe");
+                File.WriteAllBytes(realEngine, enginePayload.Bytes);
+                File.WriteAllBytes(realProxy, proxyPayload.Bytes);
+                File.Copy(Environment.ProcessPath!, realFront, true);
+                CacheProgram(realHome, enginePayload);
+                CacheProgram(realHome, proxyPayload);
+                var eStamp = ProgramStamp(realEngine)!;
+                var pStamp = ProgramStamp(realProxy)!;
+                var fStamp = ProgramStamp(realFront)!;
+                string buildId = EngineContract.Read(realEngine, eStamp.Hash)?.Build ?? Catalog.Load().Current.Build;
+                var receiptObj = new {
+                    state = "complete",
+                    layout_version = 2,
+                    mode = "proxy",
+                    loader_origin = "own",
+                    loader_version = "sr-universal",
+                    proxy_entry = "version.dll",
+                    engine_path = Path.Combine(home, EngineName),
+                    engine_sha256 = eStamp.Hash,
+                    build_id = buildId,
+                    game_bin = realBin,
+                    files = new[] {
+                        new { rel_dest = Path.Combine(home, EngineName), sha256 = eStamp.Hash, file_id = eStamp.Id, owned = true },
+                        new { rel_dest = "version.dll", sha256 = pStamp.Hash, file_id = pStamp.Id, owned = true },
+                        new { rel_dest = Path.Combine(home, "SRConfig.exe"), sha256 = fStamp.Hash, file_id = fStamp.Id, owned = true }
+                    }
+                };
+                byte[] receiptBytes = System.Text.Json.JsonSerializer.SerializeToUtf8Bytes(receiptObj);
+                string layoutReceipt = Path.Combine(realHome, "Runtime", "layout.json");
+                string installedReceipt = Path.Combine(realHome, "Runtime", "installed.json");
+                File.WriteAllBytes(layoutReceipt, receiptBytes);
+                File.WriteAllBytes(installedReceipt, receiptBytes);
+
+                // 1) Corrupt SR_Engine.asi to 0 bytes -> RepairPrograms restores it cleanly.
+                File.WriteAllBytes(realEngine, []);
+                var zeroRepairPreview = UpdatePrograms(realBin, "", "RepairPrograms");
+                Check(zeroRepairPreview.Changed && zeroRepairPreview.Report.Contains("零字节"), "0-byte engine repair preview: " + zeroRepairPreview.Report);
+                UpdatePrograms(realBin, "", "RepairPrograms", zeroRepairPreview.Token);
+                Check(Digest(realEngine) == enginePayload.Hash, "0-byte engine repaired to valid payload");
+
+                // 1b) Conflicting dual receipts with valid engine -> RepairPrograms rebuilds both receipts cleanly.
+                File.WriteAllText(installedReceipt, File.ReadAllText(layoutReceipt).Replace("version.dll", "winmm.dll"));
+                var conflictRepair = UpdatePrograms(realBin, "", "RepairPrograms");
+                Check(conflictRepair.Changed && conflictRepair.Report.Contains("双安装记录内容不一致"), "conflicting receipt repair preview: " + conflictRepair.Report);
+                UpdatePrograms(realBin, "", "RepairPrograms", conflictRepair.Token);
+                Check(Digest(layoutReceipt) == Digest(installedReceipt), "conflicting receipts unified after repair");
+
+                // Restore owned receipt for subsequent uninstall tests.
+                File.WriteAllBytes(layoutReceipt, receiptBytes);
+                File.WriteAllBytes(installedReceipt, receiptBytes);
+
+                // 2) Single-file mismatch (modified engine) no longer wipes out other valid uninstall items.
+                File.WriteAllBytes(realEngine, "modified-engine-content"u8.ToArray());
+                string partialPreview = Manage(realBin, entry: true, restore: false, expected: null);
+                Check(partialPreview.Contains("[KEEP] " + Path.Combine(home, EngineName)) &&
+                    partialPreview.Contains("[WOULD-MOVE] version.dll"), "single-file mismatch keeps other uninstall moves: " + partialPreview);
+                File.WriteAllBytes(realEngine, enginePayload.Bytes);
+
+                // 3) Simulate FileId migration on version.dll + vanilla DLLs present -> Uninstall with removeEntry=true succeeds!
+                string movedProxy = realProxy + ".copy";
+                File.Copy(realProxy, movedProxy, true);
+                File.Delete(realProxy);
+                File.Move(movedProxy, realProxy);
+                string uninstallPreview = Manage(realBin, entry: true, restore: false, expected: null);
+                Check(uninstallPreview.Contains("[WOULD-MOVE] version.dll") && uninstallPreview.Contains("文件身份已迁移") &&
+                    !uninstallPreview.Contains("[SHARED]"), "real-structure uninstall allows migrated own proxy: " + uninstallPreview);
+                string token = uninstallPreview.Split('\n').Last(l => l.StartsWith("[SNAPSHOT] "))["[SNAPSHOT] ".Length..].Trim();
+                string uninstallDone = Manage(realBin, entry: true, restore: false, expected: token);
+                Check(uninstallDone.StartsWith("[OK]") && !File.Exists(realProxy) && !File.Exists(realEngine), "real-structure uninstall removed engine and proxy");
+                Check(File.Exists(Path.Combine(realBin, "steam_api64.dll")), "vanilla game DLL untouched");
+            }
         } finally { temp.Delete(true); }
     }
 }

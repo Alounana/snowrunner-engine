@@ -245,12 +245,35 @@ static class RescueTests
         Check(Read().Conflict != "" && File.Exists(marker), "replacement during release");
         File.Move(marker + ".held", marker, true);
         PluginTools.ChangeOverride(root, true);
+
+        // #36: Damaged historical Rescue-*.json skips with warning instead of bricking directory loading.
         var index = Directory.GetFiles(Path.Combine(root, layout.Diagnostics), "Rescue-*.json").Order().First();
         var bytes = File.ReadAllBytes(index);
         File.WriteAllText(index, "{}");
-        Check(Read().Marker == MarkerState.Unidentified && Read().Locked, "invalid journal");
+        var damagedHistory = Read();
+        Check(!damagedHistory.Locked && damagedHistory.Notice.Contains("损坏"), "damaged history skipped with warning");
         File.WriteAllBytes(index, bytes);
-        Check(!Read().Locked, "restored");
+        Check(!Read().Locked && Read().Notice == "", "restored");
+
+        // #36: Migrating / changing NTFS FileId of SR_Defaults.v2 still allows inspecting & exiting rescue by SHA-256.
+        Begin();
+        string markerCopy = marker + ".migrated";
+        File.Copy(marker, markerCopy, true);
+        File.Delete(marker);
+        File.Move(markerCopy, marker);
+        var migratedView = Read();
+        Check(migratedView.Conflict == "" && migratedView.Release && migratedView.Notice.Contains("迁移"), "migrated marker verified by hash");
+        PluginTools.ChangeOverride(root, true);
+        Check(!Read().Locked && !File.Exists(marker), "migrated marker released cleanly");
+
+        // #36: ForceClearRescue escape hatch unlocks conflicted/damaged rescue state while archiving remnants.
+        Begin();
+        File.WriteAllText(marker, "corrupted-rescue-marker");
+        var conflictedView = Read();
+        Check(conflictedView.Conflict != "" && conflictedView.Locked, "damaged marker enters conflict");
+        string clearReport = PluginTools.ForceClearRescue(root);
+        Check(clearReport.Contains("已强制解除") && !Read().Locked && Read().Conflict == "" && !File.Exists(marker),
+            "force clear unlocks conflicted rescue");
     }
 }
 

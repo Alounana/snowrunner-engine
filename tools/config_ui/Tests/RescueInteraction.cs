@@ -53,7 +53,7 @@ public partial class EraWindow
         bool cancelled=false;
         var late=RescueWork("旧页",false,ct=>{
             ct.Register(()=>cancelled=true);
-            Check(StopRescueRead.IsVisible && !RedBody.IsEnabled, "可取消");
+            Check(StopRescueRead.IsVisible && RedBody.IsEnabled, "可取消且不禁用滚动与复制");
             CloseRedModal();
             OpenRedModal();
             return Task.FromResult("迟到");
@@ -186,7 +186,7 @@ public partial class EraWindow
             Check((string)catSw.Content == "[开]", $"正常大类 [10{1 + p}] 初始全开，大类开关为 [开]");
         }
         var allCatSw = RowButtons(NavList).Single(b => Equals(b.Tag, "cat-sw:-1"));
-        Check((string)allCatSw.Content == "[开]", "[100] 全部正常配置初始为 [开]，不受特殊大类影响");
+        Check((string)allCatSw.Content == "[半]", "[100] 全部功能配置包含 [108]/[109]，初始含默认关闭项为 [半]");
         var specialCatSw = RowButtons(NavList).Single(b => Equals(b.Tag, $"cat-sw:{SpecialPage}"));
         Check((string)specialCatSw.Content == "[关]", "[108] 特殊情况下可以开启 初始全关，大类开关为 [关]");
 
@@ -307,8 +307,8 @@ public partial class EraWindow
             .SelectMany(l => l.Children.OfType<StackPanel>())
             .SelectMany(w => w.Children.OfType<TextBlock>())
             .FirstOrDefault(tb => Equals(tb.Tag, $"row-changed:{firstPage0Branch.Id}"));
-        Check(!rescueChildSw.IsEnabled && rescueChildChanged != null && rescueChildChanged.Text.Contains("改动 1"),
-            "救援态折叠子项开关禁用且副行显示子项改动");
+        Check(rescueChildSw.IsEnabled && rescueChildChanged != null && rescueChildChanged.Text.Contains("改动 1"),
+            "救援态折叠子项开关保持可用以修改个人 INI，且副行显示子项改动");
         var rescueAllSw = RowButtons(NavList).Single(b => Equals(b.Tag, "cat-sw:-1"));
         Check((string)rescueAllSw.Content == "[复]", "救援态有临时停用时 [100] 显示 [复]");
         rescueAllSw.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));

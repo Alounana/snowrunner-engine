@@ -140,11 +140,11 @@ public partial class EraWindow
     void ChangeChild(Row row, Value value, decimal target)
     {
         if (ConfigLocked) { DenyEdit(null, SimpleName(value)); return; }
-        if (ActiveScope != null || !value.Available || !value.F.CanWrite(target)) return;
+        if (ActiveScope != null || !value.Available || !value.F.CanWriteRaw(target)) return;
         activeRow = row;
-        draft.Set(value, target);
+        draft.Set(value, target, value.CanAppend);
         LogOp(value.F.Kind == "bool" ? "开关" : "档位",
-            $"{row.Title} · {SimpleName(value)} → {value.F.Label(target)}", CGold);
+            $"{row.Title} · {SimpleName(value)} → {value.F.Label(target)}", value.OutOfRange ? COrange : CGold);
         Refresh();
         ShowInfo(row, value);
     }
@@ -208,8 +208,9 @@ public partial class EraWindow
             line.Children.Add(edit);
         }
         if (!locked && WaitingForGroup(row, v)) line.Children.Add(Txt(" 待启用", COrange, 12));
+        if (!locked && v.OutOfRange) line.Children.Add(Txt(" ⚠超范围", COrange, 11.5));
         if (sb) line.Children.Add(Txt(" ⟦待⟧", "#7E848E", 12));
-        else if (ov) line.Children.Add(Txt(" ⟦锁⟧", "#D85858", 12));
+        else if (ov) line.Children.Add(Txt(" ⟦救援中·可改INI⟧", "#E89888", 11.5));
         panel.Children.Add(line);
     }
 }

@@ -99,9 +99,10 @@ internal static partial class PluginTools
         store.RequireNoPending(true);
         var j = RescueJournal.Open(bin,Writable(bin, copy));
         var view = j.Inspect();
-        if (view.Token != token || view.Locked) throw new IOException("救援进度已变更");
-        var s = PendingScene(j,token);
-        if (expectedId.HasValue && (s?.Id ?? Guid.Empty)!=expectedId.Value) throw new IOException("现场已变化，请重新检查");
+        if (view.Token != token || view.Conflict != "") throw new IOException("救援进度已变更");
+        string sceneToken = view.Locked ? $"active-{view.Token}" : token;
+        var s = PendingScene(j, sceneToken);
+        if (expectedId.HasValue && expectedId.Value != Guid.Empty && (s?.Id ?? Guid.Empty)!=expectedId.Value) throw new IOException("现场已变化，请重新检查");
         string latest = Path.Combine(bin,j.Paths.Logs,"latest");
         if (exitSession != null && s?.Session != exitSession) throw new IOException("退出局次不符");
         bool fresh = s == null;
@@ -110,8 +111,9 @@ internal static partial class PluginTools
             var time = DateTimeOffset.Now;
             string target = TargetSession(j,out bool running,copy);
             var id=Guid.NewGuid();
-            s = new(id,token,id.ToString("N"),j.Build,time,target,running,running ? Shots(latest) : []);
-            PublishRescue(ScenePath(j,token),JsonSerializer.SerializeToUtf8Bytes(s));
+            string reason = view.Locked ? "[666] 救援中追加保全" : "[666] 玩家手动保全";
+            s = new(id,sceneToken,id.ToString("N"),j.Build,time,target,running,running ? Shots(latest) : [],reason);
+            PublishRescue(ScenePath(j,sceneToken),JsonSerializer.SerializeToUtf8Bytes(s));
         }
         var last = LatestProof(j,s);
         bool runningNow = copy == null && RescuePhase(false) is GamePhase.Running or GamePhase.Unknown;

@@ -51,7 +51,7 @@ public partial class EraWindow
                 "Enabled=1\r\nEngineBrake=1\r\nFuel=0\r\nAutoAWD=0\r\nSmartAutoShift=1\r\nLowGearTorque=1\r\n");
             var w1 = new EraWindow { bulkPauseFileOverride = bulkStore };
             w1.LoadLive(root);
-            var editable1 = w1.rows.Where(r => r.Page == 0 && r.Switch.Schema.Section == "SR_Tweaks")
+            var editable1 = w1.rows.Where(r => r.Page == 0 && r.Switch.Schema.Section == "SR_Tweaks" && r.Switch.Rows.Length > 0)
                 .Where(r => r.Switch.Available && r.Switch.F.CanWrite(0) && r.Switch.F.CanWrite(1))
                 .ToArray();
             var expectedOn = editable1.Where(r => r.On).Select(r => r.Switch.F.Key).ToHashSet();
@@ -70,7 +70,8 @@ public partial class EraWindow
 
             var w2 = new EraWindow { bulkPauseFileOverride = bulkStore };
             w2.LoadLive(root);
-            var editable2 = w2.rows.Where(r => r.Page == 0 && r.Switch.Schema.Section == "SR_Tweaks")
+            var editable2 = w2.rows.Where(r => r.Page == 0 && r.Switch.Schema.Section == "SR_Tweaks" &&
+                (expectedOn.Contains(r.Switch.F.Key) || expectedOff.Contains(r.Switch.F.Key)))
                 .Where(r => r.Switch.Available && r.Switch.F.CanWrite(0) && r.Switch.F.CanWrite(1))
                 .ToArray();
             if (editable2.Any(r => r.On))
@@ -119,8 +120,14 @@ public partial class EraWindow
         reopened.LoadLive(root);
         if (!reopened.OverrideLocked)
             throw new InvalidOperationException("override persistence");
-        try { PluginTools.ApplyConfig(plan); throw new InvalidOperationException("override write"); }
-        catch (IOException) { }
+        // #37: Saving personal INI during [666] rescue is now allowed without breaking rescue state.
+        string rescueSavedBackup = PluginTools.ApplyConfig(plan);
+        if (!PluginTools.ReadOverride(root))
+            throw new InvalidOperationException("saving personal INI during rescue broke rescue state");
+        PluginTools.ApplyConfig(new SaveStore(root).Preview(rescueSavedBackup, false));
+        reopened.LoadLive(root);
+        if (!reopened.OverrideLocked)
+            throw new InvalidOperationException("rescue state lost after personal INI roundtrip");
         var original = reopened.rescueState!;
         var last = original.Last!;
         reopened.onlyChanged = true;

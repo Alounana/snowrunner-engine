@@ -115,7 +115,8 @@ static class SaveTests
         File.WriteAllText(scene, "unexpected");
         Refused(() => store.Preview(dir, false), "mismatched scene");
         File.Delete(scene);
-        Refused(() => store.Preview(dir, false), "missing scene");
+        // #36: Normal historical backup restore only requires verified backup file; missing .scene no longer blocks.
+        Check(store.Preview(dir, false).Files.Length == 1, "missing scene allowed on historical restore");
         File.WriteAllBytes(scene, first.Before);
         _ = store.Preview(dir, false);
         string manifest = Path.Combine(dir, "saved.json");
@@ -181,10 +182,54 @@ static class SaveTests
         Check(restore.Files.Single().Describe().Contains("1.000"), "preview");
         File.AppendAllText(tw, "!");
         Refused(() => store.Commit(restore), "restore race");
-        Refused(() => store.Preview(saved, false), "external changes");
-        File.WriteAllText(tw, fuel.Replace("1.000", "0.5"));
-        store.Commit(restore);
-        Check(Same(tw, fuel), "restore original bytes");
+        // #36: External edit still allows previewing and restoring historical backup with explicit notice & site backup.
+        var externalRestore = store.Preview(saved, false);
+        Check(externalRestore.Files.Length == 1 && (externalRestore.Notice?.Contains("外部改写") == true), "external edit restore preview");
+        store.Commit(externalRestore);
+        Check(Same(tw, fuel), "restore original bytes after external edit");
+
+        // #36: Save 3 times sequentially, then restore 2nd and 3rd historical auto backups.
+        var d1 = new Draft(root); d1.Set(d1.Values[("SR_Tweaks", "FuelMultiplier")], 0.8m);
+        string save1 = store.Commit(SavePlan.Create(d1))!;
+        var d2 = new Draft(root); d2.Set(d2.Values[("SR_Tweaks", "FuelMultiplier")], 0.6m);
+        string save2 = store.Commit(SavePlan.Create(d2))!;
+        var d3 = new Draft(root); d3.Set(d3.Values[("SR_Tweaks", "FuelMultiplier")], 0.4m);
+        string save3 = store.Commit(SavePlan.Create(d3))!;
+        var backToSave2 = store.Preview(save2, false);
+        Check(backToSave2.Files.Single().Name == "SR_Tweaks.ini" && backToSave2.Notice != null, "restore 2nd historical backup");
+        store.Commit(backToSave2);
+        Check(Same(tw, fuel.Replace("1.000", "0.8")), "restored state before save2");
+        var backToSave1 = store.Preview(save1, false);
+        store.Commit(backToSave1);
+        Check(Same(tw, fuel), "restored state before save1");
+
+        // #36: Deleting target INI still allows restoring from both auto backup and manual backup.
+        string manualExportOut = PluginTools.ExportIni(root);
+        string manualDir = manualExportOut.Split('\n')[0].Trim();
+        File.Delete(tw);
+        var autoMissingPlan = store.Preview(save1, false);
+        Check(autoMissingPlan.Files.Single().Missing, "auto backup missing target preview");
+        store.Commit(autoMissingPlan);
+        Check(Same(tw, fuel), "restored missing INI from auto backup");
+
+        File.Delete(tw);
+        var manualMissingPlan = PluginTools.PreviewRestore(root, manualDir, "SR_Tweaks.ini")!;
+        Check(manualMissingPlan.Files.Single().Missing, "manual backup missing target preview");
+        store.Commit(manualMissingPlan);
+        Check(Same(tw, fuel), "restored missing INI from manual backup");
+
+        // #36: Cross-version manual backup (different engine hash in backup.json) restores by available fields with notice.
+        string indexJsonPath = Path.Combine(manualDir, "backup.json");
+        var indexNode = System.Text.Json.Nodes.JsonNode.Parse(File.ReadAllText(indexJsonPath))!.AsObject();
+        indexNode["Engine"] = new string('B', 64);
+        File.WriteAllText(indexJsonPath, indexNode.ToJsonString());
+        var dMod = new Draft(root); dMod.Set(dMod.Values[("SR_Tweaks", "FuelMultiplier")], 0.5m);
+        store.Commit(SavePlan.Create(dMod));
+        var crossVerPlan = PluginTools.PreviewRestore(root, manualDir, "SR_Tweaks.ini")!;
+        Check(crossVerPlan.Files.Length == 1 && (crossVerPlan.Notice?.Contains("其他引擎版本") == true), "cross-version manual restore notice");
+        store.Commit(crossVerPlan);
+        Check(new Draft(root).Values[("SR_Tweaks", "FuelMultiplier")].Opening == 1.0m, "cross-version manual restore applied");
+        File.WriteAllText(tw, fuel);
         var missing = d.Values[("SR_Tweaks", "EngineBrake")];
         d.Set(missing, missing.F.Default, true);
         Check(missing.Changed, "explicit default");

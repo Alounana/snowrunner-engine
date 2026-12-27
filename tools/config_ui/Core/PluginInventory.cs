@@ -23,6 +23,9 @@ internal static partial class PluginTools
 
     const string SpotterBackup = "dinput8.dll.spotter-backup";
     const string PowerProxy = "powrprof.dll";
+    static readonly string[] AsiHostProxyNames = [Proxy, "version.dll", "dinput8.dll", "hid.dll", "iphlpapi.dll", PowerProxy, SpotterBackup];
+    static readonly string[] AsiLoaderConfigNames = ["powrprof.ini", "dinput8.ini", "global.ini", "winmm.ini", "version.ini"];
+
     static readonly string[] ProxyNames = [Proxy, "version.dll", "dinput8.dll", "hid.dll", "iphlpapi.dll", "wintrust.dll",
         "dxgi.dll", "d3d11.dll", "xinput1_3.dll", PowerProxy, SpotterBackup];
 
@@ -35,6 +38,8 @@ internal static partial class PluginTools
         bool InRoot => Names.Equals(PathName, Name);
         public bool IsAsi => Names.Equals(Path.GetExtension(Name), ".asi");
         public bool IsProxy => InRoot && ProxyNames.Contains(Name, Names);
+        public bool IsAsiHostProxy => InRoot && AsiHostProxyNames.Contains(Name, Names);
+        public bool IsAsiLoaderConfig => AsiLoaderConfigNames.Contains(Name, Names);
         public bool IsLegacy => Standalone != null || Legacy.Contains(Path.ChangeExtension(Name, ".asi"), Names);
         public bool IsEngine => Declared || Blocked == EngineName || Known != null || Names.Equals(Path.ChangeExtension(Name, ".asi"), EngineName);
         public bool MayShareProxy => !Names.Equals(PathName, EngineName) &&
@@ -45,7 +50,25 @@ internal static partial class PluginTools
             : Standalone != null ? $"已识别独立模块 {Standalone}" : IsLegacy ? "旧独立模块候选" : null;
     }
 
-    // Same roots and direct loader subdirectories as the first-install census.
+    static bool IsRootPluginOrLoaderCandidate(string path, string name)
+    {
+        string ext = Path.GetExtension(name).ToLowerInvariant();
+        if (ext == ".asi") return true;
+        if (Names.Equals(name, SpotterBackup) || ProxyNames.Contains(name, Names)) return true;
+        if (ext != ".dll") return false;
+        string asAsi = Path.ChangeExtension(name, ".asi");
+        if (Names.Equals(asAsi, EngineName) || Legacy.Contains(asAsi, Names) ||
+            name.StartsWith("SR_Probe_", StringComparison.OrdinalIgnoreCase))
+            return true;
+        if (Regex.IsMatch(name,
+                @"^(d3d9|d3d10|d3d12|dsound|wininet|winhttp|xinput.*|openal32|x3daudio1_7|xapofx1_5|dbghelp|cryptbase|msacm32|winspool|xidi\.64)\.dll$",
+                RegexOptions.IgnoreCase))
+            return true;
+        try { return EngineContract.Candidate(path); }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { return false; }
+    }
+
+    // Only identify plugin/loader candidates so vanilla game DLLs and runtimes in Bin do not block proxy uninstall.
     static IEnumerable<string> UninstallCandidates(string bin, string home)
     {
         var roots = LoaderFolders(bin,home,false);
@@ -58,10 +81,7 @@ internal static partial class PluginTools
                 string name = Path.GetFileName(path);
                 if (folder.Length == 0)
                 {
-                    string ext = Path.GetExtension(name).ToLowerInvariant();
-                    if (ext is not (".asi" or ".dll" or ".ini" or ".cxx" or ".lua" or ".cs" or ".bak") &&
-                        !name.Contains(".dll.", StringComparison.OrdinalIgnoreCase) &&
-                        !name.Contains(".asi.", StringComparison.OrdinalIgnoreCase)) continue;
+                    if (!IsRootPluginOrLoaderCandidate(path, name)) continue;
                 }
                 if (Names.Equals(folder, home) && (Names.Equals(name, "SRConfig.exe") || Names.Equals(name, "README.txt"))) continue;
                 yield return Path.GetRelativePath(bin, path);
@@ -92,9 +112,7 @@ internal static partial class PluginTools
         foreach (string folder in roots)
         {
             string dir = Path.Combine(bin, folder);
-            try { NoLink(dir); }
-            catch (FileNotFoundException) when (folder.Length != 0) { continue; }
-            catch (DirectoryNotFoundException) when (folder.Length != 0) { continue; }
+            if (!Directory.Exists(dir)) continue;
             foreach (string path in Directory.EnumerateFileSystemEntries(dir))
             {
                 string ext = Path.GetExtension(path);
@@ -106,7 +124,6 @@ internal static partial class PluginTools
                 if (required && !LayoutItem(path,false)) throw new IOException("候选已变化，请重新检查 "+path);
                 bool declared=false;
                 try {
-                    NoLink(path);
                     if ((File.GetAttributes(path) & FileAttributes.Directory)!=0) continue;
                     if (!required) declared=EngineContract.Candidate(path);
                     string hash = Digest(path);
@@ -136,14 +153,13 @@ internal static partial class PluginTools
             if (folder is "plugins" or "scripts" or "update")
                 dirs.AddRange(Directory.EnumerateDirectories(dir));
             foreach (var sub in dirs) {
-                NoLink(sub);
+                if (!Directory.Exists(sub)) continue;
                 foreach (var path in Directory.EnumerateFiles(sub)) {
                     string rel=Path.GetRelativePath(bin,path);
                     if (known.Contains(rel)) continue;
                     string name=Path.GetFileName(path).ToLowerInvariant();
                     if (folder!="update" && Path.GetExtension(name) is not (".asi" or ".dll" or ".cxx") &&
-                        name is not ("powrprof.ini" or "dinput8.ini" or "global.ini" or "winmm.ini" or "version.ini")) continue;
-                    NoLink(path);
+                        !AsiLoaderConfigNames.Contains(name, Names)) continue;
                     files.Add(Identify(catalog,rel,Digest(path)));
                 }
             }
@@ -151,12 +167,10 @@ internal static partial class PluginTools
         return files.OrderBy(f=>f.PathName,Names).ToArray();
     }
 
-    static bool HostRisk(PluginFile file) => file.IsProxy || file.IsAsi || file.IsEngine || file.IsLegacy ||
-        !Names.Equals(Path.GetFileName(file.PathName),file.PathName) ||
-        !Names.Equals(Path.GetExtension(file.PathName),".dll") ||
-        System.Text.RegularExpressions.Regex.IsMatch(file.PathName,
-            @"^(d3d9|d3d10|d3d12|dsound|wininet|winhttp|binkw64|bink2w64|xinput.*|openal32|x3daudio1_7|xapofx1_5|dbghelp|cryptbase|msacm32|winspool|hid|xidi\.64)\.dll$",
-            System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+    // Only real ASI loader proxies, ASI/engine/legacy modules, and ASI loader config files count as host risk.
+    // ReShade (dxgi.dll/d3d11.dll/etc.), audio/input/video DLLs, and arbitrary non-ASI subfolder files are excluded.
+    static bool HostRisk(PluginFile file) =>
+        file.IsAsiHostProxy || file.IsAsi || file.IsEngine || file.IsLegacy || file.IsAsiLoaderConfig;
 
     internal const string PowerWarning = "暂不使用 powrprof.dll，系统可能先加载同名库。保留原件，请核对其他可用宿主后重试。";
 

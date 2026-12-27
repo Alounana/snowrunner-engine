@@ -162,7 +162,6 @@ public partial class EraWindow
                 MarkChoice(b, !locked && hit);
                 if (locked && hit) b.Background = Ink(sb ? "#22252B" : "#2E0E0E");
                 DescribeButton(b, r, q, caption, n);
-                b.IsEnabled = locked || r.On;
                 b.FontSize = 13;
                 b.Margin = new Thickness(0, 1, 6, 1);
                 options.Children.Add(b);
@@ -175,7 +174,6 @@ public partial class EraWindow
             };
             DescribeButton(custom, r, q, "自定义", effVal);
             custom.Tag = q;
-            custom.IsEnabled = locked || r.On;
             custom.FontSize = 13;
             custom.Margin = new Thickness(0, 1, 6, 1);
             options.Children.Add(custom);
@@ -183,7 +181,7 @@ public partial class EraWindow
             {
                 options.Children.Add(new PresetMeter(index, selected, !locked && r.On));
             }
-            if (!locked && !r.On) options.Children.Add(Txt($" 保留 {q.F.Label(q.Current)}", COrange, 12));
+            if (!locked && !r.On) options.Children.Add(Txt($" 待启用 · 当前 {q.F.Label(q.Current)}", COrange, 12));
         }
         else
         {

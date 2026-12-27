@@ -22,7 +22,7 @@ public partial class EraWindow
     async Task PollMonitorOnceAsync()
     {
         var outcome = await workspace.PollMonitorOnceAsync();
-        if (!outcome.Executed || outcome.Stale || stopped || EditingCopy) return;
+        if (!outcome.Executed || outcome.Stale || stopped) return;
         ObserveChange(outcome.Previous, outcome.Observation);
         drawMonitor?.Invoke();
         UpdateRescueLine();

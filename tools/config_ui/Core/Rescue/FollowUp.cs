@@ -27,8 +27,8 @@ internal static partial class PluginTools
     static Interview InterviewAt(RescueJournal j,CancellationToken cancel=default,ConfigCopy? copy=null)
     {
         var view=j.Inspect();
-        if (!view.Release || view.Interrupted || view.Conflict!="" || view.Last==null)
-            throw new IOException("请先完成救援安排，未启动也可以直接生成反馈。");
+        if (view.Interrupted || view.Conflict!="" || view.Last==null)
+            throw new IOException("尚无可用的救援记录，可直接生成反馈。");
         var item=view.Last.Case;
         var dir=Path.Combine(j.Root,j.Paths.Diagnostics);
         var history=new List<Visit>();
@@ -75,8 +75,11 @@ internal static partial class PluginTools
     internal static string SaveVisit(string folder,Interview shown,string symptom,string answer,string scene,
         string role,int tries,int hits,string note,bool bind,Visit? correction=null,ConfigCopy? copy=null)
     {
+        if (string.IsNullOrWhiteSpace(symptom)) symptom = "其他";
+        if (string.IsNullOrWhiteSpace(answer)) answer = "暂时无法判断";
+        if (string.IsNullOrWhiteSpace(role)) role = "未知";
         if (!Symptoms.Contains(symptom) || !Answers.Contains(answer) || !Roles.Contains(role) ||
-            scene.Length>120 || note.Length>400 || tries<0 || hits<0 || hits>tries || bind && shown.Session=="")
+            scene.Length>500 || note.Length>4000 || tries<0 || hits<0 || hits>tries || bind && shown.Session=="")
             throw new IOException("请核对局次与选项，复现次数应在 0 和尝试次数之间。");
         string bin=TargetRoot(folder, copy);
         var store=new SaveStore(bin, copy);
@@ -93,11 +96,15 @@ internal static partial class PluginTools
         var v=new Visit(item.Id,item.Round,item.Attempt,now.History.Length+1,result,bind?now.Flags:-1,next);
         if (correction!=null) {
             var old=correction.Result;
-            if (bind || old.Action!=symptom || !now.History.Contains(correction))
-                throw new IOException("更正必须保留原症状和局次。");
-            next=Advice(answer,old.Config==old.Expected,old.Expected);
-            v=correction with {Revision=v.Revision,Next=next,Result=old with {
-                Time=result.Time,Actual=note,Scene=scene,Role=role,Attempts=tries,Reproduced=hits,Conclusion=answer
+            if (!now.History.Contains(correction))
+                throw new IOException("待更正的历史回访不存在，请刷新后重试。");
+            string updatedConfig = bind ? now.Policy : old.Config;
+            string updatedModules = bind ? now.Modules : old.Combination;
+            string updatedSession = bind ? now.Session : old.Session;
+            next=Advice(answer,updatedConfig==old.Expected,old.Expected);
+            v=correction with {Revision=v.Revision,Next=next,Flags=bind?now.Flags:correction.Flags,Result=old with {
+                Time=result.Time,Action=symptom,Actual=note,Scene=scene,Role=role,Attempts=tries,Reproduced=hits,Conclusion=answer,
+                Config=updatedConfig,Combination=updatedModules,Session=updatedSession
             }};
         }
         var data=JsonSerializer.SerializeToUtf8Bytes(v);

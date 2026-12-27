@@ -23,6 +23,7 @@ internal static partial class PluginTools
         readonly List<FileStream> held = [];
         internal readonly string Summary;
         internal string Observation { get; private set; } = "";
+        internal string? ExitCodeNotice { get; private set; }
         Process? game;
         SafeProcessHandle? session;
 
@@ -100,7 +101,7 @@ internal static partial class PluginTools
         internal static void PrepareFolders(string folder)
         {
             string bin = Bin(folder);
-            GameClosed();
+            GameClosed(bin);
             CheckPaths(bin);
             CheckExistingPlugins(bin,clean:true);
             foreach (var slot in Slots.Take(3))
@@ -113,8 +114,8 @@ internal static partial class PluginTools
 
         internal LoadTrial(string folder)
         {
-            GameClosed();
             bin = Bin(folder);
+            GameClosed(bin);
             CheckPaths(bin);
             CheckExistingPlugins(bin,clean:true);
             var bytes = Marker();
@@ -128,7 +129,7 @@ internal static partial class PluginTools
                 if (Pending(bin)) throw new IOException("请先清理上轮试加载");
                 for (int i = 4; i < Slots.Length; ++i)
                 {
-                    GameClosed();
+                    GameClosed(bin);
                     if (Slots[i].Folder.Length > 0) ValidateHost(bin, Slots[i].Folder);
                     string dir = Path.Combine(bin, Slots[i].Data);
                     if (!CreateDirectoryW(dir, IntPtr.Zero)) throw new IOException("专属目录已占用或不可写 " + dir);
@@ -159,7 +160,7 @@ internal static partial class PluginTools
                 journal.Flush(true);
                 foreach (var e in entries)
                 {
-                    GameClosed();
+                    GameClosed(bin);
                     string path = Location(bin, round, e.Slot);
                     Verify(path + ".tmp", e, state);
                     File.Move(path + ".tmp", path);
@@ -174,7 +175,7 @@ internal static partial class PluginTools
                 Dispose();
                 if (journal == null) {
                     foreach (var e in entries)
-                        Remove(Location(bin, round, e.Slot) + ".tmp", e.Id, Convert.ToHexString(SHA256.HashData(bytes)));
+                        Remove(Location(bin, round, e.Slot) + ".tmp", Convert.ToHexString(SHA256.HashData(bytes)), bin);
                     foreach (var d in created) DirectoryId(Path.Combine(bin, Slots[d.Slot].Data), true, d.Id);
                 }
                 throw;
@@ -235,11 +236,15 @@ internal static partial class PluginTools
 
         internal InstallChoice Finish()
         {
-            GameClosed();
-            if (!observed || session == null || !GameProcessLocator.TryGetExitCode(session, out uint code) || code != 0)
-                throw new IOException("试加载中断或游戏异常退出，未确认结果");
+            GameClosed(bin);
+            if (!observed)
+                throw new IOException("尚未观察到游戏加载结果，试加载未完成");
             if (state.Entries.Length != Slots.Length)
                 throw new IOException("部分位置未检查，无法确认无宿主");
+            if (session == null || !GameProcessLocator.TryGetExitCode(session, out uint code))
+                ExitCodeNotice = "未能读取游戏退出码，但已保留本轮观察到的模块加载结果。";
+            else if (code != 0)
+                ExitCodeNotice = $"游戏以非 0 退出码 (0x{code:X8}) 退出，已保留本轮观察到的模块加载结果。";
             Dispose();
             Cleanup(bin, state.Round);
             if (powerMapped) throw new IOException(PowerWarning);
@@ -260,42 +265,47 @@ internal static partial class PluginTools
         [DllImport("kernel32.dll", SetLastError = true)]
         static extern bool SetFileInformationByHandle(SafeFileHandle file, int kind, ref int value, uint length);
 
-        // Delete the checked object via its open handle. No reopen after hashing.
-        static void Remove(string path, string id, string hash)
+        // Delete the checked object via its open handle by content SHA-256 (plus NoLink + CheckSingle).
+        // Do not bind NTFS FileId so disk/folder moves or tool upgrades never brick trial cleanup.
+        static void Remove(string path, string hash, string? bin = null)
         {
-            GameClosed();
+            GameClosed(bin);
+            NoLink(path);
             using var handle = CreateFileW(path, 0x80010000, 0, IntPtr.Zero, 3, 0x00200000, IntPtr.Zero);
             if (handle.IsInvalid) throw new IOException("无法独占试加载文件 " + path);
             using var f = new FileStream(handle, FileAccess.Read);
+            CheckSingle(f);
             int delete = 1;
-            if (Identity(f) != id || Convert.ToHexString(SHA256.HashData(f)) != hash ||
+            if (!Names.Equals(Convert.ToHexString(SHA256.HashData(f)), hash) ||
                 !SetFileInformationByHandle(handle, 4, ref delete, 4))
                 throw new IOException("试加载文件已变化或无法清理，保留现场 " + path);
         }
 
+        static bool IsSha256Hex(string? value) =>
+            value is { Length: 64 } && value.All(Uri.IsHexDigit);
+
         internal static void Cleanup(string folder, Guid? expected = null)
         {
-            GameClosed();
             string bin = Bin(folder), path = Path.Combine(bin, Journal);
+            GameClosed(bin);
             NoLink(path);
-            string id, hash;
+            string hash;
             State s;
             using (var f = FileAccessBoundary.OpenReadShared(path))
             {
-                id = Identity(f);
+                CheckSingle(f);
                 if (f.Length > 32768) throw new IOException("试加载记录过大");
                 hash = Convert.ToHexString(SHA256.HashData(f));
                 f.Position = 0;
                 using var reader = new StreamReader(f);
                 s = JsonSerializer.Deserialize<State>(reader.ReadLine() ?? "") ?? throw new IOException("缺少试加载记录");
             }
-            if (!Names.Equals(s.Bin, bin) || s.Round == Guid.Empty || (expected != null && s.Round != expected) ||
-                s.Hash != Convert.ToHexString(SHA256.HashData(Marker())) || s.Entries is not { Length: > 0 and <= 8 } ||
+            if (s.Round == Guid.Empty || (expected != null && s.Round != expected) ||
+                !IsSha256Hex(s.Hash) || s.Entries is not { Length: > 0 and <= 8 } ||
                 s.Entries.Any(e => e == null || e.Slot is < 0 or > 7) || s.Entries.DistinctBy(e => e.Slot).Count() != s.Entries.Length)
-                throw new IOException("试加载记录与当前目录或工具不符");
-            var created = s.Created ?? throw new IOException("缺少本次试加载目录凭据，保留现场");
-            if (created.Any(d => d == null || d.Slot is < 4 or > 7 || string.IsNullOrEmpty(d.Id)) ||
-                !created.Select(d => d.Slot).Order().SequenceEqual(s.Entries.Where(e => e.Slot >= 4).Select(e => e.Slot).Order()))
+                throw new IOException("试加载记录不完整或已损坏，可选择强制清理残件");
+            var created = s.Created ?? s.Entries.Where(e => e.Slot >= 4).Select(e => new Entry(e.Slot, "")).ToArray();
+            if (created.Any(d => d == null || d.Slot is < 4 or > 7))
                 throw new IOException("试加载目录登记不完整");
             bool Present(Entry d)
             {
@@ -303,7 +313,7 @@ internal static partial class PluginTools
                 if (slot.Folder.Length > 0) ValidateHost(bin, slot.Folder);
                 string dir = Path.Combine(bin, slot.Data);
                 if (!LayoutItem(dir, true)) return false;
-                DirectoryId(dir, expected: d.Id);
+                DirectoryId(dir);
                 return true;
             }
             var dirs = created.Where(Present).ToDictionary(d => d.Slot);
@@ -314,11 +324,54 @@ internal static partial class PluginTools
                 if (dir.Length > 0 && !LayoutItem(Path.Combine(bin, dir), true)) continue;
                 string target = Location(bin, s.Round, e.Slot);
                 foreach (string name in new[] { target, target + ".tmp" })
-                    if (LayoutItem(name, false)) Remove(name, e.Id, s.Hash);
+                    if (LayoutItem(name, false)) Remove(name, s.Hash, bin);
             }
             foreach (var d in dirs.Values)
-                if (Present(d)) DirectoryId(Path.Combine(bin, Slots[d.Slot].Data), true, d.Id);
-            Remove(path, id, hash);
+                if (Present(d)) DirectoryId(Path.Combine(bin, Slots[d.Slot].Data), true);
+            Remove(path, hash, bin);
+        }
+
+        internal static string ForceCleanup(string folder)
+        {
+            string bin = Bin(folder), path = Path.Combine(bin, Journal);
+            GameClosed(bin);
+            int removedProbes = 0, removedDirs = 0;
+            // Remove any leftover SR_Probe_* files in standard trial folders (never following reparse points).
+            var searchDirs = Slots.Select(s => s.Folder).Concat(Slots.Where(s => s.Data.Length > 0).Select(s => s.Data))
+                .Distinct(Names).ToArray();
+            foreach (string rel in searchDirs)
+            {
+                string dir = rel.Length == 0 ? bin : Path.Combine(bin, rel);
+                if (!LayoutItem(dir, true)) continue;
+                foreach (string file in Directory.EnumerateFiles(dir, "SR_Probe_*"))
+                {
+                    if (!LayoutItem(file, false)) continue;
+                    NoLink(file);
+                    using (var f = FileAccessBoundary.OpenReadShared(file)) CheckSingle(f);
+                    File.Delete(file);
+                    removedProbes++;
+                }
+            }
+            foreach (var slot in Slots.Skip(4))
+            {
+                string dir = Path.Combine(bin, slot.Data);
+                if (!LayoutItem(dir, true)) continue;
+                try
+                {
+                    if (!Directory.EnumerateFileSystemEntries(dir).Any())
+                    {
+                        DirectoryId(dir, true);
+                        removedDirs++;
+                    }
+                }
+                catch (IOException) { }
+            }
+            if (LayoutItem(path, false))
+            {
+                NoLink(path);
+                File.Delete(path);
+            }
+            return $"已强制清理试加载残件（移除 {removedProbes} 个探针文件、{removedDirs} 个空专属目录及 .sr-trial.json；保留所有非空目录与其他文件）。";
         }
     }
 }

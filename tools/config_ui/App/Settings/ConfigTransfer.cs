@@ -27,15 +27,14 @@ public partial class EraWindow
 
     async Task PreviewConfig(bool files)
     {
-        if (OverrideLocked) throw new IOException("请先解除 [666] 覆盖锁定。");
         var activeCopy = copy;
         if (await GetTargetRootAsync() is not string bin) return;
         string source;
         string[]? selected = null;
         if (files)
         {
-            if (SystemDialogs.Current.PickFiles(this, "选择要导入的 INI（可按 Ctrl 多选）",
-                "插件配置|240Hz.ini;SR_Tweaks.ini;SR_Coop.ini", true) is not { } picked) return;
+            if (SystemDialogs.Current.PickFiles(this, "选择要导入的 INI（支持任意 *.ini，可按 Ctrl 多选）",
+                "INI 配置文件 (*.ini)|*.ini|插件标准配置|240Hz.ini;SR_Tweaks.ini;SR_Coop.ini|所有文件 (*.*)|*.*", true) is not { } picked) return;
             source = picked.Directory;
             selected = picked.SafeFileNames;
         }
@@ -44,11 +43,13 @@ public partial class EraWindow
             if (PickFolder("选择包含插件 INI 的文件夹") is not string folder) return;
             source = folder;
         }
-        StartSettingsBusyVisual("正在核对引擎版本和配置差异…");
-        Report("正在核对引擎版本和配置…", source);
+        StartSettingsBusyVisual("正在核对配置差异…");
+        Report("正在核对配置…", source);
         var plan = await Task.Run(() => PluginTools.PreviewIni(bin, source, selected, activeCopy));
         StopSettingsBusyVisual();
-        ShowImport(plan, activeCopy != null ? "◇ 目标为独立副本，写入仅影响当前副本，不影响真实游戏。\n\n" : "");
+        string note = activeCopy != null ? "◇ 目标为独立副本，写入仅影响当前副本，不影响真实游戏。\n\n" : "";
+        if (OverrideLocked) note = "▲ 当前处于 [666] 救援模式：个人 INI 改动将于解除救援后生效。\n\n" + note;
+        ShowImport(plan, note);
     }
 
     void ShowImport(PluginTools.ImportPlan plan, string note = "")
@@ -70,18 +71,21 @@ public partial class EraWindow
 
     async Task CommitConfig()
     {
-        if (pendingSave is not { } plan || OverrideLocked || !await AllowDiscardAsync()) return;
+        if (pendingSave is not { } plan || !await AllowDiscardAsync()) return;
         var activeCopy = copy;
         string action = importSummary == null ? "恢复" : "导入";
         string summary = importSummary ?? "将按备份整份替换下列文件。";
         bool isRestore = action == "恢复";
+        string rescueTip = OverrideLocked
+            ? "\n\n▲ 当前处于 [666] 救援模式：本次写入仅更新个人 INI，将在解除救援后生效。"
+            : "";
         string scopeTip = activeCopy != null
             ? "\n\n◇ 当前为独立副本：本次写入仅作用于副本目录，不影响真实游戏。"
             : (PluginTools.RescuePhase(seenRescueGame) == GamePhase.Running
                 ? "\n\n⚡ 检测到游戏正在运行：写入后将当场热重载生效（仅历史日志轮转参数需重启游戏生效）。"
                 : "");
         if (!await ConfirmAsync(action + Destination, $"{plan.Root}\n\n{summary}\n" +
-            string.Join("\n", plan.Files.Select(f => f.Target)) + "\n\n确认先备份上述原文件，再写入预览中的改动？" + scopeTip,
+            string.Join("\n", plan.Files.Select(f => f.Target)) + "\n\n确认先备份上述原文件，再写入预览中的改动？" + rescueTip + scopeTip,
             isRestore ? EraDialogTone.Restore : EraDialogTone.Confirm,
             $"备份并{action}", "取消返回", isRestore ? "⟦ 恢复确认 ⟧" : "⟦ 导入确认 ⟧")) return;
         string details = SettingsReport.Text;

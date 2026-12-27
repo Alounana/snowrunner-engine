@@ -136,6 +136,7 @@ internal sealed class WorkspaceController : IDisposable
                 Coordinator.IsWriteActive(WriteOperationKind.SettingsMaintenance))
                 return new StartupDetectOutcome(false, Session.PluginDetected, Session.GameBin, null);
 
+            Session.DetectedGameBins = bins;
             if (bins.Length == 1)
             {
                 string bin = bins[0];
@@ -146,7 +147,7 @@ internal sealed class WorkspaceController : IDisposable
 
             string reason = bins.Length == 0
                 ? "未自动找到 SnowRunner 游戏目录"
-                : "检测到多个游戏目录，请到设置终端指定";
+                : $"检测到 {bins.Length} 个游戏目录，请到设置终端快捷切换";
             Session.SetPluginDetectedState(false, reason);
             return new StartupDetectOutcome(true, false, null, reason);
         }
@@ -247,22 +248,41 @@ internal sealed class WorkspaceController : IDisposable
         RescueView? rescue,
         Dictionary<(string, string), decimal>? trial)
     {
-        if (next.Version?.Layout.State == "Withdrawn")
+        if (next.Version == null)
+            throw new IOException("未能读取目标目录配置布局，请在设置终端检查目录或安装状态。");
+
+        if (next.Version.Layout.State == "Withdrawn")
         {
             Session.BindDraft(next);
-            Session.SetPluginDetectedState(false, "已撤回，配置只读");
+            Session.EngineNotice = next.Version.VersionNotice ?? "当前引擎已撤回：仍可编辑并保存个人 INI，恢复引擎后生效。";
+            Session.SetPluginDetectedState(true);
             return new LiveLoadOutcome(
                 LiveLoadStatus.Withdrawn,
                 Bin: bin,
                 Draft: next,
-                Message: "已撤回，在设置页恢复引擎",
-                LayoutDescription: next.Version.Layout.Description);
+                Message: "引擎已撤回（仍可编辑并保存个人 INI，可在设置页恢复引擎）",
+                LayoutDescription: next.Version.Layout.Description,
+                LockedCount: next.Values.Values.Count(v => !v.Available));
         }
-        if (next.Version is not { EngineState: "Current", ReadOnly: false } ||
-            next.Version.Layout.State != "Current")
-            throw new IOException("未识别配套引擎，请在设置终端检查目录或安装版本。");
 
-        Session.BindDraft(next, rescue!.Locked);
+        if (next.Version.EngineState != "Current" || next.Version.Layout.State != "Current")
+        {
+            Session.BindDraft(next);
+            Session.EngineNotice = next.Version.VersionNotice ?? "未识别完全匹配的引擎版本：仍可编辑并保存个人 INI，保存后请核对兼容性。";
+            Session.SetPluginDetectedState(true);
+            return new LiveLoadOutcome(
+                LiveLoadStatus.Loaded,
+                Bin: bin,
+                Draft: next,
+                Rescue: rescue,
+                Trial: trial,
+                Message: Session.EngineNotice,
+                LayoutDescription: next.Version.Layout.Description,
+                LockedCount: next.Values.Values.Count(v => !v.Available));
+        }
+
+        Session.BindDraft(next, rescue?.Locked == true);
+        Session.EngineNotice = next.Version.VersionNotice;
         Session.RescueState = rescue;
         Session.ApplyTrialPreview(trial);
         Session.SetPluginDetectedState(true);
@@ -341,7 +361,11 @@ internal sealed class WorkspaceController : IDisposable
         Guid expectedScene,
         string? expectedExit,
         bool detail,
-        Action<OperationCoordinator.WriteLease>? onStarted = null)
+        Action<OperationCoordinator.WriteLease>? onStarted = null,
+        bool skipScene = false,
+        string initialPolicy = "standard",
+        string initialProofs = "",
+        string initialScope = "")
     {
         if (!Session.Live || Session.Draft.Version == null || Session.RescueState == null)
             return new RescueConfirmOutcome(false, false, Session.ForceDefaultOverride, ending);
@@ -363,7 +387,8 @@ internal sealed class WorkspaceController : IDisposable
                 var (updated, trial, sync) = await Task.Run(() =>
                 {
                     Host.ChangeOverride(bin, ending, layout, previous.Token,
-                        expectedScene, expectedExit, detail, activeCopy, allowRunning: true);
+                        expectedScene, expectedExit, detail, activeCopy, allowRunning: true,
+                        skipScene: skipScene, initialPolicy: initialPolicy, initialProofs: initialProofs, initialScope: initialScope);
                     var nextView = Host.InspectRescue(bin, activeCopy);
                     Dictionary<(string, string), decimal>? nextTrial = null;
                     if (nextView is { Locked: true, Last.Case.Policy: "normal" })
@@ -395,6 +420,48 @@ internal sealed class WorkspaceController : IDisposable
                 }
                 catch (Exception) { }
                 return new RescueConfirmOutcome(true, false, Session.ForceDefaultOverride, ending, Error: ex);
+            }
+        }
+    }
+
+    public async Task<(RescueConfirmOutcome Outcome, string Report)> ForceClearRescueAsync(
+        Action<OperationCoordinator.WriteLease>? onStarted = null)
+    {
+        if (!Session.Live || Session.Draft.Version == null)
+            return (new RescueConfirmOutcome(false, false, Session.ForceDefaultOverride, true), "");
+
+        if (!Coordinator.TryBeginWrite(WriteOperationKind.RescueWrite, out var lease) || lease == null)
+            return (new RescueConfirmOutcome(false, false, Session.ForceDefaultOverride, true), "");
+
+        string bin = Session.Draft.Version.DirectoryPath;
+        var source = Session.Draft;
+        var activeCopy = Session.Copy;
+
+        using (lease!)
+        {
+            onStarted?.Invoke(lease);
+            try
+            {
+                var (report, updated, sync) = await Task.Run(() =>
+                {
+                    string cleared = Host.ForceClearRescue(bin, activeCopy);
+                    var nextView = Host.InspectRescue(bin, activeCopy);
+                    var syncRes = Host.TrySyncLiveRescue(bin, activeCopy);
+                    return (cleared, nextView, syncRes);
+                }, Coordinator.ShutdownToken);
+
+                if (!lease.IsCurrent || Session.Draft != source || Session.Copy != activeCopy ||
+                    Session.Draft.Version?.DirectoryPath != bin)
+                    return (new RescueConfirmOutcome(true, true, Session.ForceDefaultOverride, true), report);
+
+                Session.ApplyRescueView(updated, null, sync);
+                return (new RescueConfirmOutcome(true, false, updated.Locked, true, sync), report);
+            }
+            catch (Exception ex)
+            {
+                if (!lease.IsCurrent || Session.Draft != source || Session.Copy != activeCopy)
+                    return (new RescueConfirmOutcome(true, true, Session.ForceDefaultOverride, true, Error: ex), "");
+                return (new RescueConfirmOutcome(true, false, Session.ForceDefaultOverride, true, Error: ex), "");
             }
         }
     }
@@ -580,10 +647,6 @@ internal sealed class WorkspaceController : IDisposable
 
     public async Task<LiveCommandOutcome> RequestReloadAsync()
     {
-        if (Session.EditingCopy)
-            return new LiveCommandOutcome(false, false, false,
-                "当前处于独立副本（未绑定真实游戏进程），立即重载配置仅作用于真实游戏目录；可在设置终端点「选择目录」切回。");
-
         if (!Coordinator.TryBeginChannel(RuntimeChannel.LiveReload, out var lease) || lease == null)
             return new LiveCommandOutcome(false, false, false, "");
 
@@ -605,7 +668,7 @@ internal sealed class WorkspaceController : IDisposable
                 outcome = "未能发送重载请求。" + ex.Message;
             }
 
-            if (!lease.IsCurrent || Session.EditingCopy || target != Session.GameBin)
+            if (!lease.IsCurrent || target != Session.GameBin)
                 return new LiveCommandOutcome(true, true, false, outcome);
 
             Session.CaptureStatus = outcome;
@@ -617,10 +680,6 @@ internal sealed class WorkspaceController : IDisposable
 
     public async Task<LiveCommandOutcome> RequestCaptureAsync()
     {
-        if (Session.EditingCopy)
-            return new LiveCommandOutcome(false, false, false,
-                "当前处于独立副本（未绑定真实游戏进程），抓拍仅作用于真实游戏目录；可在设置终端点「选择目录」切回。");
-
         if (!Coordinator.TryBeginChannel(RuntimeChannel.LiveCapture, out var lease) || lease == null)
             return new LiveCommandOutcome(false, false, false, "");
 
@@ -642,7 +701,7 @@ internal sealed class WorkspaceController : IDisposable
                 outcome = "未能确认抓拍结果。" + ex.Message;
             }
 
-            if (!lease.IsCurrent || Session.EditingCopy || target != Session.GameBin)
+            if (!lease.IsCurrent || target != Session.GameBin)
                 return new LiveCommandOutcome(true, true, false, outcome);
 
             Session.CaptureStatus = outcome;
@@ -655,7 +714,7 @@ internal sealed class WorkspaceController : IDisposable
     public async Task<MonitorPollOutcome> PollMonitorOnceAsync()
     {
         var initial = Session.Reading;
-        if (Session.EditingCopy || Coordinator.IsStopped)
+        if (Coordinator.IsStopped)
             return new MonitorPollOutcome(false, true, false, initial, initial);
 
         if (!Coordinator.TryBeginChannel(RuntimeChannel.MonitorPoll, out var lease) || lease == null)
@@ -667,7 +726,7 @@ internal sealed class WorkspaceController : IDisposable
             try
             {
                 var next = await Task.Run(() => Host.PollMonitor(bin), Coordinator.ShutdownToken);
-                if (!lease.IsCurrent || Session.EditingCopy || Session.GameBin != bin)
+                if (!lease.IsCurrent || Session.GameBin != bin)
                     return new MonitorPollOutcome(true, true, false, initial, next);
 
                 var prior = Session.Reading;
@@ -679,7 +738,7 @@ internal sealed class WorkspaceController : IDisposable
                 Session.Reading = next;
 
                 var view = Session.RescueState;
-                if (bin != null && Session.Live && view != null && Session.Draft.Version?.DirectoryPath == bin)
+                if (!Session.EditingCopy && bin != null && Session.Live && view != null && Session.Draft.Version?.DirectoryPath == bin)
                 {
                     string status = !next.Running
                         ? (next.Game == "已退出" ? "游戏已退出" : "待核实")
@@ -710,7 +769,7 @@ internal sealed class WorkspaceController : IDisposable
             }
             catch (Exception)
             {
-                if (!lease.IsCurrent || Session.EditingCopy || Session.GameBin != bin)
+                if (!lease.IsCurrent || Session.GameBin != bin)
                     return new MonitorPollOutcome(true, true, false, initial, Session.Reading, Failed: true);
 
                 var prior = Session.Reading;

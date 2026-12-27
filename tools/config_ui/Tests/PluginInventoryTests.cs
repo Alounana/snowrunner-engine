@@ -58,13 +58,13 @@ static class PluginInventoryTests
             standalone_hashes = catalog.Standalone, blocked_binaries = blocked
         });
         PluginTools.RequireCurrentPackage(Package(catalog.Current.Sha256, catalog.Blocked));
-        foreach (var invalid in new[] { Package(catalog.Blocked.First(p => p.Value == "SR_Engine.asi").Key, catalog.Blocked),
-                                        Package(catalog.Current.Sha256, new()) })
-        {
-            try { PluginTools.RequireCurrentPackage(invalid); }
-            catch (IOException) { continue; }
-            throw new InvalidOperationException("unmatched inventory accepted");
-        }
+        // #37: Allow installing newer or older releases (different non-blocked engine hash), while still rejecting blocked binaries.
+        PluginTools.RequireCurrentPackage(Package(new string('A', 64), new()));
+        var blockedEngine = Package(catalog.Blocked.First(p => p.Value == "SR_Engine.asi").Key, catalog.Blocked);
+        bool rejectedBlocked = false;
+        try { PluginTools.RequireCurrentPackage(blockedEngine); }
+        catch (IOException) { rejectedBlocked = true; }
+        Check(rejectedBlocked, "blocked binary must still be rejected");
     }
 
     internal static void Run(string bin)

@@ -68,7 +68,7 @@ public partial class EraWindow
         {
             string effText = f.Kind == "bool" ? f.Label(LockedValue(f)) : $"{NumberText(LockedValue(f))}{UnitSuffix(f)}";
             string origText = f.Kind == "bool" ? f.Label(v.Current) : $"{NumberText(v.Current)}{UnitSuffix(f)}";
-            lines.Add($"救援生效：{effText}  │  个人原配置：{origText}（已保留）");
+            lines.Add($"救援生效：{effText}  │  个人 INI：{origText}（可直接编辑保存，解除救援后生效）");
         }
         else if (f.Kind == "bool")
         {
@@ -97,8 +97,8 @@ public partial class EraWindow
 
     void DescribeButton(Button button, Row row, Value v, string caption, decimal? target = null)
     {
-        string? effectiveCaption = StandbyLocked ? "未识别锁定" : (OverrideLocked ? "覆盖锁定" : caption);
-        decimal? effectiveTarget = ConfigLocked ? LockedValue(v.F) : target;
+        string? effectiveCaption = StandbyLocked ? "未识别锁定" : caption;
+        decimal? effectiveTarget = StandbyLocked ? LockedValue(v.F) : target;
         var tooltipBody = DetailsFor(v, effectiveCaption, effectiveTarget, includeConflict: true);
         var focusBody = DetailsFor(v, effectiveCaption, effectiveTarget, includeConflict: false);
         button.ToolTip = $"{row.Title}  /  {ChildLabel(v)}\n{tooltipBody}";
@@ -125,6 +125,11 @@ public partial class EraWindow
             warns.Add(f.SaveWarning.Trim());
         if (v.Lock != null)
             warns.Add("当前只读：" + v.Lock);
+        else if (v.Warning != null)
+            warns.Add("⚠ " + v.Warning);
+        if (v.OutOfRange && v.F.RangeWarning(v.Current) is string rangeWarn &&
+            (v.Warning == null || !v.Warning.Contains(rangeWarn, StringComparison.Ordinal)))
+            warns.Add("⚠ " + rangeWarn);
 
         bool parentMentioned = false;
         if (!ConfigLocked && WaitingForGroup(row, v))
@@ -147,7 +152,9 @@ public partial class EraWindow
         if (StandbyLocked)
             warns.Add("未识别到插件：当前仅可浏览，请前往右上角「设置终端」安装插件或指定游戏目录。");
         else if (OverrideLocked)
-            warns.Add($"[666] 救援设置只读，当前不可修改{(v.Changed ? $"；原设置为 {f.Label(v.Current)}，解除覆盖后恢复。" : "。")}");
+            warns.Add("▲ [666] 救援模式进行中：仍可直接编辑并保存个人 INI，改动将于解除救援后生效。");
+        if (!string.IsNullOrEmpty(session.EngineNotice))
+            warns.Add("ℹ " + session.EngineNotice);
 
         string meta = $"{v.Schema.Name} · {ChildLabel(v)}";
         SetInfo($"[{row.Id:00}] {row.Title}", meta, body ?? DetailsFor(v, includeConflict: false), warns.Count > 0 ? string.Join("\n", warns) : null);

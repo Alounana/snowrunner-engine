@@ -21,10 +21,8 @@ internal static partial class PluginTools
                 string name = schema.Name;
                 if (!names.Contains(name, Names)) continue;
                 string path = exported == null ? layout.Target(name) : Path.Combine(exported,name);
-                NoLink(path);
                 var input = OpenReadShared(path);
                 handles.Add(input);
-                CheckSingle(input);
                 if (input.Length > 4194304) throw new IOException(name + " 超过大小限制");
                 var raw = new byte[input.Length];
                 input.ReadExactly(raw);
@@ -79,14 +77,14 @@ internal static partial class PluginTools
             string status = warnings.Count > 0 ? $"差异部分完成，已识别 {count} 项，未比较项见摘要" :
                 count == 0 ? "与默认一致，0 项改动" : $"相对默认文件改动 {count} 项";
             var parent = Path.GetDirectoryName(destination)!;
-            if (Directory.Exists(parent)) NoLink(parent);
+            Directory.CreateDirectory(parent);
             string stage = destination + "." + Guid.NewGuid().ToString("N") + ".partial";
             string absolute = Path.GetFullPath(stage);
             string native = absolute.StartsWith(@"\\?\",StringComparison.Ordinal) ? absolute :
                 absolute.StartsWith(@"\\",StringComparison.Ordinal) ? @"\\?\UNC\" + absolute[2..] : @"\\?\" + absolute;
             if (!CreateDirectoryW(native,IntPtr.Zero))
                 throw new IOException("无法建立差异暂存目录 " + System.Runtime.InteropServices.Marshal.GetLastWin32Error());
-            NoLink(stage);
+            NoLinkWithin(stage, parent);
             files["摘要.txt"] = string.Join("\r\n",new[]{status}.Concat(notes).Concat(warnings));
             foreach (var (name,text) in files)
             {

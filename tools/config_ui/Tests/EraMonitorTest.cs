@@ -36,7 +36,8 @@ public partial class EraWindow
         Check(!RowButtons(left).Any(b => b.Content?.ToString()?.Contains("重载") ?? false), "运行监测页不显示立即重载配置按钮");
         Check(RowButtons(left).Any(b=>Equals(b.Content,"[日志占用与异常现场]")) &&
             RowButtons(left).Any(b=>Equals(b.Content,"[生成本局反馈包]") && b.IsVisible) &&
-            !RowButtons((FrameworkElement)page.Children[1]).Any(), "操作区位置");
+            RowButtons((FrameworkElement)page.Children[1]).Any(b=>Equals(b.Content,"⟨复制⟩")) &&
+            RowButtons((FrameworkElement)page.Children[1]).Any(b=>Equals(b.Content,"⟨导出⟩")), "操作区位置");
         // 校验 MAGI 八态分类覆盖（离线 / 握手 / 正常 / 加载 / 仅游戏卡死 / 双端全卡死 / 插件失联 / 闪退与初始化中止）
         Check(ClassifyMonitorState(new("未启动","等待游戏","")) == MagiState.Offline, "MAGI 离线");
         Check(ClassifyMonitorState(new("等待窗口","响应待确认","",true)) == MagiState.Handshake, "MAGI 握手");
@@ -89,9 +90,9 @@ public partial class EraWindow
         Check(Monitoring && RedOverlay.IsVisible && RedSection2Title.Text.Contains(StandardRescue.Policy), "监测页救援");
         CloseRedModal();
         Check(Monitoring && RescueSwitch.IsKeyboardFocused, "监测页焦点返回");
-        for(int i=0;i<70;i++) RecordMonitor("状态", $"记录 {i}", CBlue);
+        for(int i=0;i<520;i++) RecordMonitor("状态", $"记录 {i}", CBlue);
         UpdateLayout();
-        Check(Count()==60 && monitorHistory.ScrollableHeight>0 &&
+        Check(Count()==MonitorHistoryLimit && monitorHistory.ScrollableHeight>0 &&
             monitorHistory.ScrollableHeight-monitorHistory.VerticalOffset<1, "容量与跟随");
         monitorHistory.ScrollToVerticalOffset(180);
         UpdateLayout();

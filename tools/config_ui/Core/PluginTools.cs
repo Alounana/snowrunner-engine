@@ -34,7 +34,6 @@ internal static partial class PluginTools
         if (!root.Exists) throw new IOException("请选中含 SnowRunner.exe 的 Sources\\Bin。");
         string exe = Path.Combine(root.FullName, "SnowRunner.exe");
         if (!File.Exists(exe)) throw new IOException("请选中含 SnowRunner.exe 的 Sources\\Bin。");
-        NoLink(exe);
         return root.FullName;
     }
 
@@ -64,47 +63,114 @@ internal static partial class PluginTools
     internal static bool IsPathInsideDirectory(string filePath, string dirPath) =>
         FileAccessBoundary.IsPathInsideDirectory(filePath, dirPath);
 
-    // Acquire an exclusive Backups\busy lease. Stale 0-byte leftover files from a
-    // crash/BSOD/copy are self-healed via OpenOrCreate + FileShare.None + DeleteOnClose,
-    // while active leases still reject concurrent writers with ERROR_SHARING_VIOLATION.
-    internal static FileStream AcquireBusyLease(string backupsDir)
+    static void PrepareStaleBusyFile(string busyPath)
     {
-        Directory.CreateDirectory(backupsDir);
-        NoLink(backupsDir);
-        string busyPath = Path.Combine(backupsDir, "busy");
         try
         {
             var attr = File.GetAttributes(busyPath);
-            if ((attr & (FileAttributes.ReparsePoint | FileAttributes.Directory)) != 0)
+            if ((attr & FileAttributes.Directory) != 0 || FileAccessBoundary.IsPathRedirectReparsePoint(busyPath))
                 throw new IOException("锁文件位置异常 " + busyPath);
             if (new FileInfo(busyPath).Length > 0)
                 throw new IOException("发现非空锁文件，请核对后移除 " + busyPath);
+            if ((attr & (FileAttributes.ReadOnly | FileAttributes.Hidden | FileAttributes.System)) != 0)
+            {
+                try { File.SetAttributes(busyPath, FileAttributes.Normal); }
+                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
+            }
         }
         catch (Exception ex) when (ex is FileNotFoundException or DirectoryNotFoundException) { }
-        return new FileStream(busyPath, FileMode.OpenOrCreate, FileAccess.Write,
-            FileShare.None, 1, FileOptions.DeleteOnClose);
+    }
+
+    // Acquire an exclusive Backups\busy lease. Stale 0-byte leftover files from a
+    // crash/BSOD/copy (including ReadOnly/Hidden attributes) are self-healed via
+    // OpenOrCreate + FileShare.None + DeleteOnClose, with bounded retry for transient
+    // STATUS_DELETE_PENDING / sharing windows.
+    internal static FileStream AcquireBusyLease(string backupsDir)
+    {
+        try
+        {
+            Directory.CreateDirectory(backupsDir);
+            NoLink(backupsDir);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            throw new IOException(FileAccessBoundary.FormatAccessFailure("准备备份锁目录", backupsDir, ex), ex);
+        }
+        string busyPath = Path.Combine(backupsDir, "busy");
+        int[] waits = [25, 50, 75];
+        for (int attempt = 0; ; attempt++)
+        {
+            PrepareStaleBusyFile(busyPath);
+            try
+            {
+                return new FileStream(busyPath, FileMode.OpenOrCreate, FileAccess.Write,
+                    FileShare.None, 1, FileOptions.DeleteOnClose);
+            }
+            catch (UnauthorizedAccessException ex)
+            {
+                if (attempt < waits.Length && !FileAccessBoundary.IsLowerIntegrityThanTarget(busyPath))
+                {
+                    System.Threading.Thread.Sleep(waits[attempt]);
+                    continue;
+                }
+                throw new IOException(FileAccessBoundary.FormatAccessFailure("获取目录独占锁 (Backups\\busy)", busyPath, ex), ex);
+            }
+            catch (IOException ex) when ((uint)ex.HResult is 0x80070020 or 0x80070021)
+            {
+                if (attempt < waits.Length)
+                {
+                    System.Threading.Thread.Sleep(waits[attempt]);
+                    continue;
+                }
+                throw new IOException(FileAccessBoundary.FormatAccessFailure("获取目录独占锁 (Backups\\busy)", busyPath, ex), ex);
+            }
+        }
     }
 
     internal static bool IsBusyLeaseHeld(string backupsDir)
     {
         string busyPath = Path.Combine(backupsDir, "busy");
-        try
+        int[] waits = [25, 50];
+        for (int attempt = 0; ; attempt++)
         {
-            var attr = File.GetAttributes(busyPath);
-            if ((attr & (FileAttributes.ReparsePoint | FileAttributes.Directory)) != 0)
-                throw new IOException("锁文件位置异常 " + busyPath);
-            if (new FileInfo(busyPath).Length > 0)
-                throw new IOException("发现非空锁文件，请核对后移除 " + busyPath);
+            try
+            {
+                var attr = File.GetAttributes(busyPath);
+                if ((attr & FileAttributes.Directory) != 0 || FileAccessBoundary.IsPathRedirectReparsePoint(busyPath))
+                    throw new IOException("锁文件位置异常 " + busyPath);
+                if (new FileInfo(busyPath).Length > 0)
+                    throw new IOException("发现非空锁文件，请核对后移除 " + busyPath);
+                if ((attr & (FileAttributes.ReadOnly | FileAttributes.Hidden | FileAttributes.System)) != 0)
+                {
+                    try { File.SetAttributes(busyPath, FileAttributes.Normal); }
+                    catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
+                }
+            }
+            catch (Exception ex) when (ex is FileNotFoundException or DirectoryNotFoundException) { return false; }
+            try
+            {
+                using var probe = new FileStream(busyPath, FileMode.Open, FileAccess.Write,
+                    FileShare.None, 1, FileOptions.DeleteOnClose);
+                return false; // stale leftover cleaned up on Dispose
+            }
+            catch (FileNotFoundException) { return false; }
+            catch (IOException ex) when ((uint)ex.HResult is 0x80070020 or 0x80070021) { return true; }
+            catch (UnauthorizedAccessException ex)
+            {
+                if (attempt < waits.Length && !FileAccessBoundary.IsLowerIntegrityThanTarget(busyPath))
+                {
+                    System.Threading.Thread.Sleep(waits[attempt]);
+                    continue;
+                }
+                throw new IOException(FileAccessBoundary.FormatAccessFailure("检测目录独占锁 (Backups\\busy)", busyPath, ex), ex);
+            }
         }
-        catch (Exception ex) when (ex is FileNotFoundException or DirectoryNotFoundException) { return false; }
-        try
-        {
-            using var probe = new FileStream(busyPath, FileMode.Open, FileAccess.Write,
-                FileShare.None, 1, FileOptions.DeleteOnClose);
-            return false; // stale leftover cleaned up on Dispose
-        }
-        catch (FileNotFoundException) { return false; }
-        catch (IOException ex) when ((uint)ex.HResult is 0x80070020 or 0x80070021) { return true; }
+    }
+
+    internal static string DescribeBusyLeaseHolders(string backupsDir)
+    {
+        string[] holders = FileAccessBoundary.FindFileLockHolders(Path.Combine(backupsDir, "busy"));
+        return holders.Length > 0 ? "（实际占用进程：" + string.Join("、", holders) + "）" : "";
     }
 
     internal static string TargetRoot(string path, ConfigCopy? copy = null)
@@ -117,9 +183,9 @@ internal static partial class PluginTools
         return copy.Root;
     }
 
-    internal static void CheckClosedForConfig(string root) { Bin(root); GameClosed(); }
+    internal static void CheckClosedForConfig(string root) { string bin = Bin(root); GameClosed(bin); }
 
-    static void GameClosed() => GameProcessLocator.EnsureGameClosed();
+    static void GameClosed(string? bin = null) => GameProcessLocator.EnsureGameClosed(bin);
 
     static Dictionary<string, string> RecordedHashes(JsonElement record)
     {

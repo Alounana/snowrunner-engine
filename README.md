@@ -38,7 +38,7 @@
 
 > 仅支持 **Windows Steam 版 SnowRunner**（暂不支持 Epic / Microsoft Store / Xbox 版）。首次进图前请务必备份存档。
 
-1. 前往本仓库 [Releases](https://github.com/Alounana/snowrunner-engine/releases) 下载发行包（默认提供**框架依赖版，约 3.3 MiB**，不含内置 .NET 运行时），**在游戏目录外完整解压**。
+1. 前往本仓库 [Releases](https://github.com/Alounana/snowrunner-engine/releases) 下载发行包（默认提供**框架依赖版，约 2.3 MiB**，不含内置 .NET 运行时），**在游戏目录外完整解压**。
 2. 安装微软官方 **.NET 9 Desktop Runtime (x64)**（因发行包为框架依赖版，仅图形终端 `SRConfig.exe` 需要该运行时；游戏内原生引擎 `SR_Engine.asi` 为纯原生代码，不依赖 .NET）。
 3. **完全退出游戏**，运行解压目录内的 `SRConfig.exe` → 右上角进入「设置终端」→「安装插件」，核对目标 `Sources\Bin` 与预演清单后确认。
 4. 也可查看详细文档：
@@ -96,9 +96,6 @@ dotnet build tools\config_ui\App
 - **感谢与借鉴说明**：本项目在以下核心机制上借鉴了 `Next Gen Gameplay` 的优秀设计与实现思路，并在 `SR_Engine` 中面向多步频（`60–360 Hz`）与原生微内核架构进行了适配与扩展：
   1. **动态悬挂与车架改造体系**：高低速阻尼曲线、渐进弹簧、行程分区阻尼、底限位缓冲、预载与车架控制（对应源码：[`src/tweaks/features/susp_core.c`](src/tweaks/features/susp_core.c)、[`src/tweaks/features/susp_rally.c`](src/tweaks/features/susp_rally.c)、[`src/tweaks/features/frame_skyhook.c`](src/tweaks/features/frame_skyhook.c)、[`src/tweaks/features/level_assist.c`](src/tweaks/features/level_assist.c)、[`src/tweaks/features/ride_response.c`](src/tweaks/features/ride_response.c)、[`src/tweaks/physics_math.c`](src/tweaks/physics_math.c)）。
   2. **高速底盘“幽灵推力”解决与传动辅助**：高速底盘直推分流抑制（`ChassisPushFix` / `PushShare`）及空气阻力（`RoadLoad`）、低速挡轮速软上限（`WheelCap` / `LowRangeSlip`）思路（对应源码：[`src/tweaks/caves.S`](src/tweaks/caves.S)、[`src/tweaks/emit_txn.c`](src/tweaks/emit_txn.c)、[`src/tweaks/features/engine_brake.c`](src/tweaks/features/engine_brake.c)、[`src/tweaks/physics_math.c`](src/tweaks/physics_math.c)）。
-
-### 其他第三方组件
-- 随包可选通用加载器基于 **Ultimate ASI Loader** 及其依赖组件，详细版权与许可文本见 [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md) 与 [`third_party/asi_loader/NOTICES.txt`](third_party/asi_loader/NOTICES.txt)。
 
 ---
 

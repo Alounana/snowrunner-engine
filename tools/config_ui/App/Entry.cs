@@ -25,6 +25,41 @@ static class Entry
                     if (args[2]=="PreviewUninstall" && args.Length!=3) throw new IOException("仅预演");
                     summary = PluginTools.Manage(args[1],args[2]=="UninstallEntry",
                         args[2]=="RecoverUninstall",args.Length == 4 ? args[3] : null);
+                } else if (args.Length >= 3 && args[2] is "Install" or "RecoverInstall") {
+                    string entry = "Auto", hostFolder = "", recoverTestProfile = "", package = AppContext.BaseDirectory;
+                    string? expectedPlan = null;
+                    bool dryRun = false;
+                    for (int i = 3; i < args.Length; i++) {
+                        string a = args[i];
+                        if (a.Equals("-DryRun", StringComparison.OrdinalIgnoreCase) || a.Equals("--dry-run", StringComparison.OrdinalIgnoreCase)) {
+                            dryRun = true;
+                        } else if (a.Equals("-Entry", StringComparison.OrdinalIgnoreCase) || a.Equals("--entry", StringComparison.OrdinalIgnoreCase)) {
+                            if (++i >= args.Length) throw new IOException("缺少 -Entry 参数值");
+                            entry = args[i];
+                        } else if (a.Equals("-HostFolder", StringComparison.OrdinalIgnoreCase) || a.Equals("--host-folder", StringComparison.OrdinalIgnoreCase)) {
+                            if (++i >= args.Length) throw new IOException("缺少 -HostFolder 参数值");
+                            hostFolder = args[i];
+                        } else if (a.Equals("-RecoverTestProfile", StringComparison.OrdinalIgnoreCase) || a.Equals("--recover-test-profile", StringComparison.OrdinalIgnoreCase)) {
+                            if (++i >= args.Length) throw new IOException("缺少 -RecoverTestProfile 参数值");
+                            recoverTestProfile = args[i];
+                        } else if (a.Equals("-ExpectedPlan", StringComparison.OrdinalIgnoreCase) || a.Equals("--expected-plan", StringComparison.OrdinalIgnoreCase)) {
+                            if (++i >= args.Length) throw new IOException("缺少 -ExpectedPlan 参数值");
+                            expectedPlan = args[i];
+                        } else if (a.Equals("-Package", StringComparison.OrdinalIgnoreCase) || a.Equals("--package", StringComparison.OrdinalIgnoreCase)) {
+                            if (++i >= args.Length) throw new IOException("缺少 -Package 参数值");
+                            package = args[i];
+                        } else if (expectedPlan == null && !a.StartsWith('-')) {
+                            expectedPlan = a;
+                        } else {
+                            throw new IOException("未知安装管理参数：" + a);
+                        }
+                    }
+                    if (dryRun && expectedPlan != null) throw new IOException("不可同时指定 -DryRun 与 -ExpectedPlan");
+                    summary = PluginTools.RunManagedInstall(
+                        args[1], package, new(entry, hostFolder),
+                        dryRun ? null : expectedPlan,
+                        recoverTestProfile,
+                        recoverInstall: args[2] == "RecoverInstall").GetAwaiter().GetResult();
                 } else {
                     throw new IOException("请核对游戏 Bin 路径、管理动作和预演凭据");
                 }

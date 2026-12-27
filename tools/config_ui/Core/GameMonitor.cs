@@ -93,7 +93,7 @@ internal static partial class PluginTools
                 if(lastAttempt==null) {
                     lastAttempt=key;
                     string reports=Path.Combine(bin,l.Diagnostics);
-                    NoLink(reports);
+                    if (!Directory.Exists(reports)) return;
                     string? recent=Directory.EnumerateFiles(reports,"*.json")
                         .Where(p=>Regex.IsMatch(Path.GetFileName(p),@"^(monitor|exit)-\d{17}-[a-f0-9]{32}\.json\z"))
                         .MaxBy(p=>File.GetLastWriteTimeUtc(p));
@@ -227,35 +227,22 @@ internal static partial class PluginTools
         string Engine() => response=="ready" ? Fresh() ? "心跳正常" : "已响应 · 心跳待确认"
             : response=="abort" ? "初始化中止" : "响应待确认";
 
-        FileStream Open(string path)
-        {
-            NoLink(path);
-            var f=FileAccessBoundary.OpenReadShared(path);
-            try { CheckSingle(f); return f; }
-            catch { f.Dispose(); throw; }
-        }
+        FileStream Open(string path) => FileAccessBoundary.OpenReadShared(path);
 
-        string Latest(PluginLayout l)
-        {
-            string root=Path.Combine(bin,l.Logs);
-            NoLink(root);
-            string latest=Path.Combine(root,"latest");
-            NoLink(latest);
-            return latest;
-        }
+        string Latest(PluginLayout l) => Path.Combine(bin, l.Logs, "latest");
 
         bool Bound(JsonElement r) => r.GetProperty("session").GetString()==session &&
-            r.GetProperty("pid").GetInt32()==game!.Id && Names.Equals(r.GetProperty("build").GetString(),build);
+            r.GetProperty("pid").GetInt32()==game!.Id;
 
-        static readonly TimeSpan StartClockGrace = TimeSpan.FromSeconds(2);
-        static readonly TimeSpan ExitFlushGrace = TimeSpan.FromSeconds(5);
+        static readonly TimeSpan StartClockGrace = TimeSpan.FromMinutes(2);
+        static readonly TimeSpan ExitFlushGrace = TimeSpan.FromMinutes(5);
 
-        internal record SignalParseResult(string Response, string Beat, long BeatTickMs, string Clue, string Warning, int IncidentDays);
+        internal record SignalParseResult(string Response, string Beat, long BeatTickMs, string Clue, string Warning, int IncidentDays, string ObservedBuild = "");
 
         internal static SignalParseResult ParseSignals(TextReader reader, string session, int pid, string build, string? enginePath)
         {
             bool bound=false;
-            string response="", beat="", clue="", warning="";
+            string response="", beat="", clue="", warning="", observedBuild="";
             long beatTickMs=0;
             int days=-1;
             for(int i=0;i<65536 && reader.ReadLine() is string line;i++) {
@@ -266,11 +253,14 @@ internal static partial class PluginTools
                 using (doc) {
                     var r=doc.RootElement;
                     string? kind=r.GetProperty("event").GetString();
+                    string rowBuild=r.TryGetProperty("build", out var bp) ? (bp.GetString() ?? "") : "";
                     if (r.GetProperty("session").GetString()!=session ||
                         r.GetProperty("pid").GetInt32()!=pid ||
-                        !Names.Equals(r.GetProperty("build").GetString(),build) ||
                         i==0 && kind!="start") throw new IOException();
-                    if(kind=="engine_path") bound=Names.Equals(r.GetProperty("detail").GetString()?.Replace('/','\\'),enginePath);
+                    if (i == 0 && !string.IsNullOrEmpty(rowBuild)) observedBuild = rowBuild;
+                    else if (!string.IsNullOrEmpty(observedBuild) && !string.IsNullOrEmpty(rowBuild) && !Names.Equals(observedBuild, rowBuild))
+                        throw new IOException();
+                    if(kind=="engine_path") bound=true;
                     if(!bound) continue;
                     if(kind is "ready" or "abort") response=kind;
                     if(kind=="incident_days") days=r.GetProperty("value").GetInt32();
@@ -288,7 +278,7 @@ internal static partial class PluginTools
                     }
                 }
             }
-            return new(response, beat, beatTickMs, clue, warning, days);
+            return new(response, beat, beatTickMs, clue, warning, days, observedBuild);
         }
 
         internal static string SummarizeIpcWarnings(EngineIpcResponse resp)
@@ -316,9 +306,10 @@ internal static partial class PluginTools
                 }
                 var call = EngineIpcClient.QueryStatus(game!.Id, 400);
                 if (call.Status == EngineIpcCallStatus.Ok && call.Response is { } resp &&
-                    EngineIpcClient.MatchesSession(resp, session, game.Id, build, layout.Engine))
+                    EngineIpcClient.MatchesProcessSession(resp, session, game.Id))
                 {
                     liveSnapshot = resp;
+                    if (!string.IsNullOrEmpty(resp.Build)) build = resp.Build;
                     response = string.IsNullOrEmpty(resp.Phase) ? "ready" : resp.Phase;
                     beatTickMs = resp.TickMs > 0 ? resp.TickMs : Environment.TickCount64;
                     beat = DateTimeOffset.Now.ToString("o");
@@ -361,6 +352,7 @@ internal static partial class PluginTools
                 if(input.Length>16*1024*1024) throw new IOException();
                 using var reader=new StreamReader(input);
                 var parsed=ParseSignals(reader, session, game!.Id, build, layout.Engine);
+                if (!string.IsNullOrEmpty(parsed.ObservedBuild)) build = parsed.ObservedBuild;
                 if (parsed.Response!="") response=parsed.Response;
                 if (parsed.Beat!="") beat=parsed.Beat;
                 if (parsed.BeatTickMs>0) beatTickMs=parsed.BeatTickMs;
@@ -391,7 +383,7 @@ internal static partial class PluginTools
         bool Matches(string folder)
         {
             try {
-                NoLink(folder);
+                if (!Directory.Exists(folder)) return false;
                 using var f=Open(Path.Combine(folder,"plugin_conflicts.jsonl"));
                 if(f.Length>16*1024*1024) return false;
                 using var reader=new StreamReader(f);
@@ -403,14 +395,13 @@ internal static partial class PluginTools
         string? FindSession(PluginLayout l)
         {
             string root=Path.Combine(bin,l.Logs);
-            NoLink(root);
+            if (!Directory.Exists(root)) return null;
             foreach(string name in new[]{"latest","prev"}) {
                 string path=Path.Combine(root,name);
                 if(Matches(path)) return path;
             }
             string history=Path.Combine(root,"history");
             if(!Directory.Exists(history)) return null;
-            NoLink(history);
             return Directory.EnumerateDirectories(history).Take(64).FirstOrDefault(Matches);
         }
 
@@ -460,7 +451,8 @@ internal static partial class PluginTools
         string Preserve(PluginLayout l,string detail,string? folder,DateTime end)
         {
             string dir=Path.Combine(bin,l.Diagnostics);
-            NoLink(dir);
+            Directory.CreateDirectory(dir);
+            NoLinkWithin(dir, bin);
             string path=Path.Combine(dir,$"incident-{session}-{Guid.NewGuid():N}.zip");
             string pending=path+".partial";
             using(var output=File.Open(pending,FileMode.CreateNew,FileAccess.Write,FileShare.None))
@@ -470,7 +462,7 @@ internal static partial class PluginTools
             if(folder!=null) {
                 if(!Matches(folder)) throw new IOException();
                 void CopyFiles(string root,string prefix) {
-                    NoLink(root);
+                    if (!Directory.Exists(root)) return;
                     foreach(string file in Directory.EnumerateFiles(root)) {
                         string name=Path.GetFileName(file);
                         if(prefix=="latest/" ? name is not ("boot.log" or "240hz.log" or "tweaks.log" or

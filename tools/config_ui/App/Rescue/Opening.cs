@@ -9,7 +9,8 @@ public partial class EraWindow
         var previous = rescueState;
         var activeCopy = copy;
         bool seen = seenRescueGame;
-        RedConfirmBtn.Visibility = RedVisit.Visibility = RedModes.Visibility = RedDetail.Visibility =
+        RedConfirmBtn.Visibility = RedSkipSceneBtn.Visibility = RedSaveNewSceneBtn.Visibility =
+            RedStartModes.Visibility = RedVisit.Visibility = RedModes.Visibility = RedDetail.Visibility =
             RedEndScene.Visibility = RedGaps.Visibility = RedScope.Visibility =
             RedBlockHost.Visibility = RedAdvisoryHost.Visibility = Visibility.Collapsed;
         RedBlockHost.Children.Clear();

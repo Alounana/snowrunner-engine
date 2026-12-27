@@ -23,7 +23,7 @@ public partial class EraWindow
             var button = new Button { Content = label, Style = (Style)Resources["EraBtn"],
                 Foreground = Ink("#85CEFF"), Padding = new Thickness(8,5,8,5) };
             button.Click += (_, _) => {
-                if (RescueBusy || coordinator.HasActiveWrite || requesting) return;
+                if (coordinator.HasActiveWrite || requesting) return;
                 CloseRedModal();
                 action();
             };
@@ -55,7 +55,7 @@ public partial class EraWindow
 
     async Task ToggleDisableMaskCoreAsync(uint bitMask, string label, bool? forceDisable = null)
     {
-        if (ActiveScope != null || coordinator.HasActiveWrite || RescueBusy || requesting || !OverrideLocked) return;
+        if (ActiveScope != null || coordinator.HasActiveWrite || requesting || !OverrideLocked) return;
         void Block(string reason)
         {
             LogOp("救援", $"{label} 未切换 · " + reason, COrange);
@@ -158,7 +158,7 @@ public partial class EraWindow
 
     Task ShowRescueGuideAsync()
     {
-        if (ActiveScope != null || settingsBusy || RescueBusy) return Task.CompletedTask;
+        if (ActiveScope != null || settingsBusy || coordinator.HasActiveWrite) return Task.CompletedTask;
         var view = rescueState;
         bool conflict = view is { Conflict.Length: > 0 };
         bool interrupted = view?.Interrupted == true;
@@ -193,7 +193,7 @@ public partial class EraWindow
 
     async Task ToggleCautiousFromSidebarAsync()
     {
-        if (ActiveScope != null || coordinator.HasActiveWrite || RescueBusy || requesting || !OverrideLocked) return;
+        if (ActiveScope != null || coordinator.HasActiveWrite || requesting || !OverrideLocked) return;
         void Block(string reason)
         {
             LogOp("救援", "保守功能配置未切换 · " + reason, COrange);
@@ -255,34 +255,46 @@ public partial class EraWindow
         TerminalNavCard.Margin = new Thickness(14, expandedTitle ? 58 : 38, 0, 0);
     }
 
+    void SetRescueWriteControlsEnabled(bool enabled)
+    {
+        RedConfirmBtn.IsEnabled = enabled;
+        if (RedSkipSceneBtn != null) RedSkipSceneBtn.IsEnabled = enabled;
+        if (RedSaveNewSceneBtn != null) RedSaveNewSceneBtn.IsEnabled = enabled;
+        RedSwitch.IsEnabled = enabled && RedMode.SelectedItem != null;
+        RedEndScene.IsEnabled = enabled;
+        RedNormal.IsEnabled = enabled;
+        RedVisit.IsEnabled = enabled;
+    }
+
     async Task<T> RescueWork<T>(string step, bool write, Func<CancellationToken, Task<T>> work,
         WriteOperationKind writeKind = WriteOperationKind.RescueWrite)
     {
-        if (RescueBusy || coordinator.HasActiveWrite) throw new InvalidOperationException("请等待当前操作结束。");
-        int page = scenePage;
+        if (coordinator.HasActiveWrite) throw new InvalidOperationException("请等待当前写入操作结束。");
         IDisposable? lease;
         CancellationToken token;
         OperationCoordinator.ReadLease? readLease = null;
+        int page;
         if (write)
         {
             if (!coordinator.TryBeginWrite(writeKind, out var writeLease) || writeLease == null)
-                throw new InvalidOperationException("请等待当前操作结束。");
+                throw new InvalidOperationException("请等待当前写入操作结束。");
+            page = scenePage;
             lease = writeLease;
             token = coordinator.ShutdownToken;
         }
         else
         {
-            if (!coordinator.TryBeginRead(ReadDomain.Rescue, out readLease) || readLease == null)
+            if (!coordinator.TryBeginRead(ReadDomain.Rescue, out readLease, rejectIfWriteActive: true, cancelPrevious: true) || readLease == null)
                 throw new InvalidOperationException("请等待当前操作结束。");
+            page = readLease.ScopeGeneration;
             lease = readLease;
             token = readLease.Token;
         }
 
-        RescueStep.Text = step + (write ? " · 正在写入，请等待完成，不能取消" : " · 可取消或返回");
+        RescueStep.Text = step + (write ? " · 正在写入，请等待完成，不能取消" : " · 可取消、滚动或继续操作");
         StopRescueRead.Visibility = write ? Visibility.Collapsed : Visibility.Visible;
         RescueProgress.Visibility = Visibility.Visible;
-        RedBody.IsEnabled = false;
-        if (!write) StopRescueRead.Focus();
+        if (write) SetRescueWriteControlsEnabled(false);
         using (lease)
         {
             try
@@ -297,8 +309,7 @@ public partial class EraWindow
                 if (write || (readLease != null && readLease.IsScopeCurrent))
                 {
                     RescueProgress.Visibility = Visibility.Collapsed;
-                    RedBody.IsEnabled = true;
-                    if (RedOverlay.IsVisible && !stopped) FocusRedCancelAtTop();
+                    if (write) SetRescueWriteControlsEnabled(true);
                 }
             }
         }

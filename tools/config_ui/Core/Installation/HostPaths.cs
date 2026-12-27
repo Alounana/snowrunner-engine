@@ -11,6 +11,20 @@ internal static partial class PluginTools
         return homes.SingleOrDefault();
     }
 
+    internal static string? UpdateHomeWithWarning(string bin, out string? warning)
+    {
+        warning = null;
+        var homes = PluginFolders.Where(dir => dir == "" || LayoutItem(Path.Combine(bin, dir), true))
+            .Select(dir => Path.Combine(dir, PluginLayout.Home))
+            .Where(dir => LayoutItem(Path.Combine(bin, dir), true))
+            .ToArray();
+        if (homes.Length <= 1) return homes.SingleOrDefault();
+        warning = "检测到多个插件数据目录：" + string.Join("、", homes) + "，已优先按含活动引擎或配置的目录继续，请核对清理多余旧目录。";
+        return homes.FirstOrDefault(h => File.Exists(Path.Combine(bin, h, EngineName)) || File.Exists(Path.Combine(bin, h, "SR_Engine.dll")))
+            ?? homes.FirstOrDefault(h => Directory.Exists(Path.Combine(bin, h, "Config")))
+            ?? homes[0];
+    }
+
     static string DefaultHome(string parent) =>
         PluginFolders.Contains(parent,Names) ? Path.Combine(parent,PluginLayout.Home) : PluginLayout.Home;
 
@@ -87,13 +101,16 @@ internal static partial class PluginTools
                 roots.Add(Path.GetRelativePath(bin,sub));
             }
         }
-        foreach (string folder in roots) {
-            string dir=Path.Combine(bin,folder);
-            if (!LayoutItem(dir,true) || PluginFolders.Contains(folder,Names) || Names.Equals(folder,data)) continue;
-            string name=Path.GetFileName(folder);
-            if (!ReservedRoles.Contains(name) && !Temporary(name) &&
-                !(Names.Equals(Path.GetDirectoryName(folder),"update") && Staged(name)))
-                CheckAdjacent(Path.Combine(dir,PluginLayout.Home));
+        if (!preview)
+        {
+            foreach (string folder in roots) {
+                string dir=Path.Combine(bin,folder);
+                if (!LayoutItem(dir,true) || PluginFolders.Contains(folder,Names) || Names.Equals(folder,data)) continue;
+                string name=Path.GetFileName(folder);
+                if (!ReservedRoles.Contains(name) && !Temporary(name) &&
+                    !(Names.Equals(Path.GetDirectoryName(folder),"update") && Staged(name)))
+                    CheckAdjacent(Path.Combine(dir,PluginLayout.Home));
+            }
         }
         return roots;
     }

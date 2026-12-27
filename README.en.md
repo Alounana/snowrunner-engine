@@ -36,7 +36,7 @@ An open-source native extension engine (`SR_Engine.asi`) and offline configurati
 ## Installation & Compatibility
 
 - **Supported Platform**: Windows Steam edition of SnowRunner only (Epic / Microsoft Store / Xbox editions are not currently supported). Back up your saves before testing.
-- **Release Packaging & Runtime Requirement**: Official releases are distributed as the **framework-dependent edition (~3.3 MiB)** without a bundled runtime. `SRConfig.exe` requires **.NET 9 Desktop Runtime (x64)**; `SR_Engine.asi` itself is pure native C/ASM with zero .NET dependency.
+- **Release Packaging & Runtime Requirement**: Official releases are distributed as the **framework-dependent edition (~2.3 MiB)** without a bundled runtime. `SRConfig.exe` requires **.NET 9 Desktop Runtime (x64)**; `SR_Engine.asi` itself is pure native C/ASM with zero .NET dependency.
 - **Download**: Grab the latest release archive from [Releases](https://github.com/Alounana/snowrunner-engine/releases), extract it **outside** the game folder, exit the game completely, and launch `SRConfig.exe` to install.
 - **Coexistence Notes**:
   - **With Next Gen Gameplay**: Set `SuspDynamic=0`, `FrameDynamic=0`, and `FrameTorsionDamping=0.0` in `SR_Tweaks.ini` to avoid conflicting suspension/frame controllers.
@@ -85,9 +85,6 @@ Heartfelt thanks to the SnowRunner modding community authors whose ideas and ope
 - **Design & Implementation Reference**: `SR_Engine` draws from and adapts ideas from `Next Gen Gameplay` in two key areas, modified and extended for multi-Hz (`60–360 Hz`) operation and `SR_Engine`'s microkernel architecture:
   1. **Suspension & Chassis Redesign**: Velocity-dependent damping curves, progressive spring shaping, travel damping zones, bump-stop buffering, preload, and frame control ([`src/tweaks/features/susp_core.c`](src/tweaks/features/susp_core.c), [`src/tweaks/features/susp_rally.c`](src/tweaks/features/susp_rally.c), [`src/tweaks/features/frame_skyhook.c`](src/tweaks/features/frame_skyhook.c), [`src/tweaks/features/level_assist.c`](src/tweaks/features/level_assist.c), [`src/tweaks/features/ride_response.c`](src/tweaks/features/ride_response.c), [`src/tweaks/physics_math.c`](src/tweaks/physics_math.c)).
   2. **High-Speed Chassis "Phantom Thrust" Mitigation & Drivetrain Aids**: Chassis-vs-wheel impulse split mitigation (`ChassisPushFix` / `PushShare`), aerodynamic road load (`RoadLoad`), and low-range wheel speed limiting (`WheelCap` / `LowRangeSlip`) ([`src/tweaks/caves.S`](src/tweaks/caves.S), [`src/tweaks/emit_txn.c`](src/tweaks/emit_txn.c), [`src/tweaks/features/engine_brake.c`](src/tweaks/features/engine_brake.c), [`src/tweaks/physics_math.c`](src/tweaks/physics_math.c)).
-
-### Third-Party Components
-- The optional bundled generic ASI loader uses **Ultimate ASI Loader** and its upstream components. Full license texts and notices are listed in [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md) and [`third_party/asi_loader/NOTICES.txt`](third_party/asi_loader/NOTICES.txt).
 
 ---
 

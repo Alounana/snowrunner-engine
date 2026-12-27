@@ -11,6 +11,8 @@ public partial class EraWindow
         TextBlock Body, TextBlock? Branch, TextBlock? Detail,
         string AccentColor, bool AlertLike);
 
+    const int MonitorHistoryLimit = 500;
+    readonly List<string> monitorLogRecords = [];
     readonly StackPanel monitorEntries = new();
     readonly ScrollViewer monitorHistory = new()
     {
@@ -45,6 +47,7 @@ public partial class EraWindow
     void ResetMonitorHistory()
     {
         monitorEntries.Children.Clear();
+        monitorLogRecords.Clear();
         lastNotice = null;
         followMonitor = true;
         incident = null;
@@ -112,13 +115,48 @@ public partial class EraWindow
         syncMonitorHistoryMeta?.Invoke();
     }
 
+    internal string FormatMonitorLogsText() => string.Join(Environment.NewLine, monitorLogRecords);
+
+    void CopyMonitorLogs()
+    {
+        string text = FormatMonitorLogsText();
+        if (string.IsNullOrEmpty(text)) return;
+        try
+        {
+            Clipboard.SetText(text);
+            RecordMonitor("复制", $"已复制全部 {monitorLogRecords.Count} 条运行记录到剪贴板", CGreen);
+        }
+        catch (System.Runtime.InteropServices.ExternalException)
+        {
+            RecordMonitor("提示", "剪贴板忙，可点 ⟨导出⟩ 保存为文本文件", COrange);
+        }
+    }
+
+    void ExportMonitorLogs()
+    {
+        string text = FormatMonitorLogsText();
+        if (string.IsNullOrEmpty(text)) return;
+        if (PickFolder("选择运行监测记录 TXT 导出目录") is not string folder) return;
+        try
+        {
+            string path = System.IO.Path.Combine(folder, $"SRConfig_运行记录_{DateTime.Now:yyyyMMdd_HHmmss}.txt");
+            System.IO.File.WriteAllText(path, text, new System.Text.UTF8Encoding(true));
+            RecordMonitor("导出", $"已导出 {monitorLogRecords.Count} 条运行记录", CGreen, path);
+        }
+        catch (Exception ex) when (ex is System.IO.IOException or UnauthorizedAccessException)
+        {
+            RecordMonitor("导出失败", ex.Message, CRed);
+        }
+    }
+
     TextBlock? RecordMonitor(string tag, string summary, string color, string? detail = null)
     {
         bool alertLike = color == COrange || color == CRed || tag is "响应异常" or "退出提醒";
         var stack = new StackPanel();
 
         var top = new DockPanel { Margin = new Thickness(0, 0, 0, 4) };
-        var time = Txt(DateTime.Now.ToString("HH:mm:ss"), "#6F8088", 11.5);
+        string timestamp = DateTime.Now.ToString("HH:mm:ss");
+        var time = Txt(timestamp, "#6F8088", 11.5);
         time.FontFamily = new FontFamily("Consolas");
         DockPanel.SetDock(time, Dock.Right);
         top.Children.Add(time);
@@ -182,8 +220,13 @@ public partial class EraWindow
         card.Tag = chrome;
         StyleMonitorEntry(chrome, CurrentMonitorMode());
 
+        string plainRecord = string.IsNullOrWhiteSpace(detail)
+            ? $"[{timestamp}] [{tag}] {summary}"
+            : $"[{timestamp}] [{tag}] {summary} | {detail.Replace('\r', ' ').Replace('\n', ' ')}";
+        monitorLogRecords.Add(plainRecord);
+        if (monitorLogRecords.Count > MonitorHistoryLimit) monitorLogRecords.RemoveAt(0);
         monitorEntries.Children.Add(card);
-        if (monitorEntries.Children.Count > 60)
+        if (monitorEntries.Children.Count > MonitorHistoryLimit)
         {
             var oldest = (FrameworkElement)monitorEntries.Children[0];
             if (!followMonitor) monitorHistory.ScrollToVerticalOffset(Math.Max(0,

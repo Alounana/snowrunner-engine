@@ -60,15 +60,15 @@ public partial class EraWindow
         var right = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
         if (!locked && v.Available)
         {
-            if (current != f.Default && f.CanWrite(f.Default))
+            if ((current != f.Default || v.NeedsRepair) && f.CanWriteRaw(f.Default))
             {
-                var defBtn = MakeBtn("[恢复默认]", geek ? "#FAB387" : "#A8A8A8", () => SetVal(f.Default, outer), pad: new Thickness(3, 1, 3, 1));
+                var defBtn = MakeBtn(v.NeedsRepair ? "[修复默认]" : "[恢复默认]", geek ? "#FAB387" : "#A8A8A8", () => SetVal(f.Default, outer), pad: new Thickness(3, 1, 3, 1));
                 defBtn.FontSize = 12;
                 defBtn.Margin = new Thickness(0, 1, 5, 1);
-                DescribeButton(defBtn, row, v, "恢复默认", f.Default);
+                DescribeButton(defBtn, row, v, v.NeedsRepair ? "修正并恢复默认" : "恢复默认", f.Default);
                 right.Children.Add(defBtn);
             }
-            if (v.Changed && f.CanWrite(v.Opening))
+            if (v.Changed && f.CanWriteRaw(v.Opening))
             {
                 var openBtn = MakeBtn("[还原原值]", geek ? "#FAD975" : "#D8B060", () => SetVal(v.Opening, outer), pad: new Thickness(3, 1, 3, 1));
                 openBtn.FontSize = 12;
@@ -77,11 +77,18 @@ public partial class EraWindow
                 right.Children.Add(openBtn);
             }
         }
-        if (main && BranchCount(row) > 0 && !detailFiltering && selectedGroup == null)
+        if (main && BranchCount(row) > 0)
         {
             bool open = DetailOpen(row);
             var fold = MakeBtn(open ? "[收起]" : $"[更多 {BranchCount(row)}]", sb ? "#828890" : (open ? (geek ? "#FAD975" : CGold) : (geek ? "#7AA2F7" : CBlue)), () => {
-                CloseEditor();
+                DismissInlineEditor(commit: true, refresh: false);
+                if (detailFiltering || selectedGroup != null)
+                {
+                    detailFilterOpen[row.Id] = !open;
+                    lastView = null;
+                    Refresh();
+                    return;
+                }
                 int index = StageContent.Children.IndexOf(outer) + 1;
                 detailOpen[row.Id] = !open;
                 if (open) StageContent.Children.RemoveRange(index, BranchCount(row));
@@ -332,6 +339,12 @@ public partial class EraWindow
         else if (v.Append) hintWrap.Children.Add(Txt("  · 待补入", CGold, 11.5));
         else if (!locked && v.Lock != null)
             hintWrap.Children.Add(Txt($"  · 只读：{v.Lock}", geek ? "#FAB387" : COrange, 11.5));
+        else if (!locked && v.OutOfRange)
+            hintWrap.Children.Add(Txt("  · ⚠ 超出推荐范围", geek ? "#FAB387" : COrange, 11.5));
+        else if (!locked && v.Warning != null)
+            hintWrap.Children.Add(Txt($"  · ⚠ {v.Warning}", geek ? "#FAB387" : COrange, 11.5, wrap: true));
+        if (ov && ForcedOff(f))
+            hintWrap.Children.Add(Txt("  · 救援临时暂停（可改个人 INI）", "#E89888", 11.5));
         if (PossibleConflictInline(v) is { } conflict)
             hintWrap.Children.Add(Txt("  · " + conflict, geek ? "#E8C060" : "#C8A85A", 11.5, wrap: true));
 

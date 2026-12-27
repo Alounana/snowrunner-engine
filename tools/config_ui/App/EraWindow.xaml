@@ -2,7 +2,7 @@
  xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
  xmlns:local="clr-namespace:"
  Title="SNOWRUNNER 配置终端 · ERA 纯字符版"
- Width="1280" Height="790" MinWidth="980" MinHeight="600" WindowStartupLocation="CenterScreen"
+ Width="1280" Height="790" MinWidth="760" MinHeight="520" WindowStartupLocation="CenterScreen"
  Background="#000000" Foreground="#C0C0C0"
  UseLayoutRounding="True"
  FontFamily="Sarasa Mono SC, 等距更纱黑体 SC, SimHei, Consolas, NSimSun" FontSize="14"
@@ -1272,6 +1272,7 @@
       <WrapPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
        <TextBlock x:Name="HeaderModeBadge" Text="⟦ 标准 · 默认配置单 ⟧" Foreground="#70C070" FontSize="12.5" FontWeight="Bold" Margin="0,0,8,0" VerticalAlignment="Center"/>
        <TextBlock x:Name="SubHeaderSep" Text="│ " Foreground="#3A3A3A" FontSize="12.5" VerticalAlignment="Center"/>
+       <Button x:Name="ViewModeSwitch" Style="{StaticResource EraBtn}" Content="[视图:简洁]" Foreground="#80C8E0" FontSize="12" Padding="3,0" Margin="0,0,6,0" ToolTip="切换简洁版 / 详细版视图（保留草稿）"/>
        <Button x:Name="TheaterBtn" Style="{StaticResource EraBtn}" Content="[演出:全开]" Foreground="#B89030" FontSize="12" Padding="3,0" Margin="0" ToolTip="切换文字演出强度：全开 / 克制 / 关 / 自定义（111 演出设置）"/>
       </WrapPanel>
       <StackPanel x:Name="MonitorSlotSub" DockPanel.Dock="Left" Orientation="Horizontal" VerticalAlignment="Center">
@@ -1443,8 +1444,11 @@
       <!-- 下半区：纯文字实时操作回显框 -->
       <DockPanel Grid.Row="2" Margin="10,4,6,6">
        <DockPanel DockPanel.Dock="Top" Margin="0,0,2,4">
-        <Button x:Name="LogClearBtn" DockPanel.Dock="Right" Style="{StaticResource EraBtn}"
-         Content="⟨清空⟩" Foreground="#848484" FontSize="12" Padding="4,0"/>
+        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+         <Button x:Name="LogCopyBtn" Style="{StaticResource EraBtn}" Content="⟨复制⟩" Foreground="#80C8E0" FontSize="11.5" Padding="3,0" ToolTip="复制全部操作记录到剪贴板"/>
+         <Button x:Name="LogExportBtn" Style="{StaticResource EraBtn}" Content="⟨导出⟩" Foreground="#88D098" FontSize="11.5" Padding="3,0" ToolTip="导出全部操作记录为文本文件"/>
+         <Button x:Name="LogClearBtn" Style="{StaticResource EraBtn}" Content="⟨清空⟩" Foreground="#848484" FontSize="11.5" Padding="3,0"/>
+        </StackPanel>
         <TextBlock x:Name="LogHeaderTitle" DockPanel.Dock="Left" Text="┏━ ◇ 操作记录 ◇ ━━━━━━" Foreground="#8E8E8E" FontSize="12" FontWeight="Bold" VerticalAlignment="Center"/>
        </DockPanel>
        <ScrollViewer x:Name="LogScroll" VerticalScrollBarVisibility="Auto">
@@ -2079,6 +2083,12 @@
           <Button x:Name="RedVisit" Style="{StaticResource EraBtn}" Content="[回访 / 更正 / 继续]" Padding="10,5" Margin="0,0,10,4" Background="#241610" Foreground="#FFD700"/>
           <Button x:Name="RedFeedback" Style="{StaticResource EraBtn}" Content="[生成本地反馈]" Padding="10,5" Margin="0,0,0,4" Background="#241610" Foreground="#FFD700"/>
          </WrapPanel>
+         <Border x:Name="RedStartModes" Visibility="Collapsed" Background="#1A0B0B" BorderBrush="#5C2626" BorderThickness="1" Padding="10,8" Margin="0,0,0,8">
+          <StackPanel>
+           <TextBlock Text="■ 选择启动救援模式（可直接选保守救援或正常配置对照，无需进入后再切）" TextWrapping="Wrap" Foreground="#E8C878" FontSize="12.5" FontWeight="Bold"/>
+           <ComboBox x:Name="RedStartMode" AutomationProperties.Name="选择启动救援模式" MinWidth="260" Margin="0,6,0,0"/>
+          </StackPanel>
+         </Border>
          <Border x:Name="RedModes" Visibility="Collapsed" Background="#1A0B0B" BorderBrush="#5C2626" BorderThickness="1" Padding="10,8" Margin="0,0,0,8">
           <StackPanel>
            <TextBlock x:Name="RedModesNote" Text="救援模式切换后当场生效，并继续暂停两项地形相关功能。保守救援会进一步停用高阶驾驶与悬挂辅助，仅保留基础物理与常用辅助。正常配置试用仅作临时对照，如需长期采用请先结束救援，再到恢复备份里恢复。" TextWrapping="Wrap" Foreground="#E8C878" FontSize="12.5" LineHeight="19"/>
@@ -2097,10 +2107,14 @@
          </DockPanel>
          <TextBlock x:Name="RedSep3" Text="┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄" Foreground="#4A1C1C" FontSize="11" Margin="0,4,0,10" ClipToBounds="True"/>
          <Button x:Name="RedConfirmBtn" Style="{StaticResource RedBtn}" local:RedMarqueeFrame.AllowScroll="True"
-          Margin="0,0,0,10" MinWidth="320" HorizontalAlignment="Stretch"/>
+          Margin="0,0,0,8" MinWidth="320" HorizontalAlignment="Stretch"/>
+         <Button x:Name="RedSkipSceneBtn" Style="{StaticResource EraBtn}" Visibility="Collapsed"
+          Content="▸ 跳过保存现场，直接进入救援（不备份当前日志快照，仍不改动个人配置）"
+          Foreground="#FAD975" Background="#261B0A" Padding="12,6" Margin="0,0,0,8" HorizontalAlignment="Stretch"/>
          <DockPanel LastChildFill="False">
           <WrapPanel DockPanel.Dock="Left" VerticalAlignment="Center">
            <Button x:Name="RedCheckBtn" Style="{StaticResource EraBtn}" Content="[仅检查]" Foreground="#FFD700" Background="#241610" Padding="12,7" Margin="0,0,10,4"/>
+           <Button x:Name="RedSaveNewSceneBtn" Style="{StaticResource EraBtn}" Visibility="Collapsed" Content="[保存当前新现场]" Foreground="#73E2B8" Background="#122B29" Padding="12,7" Margin="0,0,10,4"/>
            <Button x:Name="RedEndScene" Style="{StaticResource EraBtn}" Content="[结束保全并保留资料]" Foreground="#E8C878" Background="#1D1210" Padding="12,7" Margin="0,0,10,4"/>
            <Button x:Name="RedGaps" Style="{StaticResource EraBtn}" Content="[保存缺项报告]" Foreground="#E8C878" Background="#1D1210" Padding="12,7" Margin="0,0,10,4"/>
           </WrapPanel>

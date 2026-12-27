@@ -207,8 +207,8 @@ public partial class EraWindow
             return;
         }
         var targets = (page == -1
-            ? rows.Where(r => r.Page is >= 0 and <= 6)
-            : rows.Where(r => r.Page == page))
+            ? rows.Where(r => r.Page is >= 0 and <= 8 && r.Switch.F.Key != "Enabled")
+            : rows.Where(r => r.Page == page && r.Switch.F.Key != "Enabled"))
             .Select(r => r.Switch)
             .Where(v => v.Available && v.F.CanWrite(0) && v.F.CanWrite(1))
             .ToArray();
@@ -235,10 +235,11 @@ public partial class EraWindow
 
     Button? BuildCategorySwitch(int page)
     {
-        if (page is < -1 or > 7) return null;
+        if (page is < -1 or > 8) return null;
         bool sb = StandbyLocked;
         bool ov = OverrideLocked;
         bool geek = DetailGeekTheme;
+        if (ov && page > 7) return null;
         string caption, fg, bg, tip;
         bool enabled = true;
 
@@ -275,8 +276,8 @@ public partial class EraWindow
         else
         {
             var targets = (page == -1
-                ? rows.Where(r => r.Page is >= 0 and <= 6)
-                : rows.Where(r => r.Page == page))
+                ? rows.Where(r => r.Page is >= 0 and <= 8 && r.Switch.F.Key != "Enabled")
+                : rows.Where(r => r.Page == page && r.Switch.F.Key != "Enabled"))
                 .Select(r => r.Switch)
                 .Where(v => v.Available && v.F.CanWrite(0) && v.F.CanWrite(1))
                 .ToArray();
@@ -295,7 +296,7 @@ public partial class EraWindow
                 caption = allOn ? "[开]" : (allOff ? "[关]" : "[半]");
                 fg = allOn ? (geek ? "#73E2B8" : CGreen) : (allOff ? (geek ? "#FAB387" : "#888888") : (geek ? "#FAD975" : CGold));
                 bg = allOn ? (geek ? "#122B29" : "Transparent") : (allOff ? "Transparent" : (geek ? "#221D12" : "#221C08"));
-                string title = page == -1 ? "[100] 全部正常配置（不含特殊大类）" : $"[{101 + page}] {configPageNames[page + 1]}";
+                string title = page == -1 ? "[100] 全部功能配置（含 [108]/[109]，保留模块 Enabled）" : $"[{101 + page}] {configPageNames[page + 1]}";
                 if (allOn)
                     tip = $"{title}（开启 {onCnt}/{targets.Length} 组）· 点击关闭（再点可恢复原配置，一步 Ctrl+Z 可撤销）";
                 else if (allOff)
@@ -331,7 +332,7 @@ public partial class EraWindow
         category.FontSize = 13;
         category.Padding = new Thickness(0, 2, 0, 2);
         category.Margin = new Thickness(0, 1, 0, 1);
-        var children = rows.Where(r => r.Page == page && (detailed || HasBranch(r))).ToArray();
+        var children = rows.Where(r => r.Page == page).ToArray();
         var catSwitch = BuildCategorySwitch(page);
         if (children.Length == 0 && catSwitch == null && changedCount == 0)
         {
@@ -371,7 +372,7 @@ public partial class EraWindow
                     bool isModHl = !sb && !ov && IsSpecialModHighlight(row.Switch.F);
                     string caption = detailed
                         ? $"└ [{mod}] {(isModHl ? "★ " : "")}{row.Title}{(count > 0 ? $" ({count})" : "")}"
-                        : $"└ {(isModHl ? "★ " : "")}{row.Title} ({count})";
+                        : $"└ {(isModHl ? "★ " : "")}{row.Title}{(count > 0 ? $" ({count})" : "")}";
                     string modCol = isModHl ? (geek ? "#FAD975" : CGold) : (geek ? mod switch
                     {
                         "240" => "#7DCFFF",
@@ -393,7 +394,7 @@ public partial class EraWindow
                     item.Tag = row;
                     MarkChoice(item, selected);
 
-                    // 折叠子项开关：平时可开关对应主功能；救援模式下禁用
+                    // 折叠子项开关：平时与救援模式均可直接切换个人 INI 开关（救援解除后生效）
                     string swCap, swFg, swBg, swTip;
                     bool swEnabled;
                     if (sb)
@@ -401,22 +402,15 @@ public partial class EraWindow
                         swCap = "[○]"; swFg = "#6E7480"; swBg = "Transparent";
                         swTip = "未识别到插件：单项开关已锁定"; swEnabled = false;
                     }
-                    else if (ov)
-                    {
-                        bool forced = ForcedOff(row.Switch.F);
-                        swCap = forced ? "[停]" : "[锁]";
-                        swFg = forced ? "#B87058" : "#7E5252";
-                        swBg = "Transparent";
-                        swTip = "救援模式下折叠子项开关已禁用，请使用上层大类或主界面模块开关";
-                        swEnabled = false;
-                    }
                     else
                     {
                         swEnabled = row.Switch.Available && row.Switch.F.CanWrite(0) && row.Switch.F.CanWrite(1);
                         swCap = !swEnabled ? "[锁]" : (row.On ? "[开]" : "[关]");
-                        swFg = !swEnabled ? "#6E7480" : (row.On ? (geek ? "#73E2B8" : CGreen) : (geek ? "#FAB387" : "#888888"));
-                        swBg = !swEnabled ? "Transparent" : (row.On ? (geek ? "#122B29" : "Transparent") : "Transparent");
-                        swTip = !swEnabled ? "该开关当前只读" : $"{row.Title} · 点击切换为{(row.On ? "关闭" : "开启")}";
+                        swFg = !swEnabled ? "#6E7480" : (ov ? (row.On ? "#E8C080" : "#B87878") : (row.On ? (geek ? "#73E2B8" : CGreen) : (geek ? "#FAB387" : "#888888")));
+                        swBg = !swEnabled ? "Transparent" : (ov ? "#2A0C0C" : (row.On ? (geek ? "#122B29" : "Transparent") : "Transparent"));
+                        swTip = !swEnabled ? "该开关当前只读"
+                            : ov ? $"{row.Title}（救援中可改个人 INI，解除救援后生效）· 点击切换为{(row.On ? "关闭" : "开启")}"
+                            : $"{row.Title} · 点击切换为{(row.On ? "关闭" : "开启")}";
                     }
                     var rowSw = MakeBtn(swCap, swFg, () => {
                         ToggleRow(row);
@@ -532,7 +526,9 @@ public partial class EraWindow
 
     void PrepareFolds(string query, IEnumerable<Row> visible)
     {
-        string? filter = quickOnly ? "quick" : onlyChanged ? "changed" : query.Length > 0 ? "find:" + query : null;
+        string? filter = quickOnly || onlyChanged || conflictOnly || query.Length > 0
+            ? $"{(quickOnly ? "q" : "")}{(onlyChanged ? "c" : "")}{(conflictOnly ? "x" : "")}:{query}"
+            : null;
         if (foldFilter == filter) return;
         foldFilter = filter;
         filteredOpen.Clear();
@@ -590,8 +586,7 @@ public partial class EraWindow
         void ToggleDirectory()
         {
             bool hide = NavList.Visibility == Visibility.Visible;
-            if (hide) openCategories.Clear();
-            else UpdateHeaderAndNav(CmdInput.Text.Length > 0 && !IsCommandText(CmdInput.Text));
+            if (!hide) UpdateHeaderAndNav(CmdInput.Text.Length > 0 && !IsCommandText(CmdInput.Text));
             NavList.Visibility = hide ? Visibility.Collapsed : Visibility.Visible;
             FoldDirectory.Content = hide ? "[+]" : "[-]";
         }

@@ -116,12 +116,12 @@ public partial class EraWindow
         DialogBody.Children.Add(MakeFormField("剩余问题或备注（选填，勿填私人信息）", note, p.LabelCol));
     }
 
-    void BuildExportRescueOptionsBody(ComboBox id, CheckBox notes, CheckBox logs)
+    void BuildExportRescueOptionsBody(ComboBox id, CheckBox notes, CheckBox logs, TextBox? outDirBox = null, CheckBox? previewFirst = null)
     {
         var p = RescueFormPalette();
         DialogBody.Children.Clear();
 
-        var intro = Txt("核对救援编号，可下拉选择或填写历史编号。全零仅生成缺证报告；打包仅保存至本地目录，不会自动上传。", p.LabelCol, 13, false, true);
+        var intro = Txt("核对救援编号与输出目录后即可直接生成本地 ZIP（不自动上传）；如需先核对文件清单可勾选下方预览选项。", p.LabelCol, 13, false, true);
         intro.LineHeight = 20;
         intro.Margin = new Thickness(0, 0, 0, 10);
         DialogBody.Children.Add(intro);
@@ -132,14 +132,36 @@ public partial class EraWindow
         id.Margin = new Thickness(0, 0, 0, 10);
         DialogBody.Children.Add(id);
 
+        if (outDirBox != null)
+        {
+            var dirHdr = Txt("■ 2. 本地 ZIP 保存目录", p.TitleCol, 12.5, true);
+            dirHdr.Margin = new Thickness(0, 0, 0, 5);
+            DialogBody.Children.Add(dirHdr);
+            var dirDock = new DockPanel { Margin = new Thickness(0, 0, 0, 10) };
+            var browseBtn = MakeBtn("[更改目录]", p.TitleCol, () => {
+                if (PickFolder("选择本地 ZIP 保存目录（游戏目录外或登记 Feedback）") is string picked)
+                    outDirBox.Text = picked;
+            }, p.CardBg, new Thickness(8, 4, 8, 4));
+            browseBtn.Margin = new Thickness(8, 0, 0, 0);
+            DockPanel.SetDock(browseBtn, Dock.Right);
+            dirDock.Children.Add(browseBtn);
+            dirDock.Children.Add(outDirBox);
+            DialogBody.Children.Add(dirDock);
+        }
+
         var optStack = new StackPanel();
-        var optHdr = Txt("■ 2. 本地导出内容选项", p.TitleCol, 12.5, true);
+        var optHdr = Txt(outDirBox != null ? "■ 3. 本地导出内容选项" : "■ 2. 本地导出内容选项", p.TitleCol, 12.5, true);
         optHdr.Margin = new Thickness(0, 0, 0, 6);
         optStack.Children.Add(optHdr);
         notes.Margin = new Thickness(0, 0, 0, 4);
         logs.Margin = new Thickness(0, 0, 0, 4);
         optStack.Children.Add(notes);
         optStack.Children.Add(logs);
+        if (previewFirst != null)
+        {
+            previewFirst.Margin = new Thickness(0, 0, 0, 4);
+            optStack.Children.Add(previewFirst);
+        }
         var priv = Txt("⚠ 勾选原始日志或备注后，分享 ZIP 前请先检查其中的本机路径、联机或手写备注信息。", p.WarnCol, 12, false, true);
         priv.Margin = new Thickness(2, 4, 0, 0);
         optStack.Children.Add(priv);
@@ -254,12 +276,11 @@ public partial class EraWindow
 
     async Task VisitRescueAsync()
     {
-        if (RescueBusy || coordinator.HasActiveWrite || !host.EnableLiveDiskWorkflow || requesting || !Live || draft.Version == null)
+        if (coordinator.HasActiveWrite || !host.EnableLiveDiskWorkflow || requesting || !Live || draft.Version == null)
         {
             RescueResult("请在可用目录完成救援安排。可直接生成本地反馈。");
             return;
         }
-        int page = scenePage;
         long capturedEpoch = coordinator.Epoch;
         var activeCopy = copy;
         try
@@ -267,20 +288,22 @@ public partial class EraWindow
             string bin = draft.Version.DirectoryPath;
             var q = await RescueWork("读取本轮回执与回访历史", false,
                 ct => Task.Run(() => PluginTools.InterviewFor(bin, ct, activeCopy), ct));
-            if (page != scenePage || !coordinator.IsCurrent(capturedEpoch)) return;
+            if (!coordinator.IsCurrent(capturedEpoch)) return;
             ComboBox Choice(string[] values) => new() { ItemsSource = values, FontSize = 13.5 };
             TextBox Field(int limit, string text = "") => new() {
                 MaxLength = limit, Text = text, FontSize = 13.5,
                 Style = (Style)Resources["EraFormTextBox"]
             };
             var symptom = Choice(PluginTools.Symptoms);
+            symptom.SelectedIndex = 0;
             var answer = Choice(PluginTools.Answers);
+            answer.SelectedIndex = 0;
             var role = Choice(PluginTools.Roles);
             role.SelectedIndex = 3;
-            var scene = Field(120);
-            var note = Field(400);
-            var tries = Field(9, "0");
-            var hits = Field(9, "0");
+            var scene = Field(500);
+            var note = Field(4000);
+            var tries = Field(9, "");
+            var hits = Field(9, "");
             var bind = new CheckBox { Content = "确认对应局次 " + q.Session, IsEnabled = q.Session != "" };
             var prior = q.History.GroupBy(v => (v.Attempt, v.Result.Session, v.Result.Action)).Select(g => g.Last()).ToArray();
             var target = Choice(["新增本轮体验", .. prior.Select(v => $"更正第 {v.Number} 轮 {v.Result.Session} {v.Result.Action} · #{v.Revision}")]);
@@ -288,89 +311,108 @@ public partial class EraWindow
             target.SelectionChanged += (_, _) => {
                 var old = target.SelectedIndex > 0 ? prior[target.SelectedIndex - 1].Result : null;
                 bind.IsChecked = false;
-                bind.IsEnabled = old == null && q.Session != "";
-                bind.Visibility = old == null ? Visibility.Visible : Visibility.Collapsed;
-                symptom.IsEnabled = old == null;
-                symptom.SelectedItem = old?.Action;
-                answer.SelectedItem = old?.Conclusion;
+                bind.IsEnabled = q.Session != "";
+                bind.Visibility = Visibility.Visible;
+                symptom.IsEnabled = true;
+                symptom.SelectedItem = old?.Action ?? PluginTools.Symptoms[0];
+                answer.SelectedItem = old?.Conclusion ?? PluginTools.Answers[0];
                 role.SelectedItem = old?.Role ?? "未知";
                 scene.Text = old?.Scene ?? "";
                 note.Text = old?.Actual ?? "";
-                tries.Text = (old?.Attempts ?? 0).ToString();
-                hits.Text = (old?.Reproduced ?? 0).ToString();
+                tries.Text = old != null ? old.Attempts.ToString() : "";
+                hits.Text = old != null ? old.Reproduced.ToString() : "";
             };
             string[] historyLines = q.History.Select(v => $"第 {v.Number} 轮 · {v.Result.Action} {v.Result.Scene} {v.Result.Actual}").ToArray();
             bool save = await OpenDialogAsync($"第 {q.Item.Round} 轮 · {q.Item.Policy}", EraDialogTone.Confirm, () =>
                 BuildVisitRescueBody(q.Observation, q.Table, historyLines, target, bind, symptom, answer, role, scene, tries, hits, note),
                 true, "保存并比较", "暂停", "⟦ 仅记录，不切换模式 ⟧");
-            if (!save || page != scenePage || !coordinator.IsCurrent(capturedEpoch)) return;
-            if (!int.TryParse(tries.Text, out int t) || !int.TryParse(hits.Text, out int h))
-                throw new FormatException("请输入整数次数。");
+            if (!save || !coordinator.IsCurrent(capturedEpoch)) return;
+            string tRaw = tries.Text.Trim(), hRaw = hits.Text.Trim();
+            int t = 0, h = 0;
+            if ((tRaw.Length > 0 && !int.TryParse(tRaw, out t)) || (hRaw.Length > 0 && !int.TryParse(hRaw, out h)))
+                throw new FormatException("尝试与复现次数可留空（默认 0），填写时请输入整数。");
+            if (tRaw.Length == 0 && h > 0) t = h;
             string action = symptom.Text, conclusion = answer.Text, where = scene.Text, who = role.Text, text = note.Text;
             bool attach = bind.IsChecked == true;
             var previous = target.SelectedIndex > 0 ? prior[target.SelectedIndex - 1] : null;
             RescueResult(await RescueWork("核对并保存回访", true, _ => Task.Run(() =>
                 PluginTools.SaveVisit(bin, q, action, conclusion, where, who, t, h, text, attach, previous, activeCopy))));
         }
-        catch (OperationCanceledException) { if (page == scenePage && !stopped) RescueResult("已取消读取回访。"); }
-        catch (Exception e) { if (page == scenePage && !stopped) RescueResult("回访未保存 · " + e.Message); }
+        catch (OperationCanceledException) { if (!stopped) RescueResult("已取消读取回访。"); }
+        catch (Exception e) { if (!stopped) RescueResult("回访未保存 · " + e.Message); }
     }
 
     void ExportRescue() => coordinator.FireAndForget(ExportRescueAsync);
 
     async Task ExportRescueAsync()
     {
-        if (RescueBusy || coordinator.HasActiveWrite || requesting || !host.EnableLiveDiskWorkflow) return;
-        int page = scenePage;
+        if (coordinator.HasActiveWrite || requesting || !host.EnableLiveDiskWorkflow) return;
         long capturedEpoch = coordinator.Epoch;
         try
         {
-            string? bin = EditingCopy ? null : gameBin ?? draft.Version?.DirectoryPath;
+            string? bin = gameBin ?? (EditingCopy ? null : draft.Version?.DirectoryPath);
             if (bin == null)
             {
                 string? picked = PickFolder("选择游戏根目录或 Sources\\Bin（仅读取登记信息）");
                 if (picked != null) bin = PluginTools.ResolveUserSelectedBin(picked);
             }
-            if (bin == null || page != scenePage || !coordinator.IsCurrent(capturedEpoch)) return;
+            if (bin == null || !coordinator.IsCurrent(capturedEpoch)) return;
             var id = new ComboBox { IsEditable = true, MinWidth = 260, FontSize = 13.5 };
             AutomationProperties.SetName(id, "救援编号");
             try
             {
                 var cases = await RescueWork("读取可用救援编号", false, ct => Task.Run(() => PluginTools.FeedbackCases(bin, ct), ct));
-                if (page != scenePage || !coordinator.IsCurrent(capturedEpoch)) return;
+                if (!coordinator.IsCurrent(capturedEpoch)) return;
                 id.ItemsSource = cases.Select(x => x.ToString("N")).ToArray();
                 var current = cases.Contains(sceneId) ? sceneId : rescueState?.Last?.Case.Id ?? Guid.Empty;
                 id.Text = (cases.Contains(current) ? current : cases.Length == 1 ? cases[0] : Guid.Empty).ToString("N");
             }
-            catch (OperationCanceledException) { if (page == scenePage && !stopped) RescueResult("已取消读取编号。"); return; }
-            catch (Exception) { if (page != scenePage || !coordinator.IsCurrent(capturedEpoch)) return; id.Text = Guid.Empty.ToString("N"); }
+            catch (OperationCanceledException) { if (!stopped) RescueResult("已取消读取编号。"); return; }
+            catch (Exception) { if (!coordinator.IsCurrent(capturedEpoch)) return; id.Text = Guid.Empty.ToString("N"); }
+
+            string defaultOut = "";
+            try { defaultOut = System.IO.Path.Combine(bin, PluginTools.ResolveLayout(bin).Feedback); }
+            catch (Exception) { }
+            var outDirBox = new TextBox
+            {
+                Text = defaultOut,
+                FontSize = 12.5,
+                Style = (Style)Resources["EraFormTextBox"]
+            };
             CheckBox Option(string label) => new() { Content = label };
             var notes = Option("包含手写场景和备注（含更正前内容）");
             var logs = Option("包含原始日志（可能有路径、联机信息）");
+            var previewFirst = Option("保存前先弹清单预览确认（默认直接一步生成本地 ZIP）");
             if (!await OpenDialogAsync("本地反馈 · 不上传", EraDialogTone.Warning, () =>
-                BuildExportRescueOptionsBody(id, notes, logs), true, "预览", "返回", "⟦ 导出反馈 ⟧")) return;
-            if (page != scenePage || !coordinator.IsCurrent(capturedEpoch)) return;
+                BuildExportRescueOptionsBody(id, notes, logs, outDirBox, previewFirst), true, "生成本地 ZIP", "返回", "⟦ 导出反馈 ⟧")) return;
+            if (!coordinator.IsCurrent(capturedEpoch)) return;
             if (!Guid.TryParse(id.Text, out var key)) { RescueResult("救援编号格式错误"); return; }
-            var output = PickFolder("选择本地 ZIP 保存目录（游戏目录外或登记 Feedback）");
-            if (output == null || page != scenePage || !coordinator.IsCurrent(capturedEpoch)) return;
+            string? output = string.IsNullOrWhiteSpace(outDirBox.Text)
+                ? PickFolder("选择本地 ZIP 保存目录（游戏目录外或登记 Feedback）")
+                : outDirBox.Text.Trim();
+            if (string.IsNullOrWhiteSpace(output) || !coordinator.IsCurrent(capturedEpoch)) return;
+            System.IO.Directory.CreateDirectory(output);
 
             bool withNotes = notes.IsChecked == true, withLogs = logs.IsChecked == true;
             RescueResult("正在核对反馈清单…");
             var preview = await RescueWork("预览反馈清单", false, ct => PluginTools.PreviewRescuePackage(bin, output, key, withNotes, withLogs, cancel: ct));
-            if (!coordinator.IsCurrent(capturedEpoch) || page != scenePage || !RedOverlay.IsVisible) return;
-            if (!await OpenDialogAsync("确认生成本地 ZIP", EraDialogTone.Warning, () =>
-                BuildRescueZipPreviewBody(preview.Summary), true, "保存", "取消", "⟦ 清单核对 ⟧"))
+            if (!coordinator.IsCurrent(capturedEpoch) || !RedOverlay.IsVisible) return;
+            if (previewFirst.IsChecked == true)
             {
-                if (page == scenePage && !stopped) RescueResult("已取消，未生成反馈包。");
-                return;
+                if (!await OpenDialogAsync("确认生成本地 ZIP", EraDialogTone.Warning, () =>
+                    BuildRescueZipPreviewBody(preview.Summary), true, "保存", "取消", "⟦ 清单核对 ⟧"))
+                {
+                    if (!stopped) RescueResult("已取消，未生成反馈包。");
+                    return;
+                }
             }
-            if (page == scenePage && coordinator.IsCurrent(capturedEpoch))
+            if (coordinator.IsCurrent(capturedEpoch))
             {
                 var result = await RescueWork("核对清单并写入 ZIP", true, _ => PluginTools.CreateRescuePackage(bin, output, key, withNotes, withLogs, preview.Digest));
-                if (page == scenePage && !stopped) RescueResult(result);
+                if (!stopped) RescueResult(result);
             }
         }
-        catch (OperationCanceledException) { if (page == scenePage && !stopped) RescueResult("已取消预览，未生成反馈包。"); }
-        catch (Exception e) { if (page == scenePage && !stopped) RescueResult("反馈未完成 · " + e.Message); }
+        catch (OperationCanceledException) { if (!stopped) RescueResult("已取消预览，未生成反馈包。"); }
+        catch (Exception e) { if (!stopped) RescueResult("反馈未完成 · " + e.Message); }
     }
 }

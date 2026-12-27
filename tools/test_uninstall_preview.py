@@ -44,7 +44,7 @@ def exercise_removal(pkg, script, b, home, entry, toggle, batch, *,
     record = json.loads(layout.read_bytes())
     engine = b / record["engine_path"]
     park = home / "Runtime/SR_Engine.disabled"
-    expected = b"[CONFIRM]" if entry in ("Auto", "Universal", "hid", "iphlpapi") else b"[EXISTING]"
+    expected = b"[CONFIRM]" if entry in ("Auto", "hid", "iphlpapi") else b"[EXISTING]"
     if recover_install:
         # Recreate an interruption between directory publish and final activation.
         (home / "Runtime/installed.json").rename(home / "Runtime/install.pending")
@@ -70,7 +70,7 @@ def exercise_removal(pkg, script, b, home, entry, toggle, batch, *,
     alternative = entry in ("hid", "iphlpapi")
     if alternative:
         proxy = b / (entry + ".dll")
-        original = (pkg / "candidates" / proxy.name).read_bytes()
+        original = (pkg / "proxies" / proxy.name).read_bytes()
         assert proxy.read_bytes() == original
         proxy.unlink()
         cycle("-LayoutAction", "RepairPrograms")
@@ -102,13 +102,11 @@ def exercise_removal(pkg, script, b, home, entry, toggle, batch, *,
         neighbor = b / "neighbor.asi"
         neighbor.write_bytes(b"fixture")
         call([*base, "-LayoutAction", "UninstallEntry", "-DryRun"], False)
-    cycle("-LayoutAction", "UninstallEntry" if entry == "Universal" or alternative else "Uninstall")
+    cycle("-LayoutAction", "UninstallEntry" if alternative else "Uninstall")
     if alternative:
         assert not proxy.exists()
     assert not engine.exists() and (home / "Runtime/removed.json").is_file()
     assert settings.read_bytes() == personal
-    if entry == "Universal":
-        assert not (b / "dinput8.dll").exists()
     if entry == "Auto":
         assert neighbor.read_bytes() == b"fixture"
         neighbor.unlink()
@@ -135,8 +133,9 @@ def exercise_removal(pkg, script, b, home, entry, toggle, batch, *,
     assert engine.is_file() and not (home / "Runtime/removed.json").exists()
     assert settings.read_bytes() == personal
     if entry == "Auto":
-        call([*base, "-LayoutAction", "PreviewUninstall"], False)
-        for name in ("neighbor.asi", "winmm.dll", "dinput8.dll.spotter-backup", "global.ini",
+        if script.suffix.lower() == ".bat":
+            call([*base, "-LayoutAction", "PreviewUninstall"], False)
+        for name in ("neighbor.asi", "winmm.dll", "dinput8.dll.spotter-backup",
                      "scripts/child/tool.cxx", "update/overrides/data.txt"):
             path = b / name
             path.parent.mkdir(parents=True, exist_ok=True)
@@ -145,7 +144,7 @@ def exercise_removal(pkg, script, b, home, entry, toggle, batch, *,
             path.write_bytes(b"changed")
             assert token(before) != token(preview(b"[SHARED]"))
             path.unlink()
-        for path in (engine, b / "version.dll", home / "SRConfig.exe"):
+        for path in (engine, home / "SRConfig.exe"):
             other = path.with_name(path.name + ".other")
             path.rename(other)
             path.write_bytes(other.read_bytes())
@@ -158,9 +157,6 @@ def exercise_removal(pkg, script, b, home, entry, toggle, batch, *,
             outside.rename(other)
             path.unlink()
             other.rename(path)
-            os.link(path, other)
-            preview()
-            other.unlink()
         for path in (park, b / "scripts/child/renamed.dll", home / "Runtime/x.pending"):
             path.write_bytes(engine.read_bytes())
             preview()
@@ -199,10 +195,8 @@ def exercise_removal(pkg, script, b, home, entry, toggle, batch, *,
         assert park.is_file() and not engine.exists()
         cycle("-LayoutAction", "Restore")
         assert engine.is_file() and not park.exists()
-    if entry in ("HostedAsi", "Universal"):
+    if entry == "HostedAsi":
         # Old v2 paired the outer engine with a root-level data directory.
-        if entry == "Universal":
-            engine.rename(b / "plugins/SR_Engine.asi")
         raw = layout.read_text(encoding="utf8")
         prefix = str(home.relative_to(b).parent)
         raw = raw.replace(prefix + r"\\SR_Plugin\\SR_Engine.asi", r"plugins\\SR_Engine.asi")

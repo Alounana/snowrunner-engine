@@ -44,7 +44,7 @@ public partial class EraWindow
         提示：点底栏「预览前端」可在未装插件时临时查看完整界面；按 Esc 返回配置终端。
         """;
 
-    void BindMode(Button action, Button first, Button second, Func<bool, Task> execute, string? automatic = null, Action<bool>? changed = null)
+    void BindMode(Button action, Button first, Button second, Func<bool, Task> execute, string? automatic = null, Action<bool>? changed = null, bool readOnly = false)
     {
         bool primary = true;
         void Select(bool value)
@@ -57,7 +57,10 @@ public partial class EraWindow
         Select(true);
         first.Click += (_, _) => Select(true);
         second.Click += (_, _) => Select(false);
-        action.Click += (_, _) => RunSettings(() => execute(primary), primary ? automatic : null);
+        action.Click += (_, _) => {
+            if (readOnly) RunSettingsRead(() => execute(primary), primary ? automatic : null);
+            else RunSettings(() => execute(primary), primary ? automatic : null);
+        };
     }
 
     void BindScope(Button action, Button all, Button one, WrapPanel choices, bool backup)
@@ -76,7 +79,8 @@ public partial class EraWindow
             choices.Children.Add(button);
         }
         BindMode(action, all, one, multiple => ExportConfigFiles(backup, multiple ? null : selected),
-            changed: multiple => choices.Visibility = multiple ? Visibility.Collapsed : Visibility.Visible);
+            changed: multiple => choices.Visibility = multiple ? Visibility.Collapsed : Visibility.Visible,
+            readOnly: !backup);
     }
 
     void ShowSettingsHelp()
@@ -105,7 +109,7 @@ public partial class EraWindow
         SettingsReport.Text = SettingsHelpText;
         ShowSettingsDecor(SettingsDecorKind.Welcome, lockBanner: false);
 
-        CopyBackups.Click += (_, _) => RunSettings(ListCopyBackups);
+        CopyBackups.Click += (_, _) => RunSettingsRead(ListCopyBackups);
         ChooseCopy.Click += (_, _) => RunSettings(ChooseCopyAsync);
         ChooseBin.Click += (_, _) => RunSettings(() => SelectGameAsync());
         BindMode(InstallPlugin, InstallPluginAuto, InstallPluginManual, InstallRelease, "安装插件", automatic=>repairAutomatic=automatic);
@@ -113,22 +117,22 @@ public partial class EraWindow
         RepairPlugin.ToolTip = "仅补缺失文件，优先使用本地恢复包，自动使用发行终端，手动选择本地后备包";
         RemovePlugin.Click += (_, _) => RunSettings(()=>RemoveRelease());
         TogglePlugin.Click += (_, _) => RunSettings(()=>RemoveRelease(true));
-        BindMode(PackLogs, PackLogsAuto, PackLogsManual, PackageLogs, "打包日志");
+        BindMode(PackLogs, PackLogsAuto, PackLogsManual, PackageLogs, "打包日志", readOnly: true);
         BindScope(ExportConfig, ExportConfigAll, ExportConfigOne, ExportConfigChoices, false);
         BindScope(BackupConfig, BackupConfigAll, BackupConfigOne, BackupConfigChoices, true);
-        RestoreConfig.Click += (_, _) => RunSettings(ShowBackups);
-        BackToBackups.Click += (_, _) => RunSettings(ShowBackups);
-        BindMode(ImportConfig, ImportConfigFiles, ImportConfigFolder, PreviewConfig);
+        RestoreConfig.Click += (_, _) => RunSettingsRead(ShowBackups);
+        BackToBackups.Click += (_, _) => RunSettingsRead(ShowBackups);
+        BindMode(ImportConfig, ImportConfigFiles, ImportConfigFolder, PreviewConfig, readOnly: true);
         ApplyImport.Click += (_, _) => RunSettings(CommitConfig);
-        OpenPlugin.Click += (_, _) => RunSettings(async () => {
+        OpenPlugin.Click += (_, _) => RunSettingsRead(async () => {
             var activeCopy = copy;
             if (await GetTargetRootAsync() is not string bin) return;
             var paths = await Task.Run(() => PluginTools.ResolveLayout(bin, activeCopy));
             Report(activeCopy != null ? "独立副本插件目录（不影响真实游戏）" : "插件目录", paths.Summary);
-            Process.Start(new ProcessStartInfo(Path.Combine(bin, paths.Data)) { UseShellExecute = true });
+            Process.Start(new ProcessStartInfo(Path.Combine(bin, paths.Data)) { UseShellExecute = true })?.Dispose();
         });
-        ProblemHelp.Click += (_, _) => RunSettings(ProblemGuide);
-        CheckPlugins.Click += (_, _) => RunSettings(async () => {
+        ProblemHelp.Click += (_, _) => RunSettingsRead(ProblemGuide);
+        CheckPlugins.Click += (_, _) => RunSettingsRead(async () => {
             var activeCopy = copy;
             if (await GetTargetRootAsync() is not string bin) return;
             StartSettingsBusyVisual(activeCopy != null ? "正在扫描独立副本布局与 INI 状态…" : "正在扫描 Bin、plugins、scripts 与 mods 兼容性…");
@@ -222,13 +226,13 @@ public partial class EraWindow
     {
         CloseTerminalNav();
         if (settingsBusy || ActiveScope != null) return;
-        if (Monitoring) return;
+        DismissInlineEditor(commit: true, refresh: false);
+        if (Monitoring) SetMonitorPage(false);
         bool show = SettingsPanel.Visibility != Visibility.Visible;
-        MonitorSwitch.Visibility = show ? Visibility.Collapsed : Visibility.Visible;
         SettingsPanel.Visibility = SettingsFooterBar.Visibility = show ? Visibility.Visible : Visibility.Collapsed;
         ConfigPanel.Visibility = FooterBar.Visibility = show ? Visibility.Collapsed : Visibility.Visible;
         TrackPlace();
-        TerminalTitle.Text = show ? "SNOWRUNNER 设置终端" : "SNOWRUNNER 配置终端";
+        TerminalTitle.Text = show ? "SNOWRUNNER 设置终端" : (EditingCopy ? "SNOWRUNNER 配置副本" : "SNOWRUNNER 配置终端");
         SyncSource();
         ApplyTheme();
         SyncSettingsFrontendPreviewButton();
@@ -244,10 +248,11 @@ public partial class EraWindow
             suppressSettingsHover = true;
             ChooseBin.Focus();
             suppressSettingsHover = false;
-            if (gameBin == null && !EditingCopy && host.EnableLiveDiskWorkflow) RunSettings(DetectGame, "游戏目录");
+            if (gameBin == null && !EditingCopy && host.EnableLiveDiskWorkflow) RunSettingsRead(DetectGame, "游戏目录");
         }
         else
         {
+            coordinator.InvalidateReadDomain(ReadDomain.Settings);
             StopSettingsBusyVisual();
             Refresh();
             CmdInput.Focus();
@@ -283,6 +288,47 @@ public partial class EraWindow
         SettingsStatus.Text = title;
         SettingsReport.Text = body;
         SettingsReport.ScrollToHome();
+    }
+
+    void RunSettingsRead(Func<Task> action, string? automatic = null) =>
+        coordinator.FireAndForget(() => RunSettingsReadAsync(action, automatic));
+
+    async Task RunSettingsReadAsync(Func<Task> action, string? automatic = null)
+    {
+        if (!SettingsPanel.IsVisible) return;
+        if (!coordinator.TryBeginRead(ReadDomain.Settings, out var lease, rejectIfWriteActive: false) || lease == null) return;
+        using (lease)
+        {
+            try { await action(); }
+            catch (OperationCanceledException) { }
+            catch (Exception ex)
+            {
+                if (!lease.IsCurrent) return;
+                StopSettingsBusyVisual();
+                string hint = automatic switch
+                {
+                    null => "操作未完成",
+                    "游戏目录" => "自动识别失败，请手动选择游戏目录",
+                    _ => $"{automatic}自动运行失败，请核对报错，选「手动」后再点「{automatic}」选择位置"
+                };
+                if (automatic == "游戏目录")
+                {
+                    BinLabel.Text = hint;
+                    UpdateBinBadge("○ ", COrange, "未定位  ", COrange);
+                }
+                Report(hint, ex.Message);
+                ShowSettingsDecor(SettingsDecorKind.Error, hint, lockBanner: true);
+                SetSettingsFlavor(hint, CRed);
+            }
+            finally
+            {
+                if (lease.IsCurrent && !stopped)
+                {
+                    StopSettingsBusyVisual();
+                    SyncSource();
+                }
+            }
+        }
     }
 
     void RunSettings(Func<Task> action, string? automatic = null) =>
@@ -327,6 +373,7 @@ public partial class EraWindow
                     ? ex.Message + "\n\n当前处于紧急覆盖锁定态，可更新兼容程序，已拦截卸载与配置导入/恢复。请在顶部「666 救援」确认结束后再操作。"
                     : ex.Message + (automatic == "安装插件" ? "\n\n请在「手动」中选择含 RELEASE_MANIFEST.json 的解压目录。" : "");
                 Report(hint, detail);
+                LogOp(isOverrideLock ? "已拦截" : "失败", $"{hint} · {ex.Message}", isOverrideLock ? COrange : CRed, detail);
                 ShowSettingsDecor(isOverrideLock ? SettingsDecorKind.OverrideBlocked : SettingsDecorKind.Error,
                     isOverrideLock ? null : hint, lockBanner: true);
                 ShakeElement(SettingsDecorHost);

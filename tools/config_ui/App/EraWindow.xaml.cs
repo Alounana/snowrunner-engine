@@ -136,7 +136,9 @@ public partial class EraWindow : Window
             if (!stopped && host.EnableLiveDiskWorkflow && Live)
                 coordinator.FireAndForget(SyncExternalConfigChangesAsync);
         };
-        LogClearBtn.Click += (_, _) => { OpLog.Children.Clear(); RecentResult.Text = ""; followLog = true; };
+        LogClearBtn.Click += (_, _) => { OpLog.Children.Clear(); opLogRecords.Clear(); RecentResult.Text = ""; followLog = true; };
+        LogCopyBtn.Click += (_, _) => CopyOpLogs();
+        LogExportBtn.Click += (_, _) => ExportOpLogs();
         LogScroll.ScrollChanged += (_, e) => {
             if (e.OriginalSource != LogScroll) return;
             if (e.ExtentHeightChange == 0 && e.ViewportHeightChange == 0)
@@ -186,6 +188,8 @@ public partial class EraWindow : Window
         RedFeedback.Click += (_, _) => ExportRescue();
         RedSwitch.Click += (_, _) => SwitchRescue();
         RedNormal.Click += (_, _) => CheckHealth(true);
+        RedSkipSceneBtn.Click += (_, _) => ApplyRedConfirm(skipScene: true);
+        RedSaveNewSceneBtn.Click += (_, _) => SaveScene();
         RedCancelBtn.PreviewMouseDown += (_, _) => rescueClosedByMouse = true;
         RedCancelBtn.Click += (_, _) => CloseRedModal();
         RedConfirmBtn.Click += (_, _) => ApplyRedConfirm();
@@ -221,7 +225,12 @@ public partial class EraWindow : Window
                 if (e.Key == Key.Escape && !settingsBusy) { ToggleSettings(); e.Handled = true; }
                 return;
             }
-            if (editor != null && ActiveScope == editor) return;
+            if (editor != null && e.Key == Key.Escape)
+            {
+                DismissInlineEditor(commit: false, refresh: false);
+                e.Handled = true;
+                return;
+            }
             if (e.Key == Key.Escape)
             {
                 if (DiffOverlay.IsVisible) { CloseDiff(); e.Handled = true; }
@@ -237,15 +246,44 @@ public partial class EraWindow : Window
             }
             else if (ActiveScope == null && Keyboard.Modifiers == ModifierKeys.Control)
             {
-                if (e.Key == Key.F) { CmdInput.Focus(); CmdInput.SelectAll(); e.Handled = true; }
-                else if (e.Key == Key.F9) { RequestReload(); e.Handled = true; }
-                else if (e.Key == Key.Z && !CmdInput.IsKeyboardFocused) { DoUndo(); e.Handled = true; }
+                if (e.Key == Key.F) { DismissInlineEditor(commit: true, refresh: false); CmdInput.Focus(); CmdInput.SelectAll(); e.Handled = true; }
+                else if (e.Key == Key.F9) { DismissInlineEditor(commit: true, refresh: false); RequestReload(); e.Handled = true; }
+                else if (e.Key == Key.Z && !CmdInput.IsKeyboardFocused && (editor == null || !editor.IsKeyboardFocusWithin)) { DismissInlineEditor(commit: false, refresh: false); DoUndo(); e.Handled = true; }
+            }
+        };
+
+        PreviewMouseDown += (_, e) => {
+            if (editor == null) return;
+            if (e.OriginalSource is DependencyObject src &&
+                (editor.IsAncestorOf(src) || ReferenceEquals(src, editor) ||
+                 (editOrigin != null && (editOrigin.IsAncestorOf(src) || ReferenceEquals(src, editOrigin)))))
+                return;
+            bool insideStage = e.OriginalSource is DependencyObject s && StageContent.IsAncestorOf(s);
+            if (insideStage)
+            {
+                // Avoid shifting rows under the cursor before MouseUp triggers Click.
+                Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.Input, () => {
+                    if (editor != null && !stopped) DismissInlineEditor(commit: true, refresh: true);
+                });
+            }
+            else
+            {
+                DismissInlineEditor(commit: true, refresh: false);
             }
         };
 
         PreviewGotKeyboardFocus += (_, e) => {
             if (ActiveScope is { } scope && e.NewFocus is DependencyObject target &&
-                target != scope && !scope.IsAncestorOf(target)) e.Handled = true;
+                target != scope && !scope.IsAncestorOf(target)) { e.Handled = true; return; }
+            if (editor != null && e.NewFocus is DependencyObject nextFocus &&
+                !editor.IsAncestorOf(nextFocus) && !ReferenceEquals(nextFocus, editor) &&
+                (editOrigin == null || (!editOrigin.IsAncestorOf(nextFocus) && !ReferenceEquals(nextFocus, editOrigin))))
+            {
+                Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.Input, () => {
+                    if (editor != null && !stopped && !editor.IsKeyboardFocusWithin)
+                        DismissInlineEditor(commit: true, refresh: true);
+                });
+            }
         };
         SizeChanged += (_, _) => FitColumns();
         BuildCatalog();
@@ -289,7 +327,7 @@ public partial class EraWindow : Window
         Refresh();
         Closing += (_, e) => {
             if (e.Cancel) return;
-            if (!coordinator.CanCloseWindow)
+            if (!handoffClosing && !coordinator.CanCloseWindow)
             {
                 e.Cancel = true;
                 return;
@@ -328,8 +366,9 @@ public partial class EraWindow : Window
     {
         bool fromUser = cmdUserTyping;
         cmdUserTyping = false;
-        if (ActiveScope != null || suppressFilter || navIndex <= 0 || imeComposing) return;
+        if (ActiveScope != null || suppressFilter || imeComposing) return;
         if (IsCommandText(CmdInput.Text)) return;
+        if (navIndex <= 0 && CmdInput.Text.Trim().Length == 0) return;
         if (fromUser && CmdInput.Text.Length > 0)
         {
             searchDebounceTimer ??= CreateSearchDebounceTimer();
@@ -345,7 +384,8 @@ public partial class EraWindow : Window
         var timer = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromMilliseconds(90) };
         timer.Tick += (_, _) => {
             timer.Stop();
-            if (ActiveScope == null && !suppressFilter && !imeComposing && navIndex > 0 && !IsCommandText(CmdInput.Text))
+            if (ActiveScope == null && !suppressFilter && !imeComposing && !IsCommandText(CmdInput.Text) &&
+                (navIndex > 0 || CmdInput.Text.Trim().Length > 0))
                 ApplyLiveFilterNow();
         };
         return timer;
@@ -357,11 +397,12 @@ public partial class EraWindow : Window
         ListScroll.ScrollToTop();
         var raw = CmdInput.Text.Trim();
         bool searching = raw.Length > 0 && !IsCommandText(raw);
+        if (navIndex == 0 && searching)
+            navIndex = 1;
         if (searching && lastNavWasSearching && navIndex is >= 1 and < RecorderNavIndex &&
             !Monitoring && !SettingsPanel.IsVisible)
         {
             CloseEditor();
-            selectedGroup = null;
             TrackPlace();
             RenderConfigStage(raw, true);
             return;
@@ -371,6 +412,7 @@ public partial class EraWindow : Window
 
     void Refresh()
     {
+        inlineEditorDeferredRefresh = false;
         searchDebounceTimer?.Stop();
         UpdateRescueLine();
         var focus = RememberFocus();
@@ -378,7 +420,7 @@ public partial class EraWindow : Window
         var raw = CmdInput.Text.Trim();
         bool searching = raw.Length > 0 && !IsCommandText(raw);
         lastNavWasSearching = searching;
-        if (selectedGroup != null && (searching || quickOnly || onlyChanged || switchFilter != SwitchStateFilter.All || selectedGroup.Page + 2 != navIndex))
+        if (selectedGroup != null && selectedGroup.Page + 2 != navIndex)
             selectedGroup = null;
         TrackPlace();
         UpdateHeaderAndNav(searching);

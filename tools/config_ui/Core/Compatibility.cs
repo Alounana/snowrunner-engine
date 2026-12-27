@@ -5,7 +5,8 @@ record Engine(string Build, string Sha256);
 record KeyStatus(string Support, int? Occurrences, bool CanEdit, string Presence);
 record FileStatus(string State, Dictionary<string, KeyStatus> Keys);
 record Compatibility(string DirectoryPath, string EngineState, string? Build, string? Sha256,
-                     bool ReadOnly, Dictionary<string, FileStatus> Files, ConfigLayout Layout)
+                     bool ReadOnly, Dictionary<string, FileStatus> Files, ConfigLayout Layout,
+                     string? VersionNotice = null)
 {
     // Version gate only. A later reader must still validate tokens, rules and file identity.
     public static Compatibility Inspect(string folder) => Inspect(folder, Catalog.Load(), new());
@@ -20,16 +21,24 @@ record Compatibility(string DirectoryPath, string EngineState, string? Build, st
         var declaration = state == "Current" && layout.Hash != null
             ? EngineContract.Read(Path.Combine(root, layout.EnginePath), layout.Hash) : null;
         bool current = catalog.Contract.Accepts(declaration);
+        string? versionNotice = state switch
+        {
+            "Withdrawn" => "当前引擎已撤回：仍可编辑并保存个人 INI，恢复引擎后生效。",
+            "Current" when !current => "当前引擎接口或字段声明与前端不完全一致：仍允许编辑个人 INI，保存后请核对插件兼容性。",
+            "Current" => null,
+            _ => "未识别完全匹配的引擎版本：仍允许编辑个人 INI，保存后请核对兼容性。"
+        };
         var files = new Dictionary<string, FileStatus>();
         foreach (var schema in catalog.Files.Values)
         {
             string name = schema.Name;
-            snapshots[name] = layout.Ini[name].Error is string error ? new IniSnapshot(error,layout.Ini[name].Missing) :
+            snapshots[name] = layout.Ini[name].Error is string error ? new IniSnapshot(error, layout.Ini[name].Missing) :
                 new IniSnapshot(layout.Target(name), schema);
             files[name] = InspectFile(snapshots[name], schema, current,
-                key => catalog.Contract.Supports(declaration, name, key));
+                key => declaration == null || catalog.Contract.Supports(declaration, name, key));
         }
-        return new(root, state, declaration?.Build, layout.Hash, !files.Values.Any(f => f.Keys.Values.Any(k => k.Support == "Supported")), files, layout);
+        bool anyEditable = files.Values.Any(f => f.State == "Present" && f.Keys.Values.Any(k => k.CanEdit));
+        return new(root, state, declaration?.Build, layout.Hash, !anyEditable, files, layout, versionNotice);
     }
 
     static FileStatus InspectFile(IniSnapshot snapshot, Schema schema, bool current, Func<string, bool> supports)
@@ -42,7 +51,7 @@ record Compatibility(string DirectoryPath, string EngineState, string? Build, st
         {
             int? n = state == "Present" ? counts.GetValueOrDefault(key) : null;
             bool known = supports(key);
-            keys.Add(key, new(known ? "Supported" : "Unknown", n, known && n == 1,
+            keys.Add(key, new(known ? "Supported" : "Unknown", n, state == "Present",
                 n switch { null => state == "Missing" ? "MissingFile" : "Unreadable",
                            0 => "MissingKey", 1 => "Present", _ => "Duplicate" }));
         }

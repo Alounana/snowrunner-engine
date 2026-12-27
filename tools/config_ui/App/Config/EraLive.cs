@@ -5,7 +5,27 @@ public partial class EraWindow
 {
     bool Live => session.Live;
     bool allowClose;
+    bool handoffClosing;
+    bool confirmingClose;
     bool savingLive => coordinator.IsWriteActive(WriteOperationKind.SaveConfig);
+
+    internal void BeginHandoffClose()
+    {
+        allowClose = true;
+        handoffClosing = true;
+        try
+        {
+            Close();
+        }
+        finally
+        {
+            if (!stopped)
+            {
+                handoffClosing = false;
+                allowClose = false;
+            }
+        }
+    }
 
     async Task<bool> AllowDiscardAsync() => !Live || !draft.Changes.Any() ||
         await ConfirmAsync("放弃尚未保存的修改？",
@@ -14,27 +34,36 @@ public partial class EraWindow
 
     async Task ConfirmCloseAsync()
     {
-        if (DialogOverlay.IsVisible) return;
-        if (!await AllowDiscardAsync()) return;
-        allowClose = true;
-        Close();
+        if (confirmingClose) return;
+        if (DialogOverlay.IsVisible) CloseDialog(false);
+        confirmingClose = true;
+        try
+        {
+            if (!await AllowDiscardAsync()) return;
+            allowClose = true;
+            Close();
+        }
+        finally
+        {
+            confirmingClose = false;
+        }
     }
 
     bool TryChange(Value value, decimal n)
     {
-        if (value.Append && value.CanAppend && value.F.CanWrite(n))
+        if (value.Append && value.CanAppend && value.F.CanWriteRaw(n))
         {
             if (n == 1 && (value.Current != n || !value.Append)) ClearBulkPausedForEdit([value]);
             draft.Set(value, n, true);
             return true;
         }
-        if (!value.Available || !value.F.CanWrite(n))
+        if (!value.Available || !value.F.CanWriteRaw(n))
         {
             LogOp("只读", value.F.Key + " · " + (value.Lock ?? "无效数值"), COrange);
             return false;
         }
         if (n == 1 && (value.Current != n || (value.CanAppend && !value.Append))) ClearBulkPausedForEdit([value]);
-        draft.Set(value, n);
+        draft.Set(value, n, value.CanAppend);
         return true;
     }
 
@@ -190,17 +219,22 @@ public partial class EraWindow
         if (outcome.Status == LiveLoadStatus.Withdrawn && outcome.Draft != null)
         {
             BindDraft(outcome.Draft);
-            SetPluginDetected(false, "已撤回，配置只读");
-            LogOp("读取", "已撤回，在设置页恢复引擎", COrange, outcome.LayoutDescription);
+            session.EngineNotice = outcome.Message ?? "当前引擎已撤回：仍可编辑并保存个人 INI，恢复引擎后生效。";
+            SetPluginDetected(true);
+            LogOp("读取", "引擎已撤回 · 个人 INI 仍可编辑保存，恢复引擎后生效", COrange, outcome.LayoutDescription);
             return;
         }
-        if (outcome.Status == LiveLoadStatus.Loaded && outcome.Draft != null && outcome.Rescue != null)
+        if (outcome.Status == LiveLoadStatus.Loaded && outcome.Draft != null)
         {
-            BindDraft(outcome.Draft, outcome.Rescue.Locked);
+            BindDraft(outcome.Draft, outcome.Rescue?.Locked == true);
             rescueState = outcome.Rescue;
             session.ApplyTrialPreview(outcome.Trial);
+            session.EngineNotice = outcome.Draft.Version?.VersionNotice;
             SetPluginDetected(true);
-            LogOp("读取", $"游戏配置已载入 · {outcome.LockedCount} 项只读 · [903] 保存", CGreen,
+            string note = !string.IsNullOrEmpty(session.EngineNotice)
+                ? $"配置已载入（{session.EngineNotice}）"
+                : $"游戏配置已载入 · {outcome.LockedCount} 项只读 · [903] 保存";
+            LogOp("读取", note, string.IsNullOrEmpty(session.EngineNotice) ? CGreen : COrange,
                 outcome.Bin + "\n" + outcome.LayoutDescription);
             return;
         }
@@ -235,10 +269,12 @@ public partial class EraWindow
         int changed = draft.RestoreDefaults();
         if (changed == 0 && pushedBulk) RollbackLastBulkPausedHistory();
         if (changed > 0) PlayScreenSweep("rewind");
-        int skipped = draft.Values.Values.Count(v => !v.Available || !v.F.CanWrite(v.F.Default));
+        int skipped = draft.Values.Values.Count(v => !v.Available || !v.F.CanWriteRaw(v.F.Default));
         string message = changed == 0 ? "可编辑项已是默认值" : $"已恢复 {changed} 项默认值";
         if (skipped > 0) message += $" · 跳过 {skipped} 项只读设置";
-        string hint = Live ? "按 [901] 可整组撤销，按 [903] 保存后才会写入当前配置。" : "仅预览，不写入游戏。";
+        string hint = Live
+            ? (OverrideLocked ? "当前处于 [666] 救援模式：按 [903] 保存后写入个人 INI，将于解除救援后生效。" : "按 [901] 可整组撤销，按 [903] 保存后才会写入当前配置。")
+            : "仅预览，不写入游戏。";
         LogOp("默认", message, CGold, hint);
         Refresh();
         ShowCmdEcho(message + " · " + hint, CGold);
@@ -251,7 +287,7 @@ public partial class EraWindow
         if (DialogOverlay.IsVisible || coordinator.HasActiveWrite) return;
         if (ConfigLocked || !Live || draft.Version == null)
         {
-            LogOp("只读", "请先接入配套引擎并解除覆盖。", COrange);
+            LogOp("只读", "请先定位游戏目录或配置副本。", COrange);
             return;
         }
         if (!coordinator.TryBeginWrite(WriteOperationKind.SaveConfig, out var lease) || lease == null) return;
@@ -315,7 +351,9 @@ public partial class EraWindow
                         return;
                     }
                     LogOp("保存", "副本已保存", CGreen, saved);
-                    await ShowNoticeAsync("副本已保存", source.Root + "\n\n备份目录\n" + saved);
+                    PlayScreenSweep("green");
+                    ShowCmdEcho($"[副本已保存] {source.Root}（自动备份已生成）", CGreen);
+                    SetInfo("副本已保存", source.Root, "配置改动已写入独立副本目录，原文件已自动备份。", "备份目录：" + saved);
                     return;
                 }
                 string[] restartItems = changes.Where(c => c.F.Reload == "重启").Select(c => ChildLabel(c)).Distinct().ToArray();
@@ -347,16 +385,26 @@ public partial class EraWindow
                 if (!lease.IsCurrent) return;
                 LogOp("保存", "游戏配置已保存 · 当场生效" + restartNote, CGreen, backup);
                 PlayScreenSweep("green");
-                string saveBody = running
+                string rescueSaveNote = OverrideLocked
+                    ? "\n▲ 当前处于 [666] 救援模式：个人 INI 改动已写入磁盘，将在解除救援后生效。"
+                    : "";
+                string engineNoticeNote = !string.IsNullOrEmpty(session.EngineNotice)
+                    ? "\nℹ " + session.EngineNotice
+                    : "";
+                string planNoticeNote = !string.IsNullOrWhiteSpace(plan.Notice)
+                    ? "\n" + plan.Notice
+                    : "";
+                string saveHeadline = running
                     ? (restartItems.Length > 0
-                        ? $"游戏配置已写入磁盘。\n\n检测到游戏正在运行：除 {string.Join("、", restartItems)} 需重启游戏生效外，其余改动将当场热重载生效（如已关闭自动热重载，请点「立即重载配置」或按 Ctrl+F9）。"
-                        : "游戏配置已写入磁盘。\n\n检测到游戏正在运行：改动将当场热重载生效（如已关闭自动热重载，请点「立即重载配置」或按 Ctrl+F9）。")
+                        ? $"[保存完成] 已写入磁盘 · 除 {string.Join("、", restartItems)} 需重启外，其余当场热重载生效"
+                        : "[保存完成] 已写入磁盘 · 游戏运行中将当场热重载生效（未开自动重载请按 Ctrl+F9）")
                     : (restartItems.Length > 0
-                        ? $"游戏配置已写入磁盘，其中 {string.Join("、", restartItems)} 需重启游戏生效，其余支持运行中当场热重载生效。"
-                        : "游戏配置已写入磁盘，游戏运行中修改支持当场热重载生效。");
-                await ShowNoticeAsync("保存完成",
-                    saveBody + "\n\n原文件自动备份目录：\n" + backup,
-                    EraDialogTone.Success, "确定", "⟦ 已保存 ⟧");
+                        ? $"[保存完成] 已写入磁盘 · {string.Join("、", restartItems)} 需重启生效，其余支持热重载"
+                        : "[保存完成] 已写入磁盘 · 原文件已自动备份");
+                ShowCmdEcho(saveHeadline, CGreen);
+                SetInfo("保存完成", "已自动备份并写入游戏目录",
+                    saveHeadline + rescueSaveNote + engineNoticeNote + planNoticeNote,
+                    "原文件自动备份目录：" + backup);
             }
             catch (Exception ex)
             {

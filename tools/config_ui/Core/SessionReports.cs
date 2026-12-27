@@ -36,18 +36,16 @@ internal static partial class PluginTools
 
     internal static string Response(string bin, PluginLayout layout, string session, string build)
     {
-        const string pending = "引擎响应待确认，未找到与进程、启动时间、构建和引擎路径一致的初始化记录。";
+        const string pending = "引擎响应待确认，未找到与进程和启动时间一致的初始化记录。";
         try
         {
             string latest = Path.Combine(bin,layout.Logs,"latest");
             string path = Path.Combine(latest,"plugin_conflicts.jsonl");
-            NoLink(latest);
-            NoLink(path);
             using var input = OpenReadShared(path);
-            CheckSingle(input);
             if (input.Length > 16 * 1024 * 1024) return pending;
             using var reader = new StreamReader(input,Encoding.UTF8);
             bool started = false, bound = false;
+            string observedBuild = build;
             var states = new Dictionary<string,string>();
             for (int i=0;i<65536 && reader.ReadLine() is string row;i++)
             {
@@ -61,17 +59,21 @@ internal static partial class PluginTools
                     string? kind = r.GetProperty("event").GetString();
                     string detail = r.GetProperty("detail").GetString() ?? throw new JsonException();
                     uint value = r.GetProperty("value").GetUInt32();
+                    string rowBuild = r.TryGetProperty("build", out var bp) ? (bp.GetString() ?? "") : "";
                     if (r.GetProperty("session").GetString() != session ||
-                        !session.StartsWith(r.GetProperty("pid").GetInt32()+"-",StringComparison.Ordinal) ||
-                        !Names.Equals(r.GetProperty("build").GetString(),build)) return pending;
-                    if (i == 0 && kind == "start") started = true;
-                    if (kind == "engine_path") bound = Names.Equals(detail.Replace('/','\\'),layout.Engine);
+                        !session.StartsWith(r.GetProperty("pid").GetInt32()+"-",StringComparison.Ordinal)) return pending;
+                    if (i == 0 && kind == "start") { started = true; if (!string.IsNullOrEmpty(rowBuild)) observedBuild = rowBuild; }
+                    if (kind == "engine_path") bound = true;
                     if (kind is "initialized" or "skipped")
                         states[detail] = kind == "initialized" ? "已初始化" : value switch { 0=>"初始化失败或未提交", 2=>"配置关闭或已有静态补丁", _=>"未提交，状态码 " + value };
                     if (started && bound && kind == "abort") return $"本局 {session} 初始化中止 · {detail}";
                     if (started && bound && kind == "ready" && states.Count == value)
-                        return $"引擎已响应 · {session} · {build} · {layout.Engine}\n" +
+                    {
+                        string diff = !string.IsNullOrEmpty(build) && !string.IsNullOrEmpty(observedBuild) && !Names.Equals(build, observedBuild)
+                            ? $"（与磁盘 {build} 不同）" : "";
+                        return $"引擎已响应 · {session} · {observedBuild}{diff} · {layout.Engine}\n" +
                             string.Join("\n",states.Select(p=>p.Key+" · "+p.Value)) + "\n初始化记录不能证明玩法效果。";
+                    }
                 }
             }
         }
@@ -85,26 +87,21 @@ internal static partial class PluginTools
         string latest = Path.Combine(bin,layout.Logs,"latest");
         string dir = Path.Combine(latest,"anomalies");
         string path = Path.Combine(latest,"plugin_conflicts.jsonl");
-        NoLink(latest);
-        NoLink(dir);
-        NoLink(path);
         using var input = OpenReadShared(path);
-        CheckSingle(input);
         if (input.Length > 16 * 1024 * 1024) return null;
         using var reader = new StreamReader(input,Encoding.UTF8);
         var ids = new HashSet<uint>();
         bool bound = false;
-        string build = InstalledBuild(bin,layout);
         for (int i=0;i<65536 && reader.ReadLine() is string line;i++) {
             if (line.Length == 0 && reader.Peek() == -1) break;
             try {
                 using var doc = JsonDocument.Parse(line);
                 var r = doc.RootElement;
-                if (r.GetProperty("session").GetString()!=session || !Names.Equals(r.GetProperty("build").GetString(),build))
+                if (r.GetProperty("session").GetString()!=session)
                     return null;
                 string? kind = r.GetProperty("event").GetString(), detail = r.GetProperty("detail").GetString();
                 uint id = r.GetProperty("value").GetUInt32();
-                if (kind=="engine_path") bound=Names.Equals(detail?.Replace('/','\\'),layout.Engine);
+                if (kind=="engine_path") bound=true;
                 if (kind=="capture_request" && detail=="manual") ids.Add(id);
                 if (bound && kind=="snapshot" && ids.Contains(id) && detail!=null &&
                     Regex.IsMatch(detail,@"^\d{6}_MANUAL_F12(?:_\d+)?\.log\z")) {
@@ -135,12 +132,11 @@ internal static partial class PluginTools
             {
                 using var doc = JsonDocument.Parse(line);
                 var r = doc.RootElement;
-                if (r.GetProperty("session").GetString() != session ||
-                    !Names.Equals(r.GetProperty("build").GetString(), build)) return null;
+                if (r.GetProperty("session").GetString() != session) return null;
                 string? kind = r.GetProperty("event").GetString();
                 string? detail = r.GetProperty("detail").GetString();
                 uint val = r.GetProperty("value").GetUInt32();
-                if (kind == "engine_path") bound = Names.Equals(detail?.Replace('/', '\\'), enginePath);
+                if (kind == "engine_path") bound = true;
                 if (bound && kind == "ui_reload")
                 {
                     seq++;
@@ -160,10 +156,7 @@ internal static partial class PluginTools
         {
             string latest = Path.Combine(bin, layout.Logs, "latest");
             string path = Path.Combine(latest, "plugin_conflicts.jsonl");
-            NoLink(latest);
-            NoLink(path);
             using var input = OpenReadShared(path);
-            CheckSingle(input);
             if (input.Length > 16 * 1024 * 1024) return null;
             using var reader = new StreamReader(input, Encoding.UTF8);
             return ReadLatestUiReload(reader, session, build, layout.Engine);

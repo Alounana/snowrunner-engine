@@ -70,10 +70,10 @@ internal sealed class ConfigChangeMonitor : IDisposable
         try
         {
             using var stream = FileAccessBoundary.OpenReadShared(path);
-            if (stream.Length <= 0 || stream.Length > 4 * 1024 * 1024)
+            if (stream.Length > 4 * 1024 * 1024)
                 return ("Unreadable", "");
             byte[] raw = new byte[stream.Length];
-            stream.ReadExactly(raw);
+            if (raw.Length > 0) stream.ReadExactly(raw);
             return ("Present", Convert.ToHexString(SHA256.HashData(raw)));
         }
         catch (Exception ex) when (ex is FileNotFoundException or DirectoryNotFoundException)

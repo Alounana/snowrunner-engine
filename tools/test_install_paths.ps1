@@ -77,7 +77,7 @@ foreach ($name in @('安装升级_Install.bat','收集日志_CollectLogs.bat')) 
         if ((Read-ManagementReport $fake) -ne '[STATUS] ok') { throw 'valid report' }
         $entry=$tree.ParamBlock.Parameters | Where-Object { $_.Name.VariablePath.UserPath -eq 'Entry' }
         $choices=($entry.Attributes | Where-Object { $_.TypeName.Name -eq 'ValidateSet' }).PositionalArguments.Value
-        if ('winmm' -in $choices -or 'version' -notin $choices -or 'dinput8' -notin $choices -or 'hid' -notin $choices -or 'iphlpapi' -notin $choices -or 'AutoCoexist' -notin $choices -or 'dbghelp' -in $choices) { throw 'proxy names' }
+        if ('winmm' -in $choices -or 'Universal' -in $choices -or 'version' -notin $choices -or 'dinput8' -notin $choices -or 'hid' -notin $choices -or 'iphlpapi' -notin $choices -or 'AutoCoexist' -notin $choices -or 'dbghelp' -in $choices) { throw 'proxy names' }
         $type=[regex]::Match($text,'(?ms)^Add-Type -TypeDefinition @"\r?\n(.*?)^"@').Groups[1].Value
         Add-Type -TypeDefinition $type
         $fixture=[IO.Path]::Combine([IO.Path]::GetTempPath(),[guid]::NewGuid().ToString('N'))
@@ -331,15 +331,13 @@ foreach ($name in @('安装升级_Install.bat','收集日志_CollectLogs.bat')) 
         } finally {
             [IO.Directory]::Delete($peDir,$true)
         }
-        foreach ($bundled in @($true,$false)) {
-            $data=if ($bundled) { 'plugins\SR_Plugin' } else { 'SR_Plugin' }
-            $stage=$drive+'库'
-            $dir=if ($bundled) { 'ThirdParty\ASI-Loader' } else { 'Diagnostics' }
-            $stage+='x'*(247-$stage.Length-1-$dir.Length)
-            Assert-InstallPaths $bin $data $stage $bundled
-            try { Assert-InstallPaths $bin $data ($stage+'x') $bundled; throw 'allowed overflow' }
-            catch { if (!$_.Exception.Message.Contains($stage)) { throw } }
-        }
+        $data='SR_Plugin'
+        $stage=$drive+'库'
+        $dir='Diagnostics'
+        $stage+='x'*(247-$stage.Length-1-$dir.Length)
+        Assert-InstallPaths $bin $data $stage
+        try { Assert-InstallPaths $bin $data ($stage+'x'); throw 'allowed overflow' }
+        catch { if (!$_.Exception.Message.Contains($stage)) { throw } }
     }
     Write-Host "PASS $name"
 }

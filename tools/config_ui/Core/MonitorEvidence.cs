@@ -7,11 +7,14 @@ internal static partial class PluginTools
 {
     internal static string CrashEvidence(string text,string build)
     {
-        var m=Regex.Match(text,@"FATAL (?:UNHANDLED )?EXCEPTION \((VEH|UEF)\)\r?\nBuildID="+
-            Regex.Escape(build)+@"\r?\nExceptionCode=(?:0x)?([0-9a-fA-F]{8})\b");
+        var m=Regex.Match(text,@"FATAL (?:UNHANDLED )?EXCEPTION \((VEH|UEF)\)\r?\nBuildID=([^\r\n]+)\r?\nExceptionCode=(?:0x)?([0-9a-fA-F]{8})\b");
         if(!m.Success) return "";
-        string code=m.Groups[2].Value;
-        var lines=new List<string>{$"同局异常线索 · {m.Groups[1]} 0x{code}"};
+        string fileBuild = m.Groups[2].Value.Trim();
+        string code=m.Groups[3].Value;
+        string buildNote = !string.IsNullOrEmpty(build) && !Names.Equals(fileBuild, build)
+            ? $"（崩溃构建 {fileBuild}，与当前磁盘构建 {build} 不同）"
+            : "";
+        var lines=new List<string>{$"同局异常线索 · {m.Groups[1]} 0x{code}{buildNote}"};
         var module=Regex.Match(text,@"(?m)^Module=([^\r\n]+?)  RVA=((?:0x)?[0-9A-Fa-f]+)");
         var cave=Regex.Match(text,@"(?m)^Cave=([^\r\n]{1,80})");
         if(module.Success) lines.Add($"异常位置 · {Path.GetFileName(module.Groups[1].Value)} + {module.Groups[2]}");
@@ -59,46 +62,51 @@ internal static partial class PluginTools
     static readonly string[] LogNames=["boot.log","240hz.log","tweaks.log","coop.log","trace.log",
         "plugin_conflicts.jsonl","offroad_prof.csv","offroad_steps.csv","offroad_ruts.csv","offroad_soil.csv"];
 
-    internal static string Usage(string bin,string? expected)
+    internal static string Usage(string bin, string? expected, ConfigCopy? copy = null)
     {
-        var l=ResolveLayout(bin);
+        var l = ResolveLayout(bin, copy);
         string root=Path.Combine(bin,l.Logs), latest=Path.Combine(root,"latest");
-        NoLink(root);
-        NoLink(latest);
         string path=Path.Combine(latest,"plugin_conflicts.jsonl");
-        NoLink(path);
-        using var input=File.Open(path,FileMode.Open,FileAccess.Read,FileShare.ReadWrite|FileShare.Delete);
-        CheckSingle(input);
+        using var input=FileAccessBoundary.OpenReadShared(path);
         if(input.Length>16*1024*1024) throw new IOException("诊断记录超过读取范围");
         using var reader=new StreamReader(input);
         var limits=new Dictionary<string,long>();
         var full=new HashSet<string>();
         string? session=null;
+        string? logBuild=null;
         bool bound=false;
-        string build=InstalledBuild(bin,l);
+        string? diskBuild=null;
+        try { diskBuild = InstalledBuild(bin,l); } catch { }
         for(int i=0;i<2049 && reader.ReadLine() is string line;i++) {
-            using var doc=JsonDocument.Parse(line);
-            var r=doc.RootElement;
-            var kind=r.GetProperty("event").GetString();
-            var key=r.GetProperty("detail").GetString()??"";
-            session??=r.GetProperty("session").GetString();
-            if((i==0 && kind!="start") || session!=r.GetProperty("session").GetString() ||
-               !Names.Equals(build,r.GetProperty("build").GetString()) || expected!=null && expected!=session)
-                throw new IOException("当前局次或引擎不匹配");
-            if(kind=="engine_path") bound=Names.Equals(key.Replace('/','\\'),l.Engine);
-            if(bound && kind=="log_limit") limits[key]=r.GetProperty("value").GetUInt32();
-            if(bound && kind=="log_full") full.Add(key);
+            if (line.Length == 0 && reader.Peek() == -1) break;
+            JsonDocument doc;
+            try { doc = JsonDocument.Parse(line); }
+            catch (JsonException) when (i > 0 && reader.Peek() == -1) { break; }
+            using (doc) {
+                var r=doc.RootElement;
+                var kind=r.GetProperty("event").GetString();
+                var key=r.GetProperty("detail").GetString()??"";
+                session??=r.GetProperty("session").GetString();
+                logBuild??=r.TryGetProperty("build", out var bp) ? bp.GetString() : null;
+                if((i==0 && kind!="start") || session!=r.GetProperty("session").GetString() ||
+                   expected!=null && expected!=session)
+                    throw new IOException("当前局次不匹配");
+                if(kind=="engine_path") bound=true;
+                if(bound && kind=="log_limit") limits[key]=r.GetProperty("value").GetUInt32();
+                if(bound && kind=="log_full") full.Add(key);
+            }
         }
-        if(!bound || session==null) throw new IOException("缺少匹配的引擎记录");
-        var result=new List<string>{(expected==null?"最近有记录的局次 ":"本局 ")+session,"文件名    已用 / 上限    剩余（MiB）"};
+        if(session==null) throw new IOException("缺少有效的日志局次记录");
+        string buildNote = !string.IsNullOrEmpty(logBuild) && !string.IsNullOrEmpty(diskBuild) && !Names.Equals(logBuild, diskBuild)
+            ? $"（构建 {logBuild}，磁盘已更新为 {diskBuild}）"
+            : "";
+        var result=new List<string>{(expected==null?"最近有记录的局次 ":"本局 ")+session+buildNote,"文件名    已用 / 上限    剩余（MiB）"};
         foreach(string name in LogNames) {
             try {
                 string file=Path.Combine(latest,name);
                 long used=0;
                 if(File.Exists(file)) {
-                    NoLink(file);
-                    using var stream=File.Open(file,FileMode.Open,FileAccess.Read,FileShare.ReadWrite|FileShare.Delete);
-                    CheckSingle(stream);
+                    using var stream=FileAccessBoundary.OpenReadShared(file);
                     used=stream.Length;
                     if(name=="boot.log") {
                         stream.Position=Math.Max(0,used-65536);
@@ -112,12 +120,6 @@ internal static partial class PluginTools
                 result.Add($"{name}    {used/1048576d:F3} / {limit/1048576}    {status}");
             } catch(IOException) {result.Add(name+"    无法读取");}
         }
-        NoLink(latest);
-        NoLink(path);
-        using var verify=File.Open(path,FileMode.Open,FileAccess.Read,FileShare.ReadWrite|FileShare.Delete);
-        CheckSingle(verify);
-        if(!GetFileInformationByHandle(input.SafeFileHandle,out var a) || !GetFileInformationByHandle(verify.SafeFileHandle,out var b)
-            || (a.Volume,a.IndexHi,a.IndexLo)!=(b.Volume,b.IndexHi,b.IndexLo)) throw new IOException("局次已轮转，请刷新");
         return string.Join("\n",result);
     }
 }

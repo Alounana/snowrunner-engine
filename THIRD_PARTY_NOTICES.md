@@ -46,16 +46,6 @@ Thank you to `belovleo` for **CargoStrap**, which sparked the idea that vehicles
 
 ---
 
-## 3. Ultimate ASI Loader & Bundled Dependencies
-
-`third_party/asi_loader/` contains the optional generic ASI loader archive (`Ultimate-ASI-Loader-NoPDB_x64.zip`, by ThirteenAG) along with its upstream license and notice files:
-
-- Source metadata: [`third_party/asi_loader/SOURCE.txt`](third_party/asi_loader/SOURCE.txt)
-- Upstream license: [`third_party/asi_loader/LICENSE.txt`](third_party/asi_loader/LICENSE.txt) (zlib License)
-- Third-party dependency notices: [`third_party/asi_loader/NOTICES.txt`](third_party/asi_loader/NOTICES.txt) (covering injector, Zydis, Hooking.Patterns, miniz, MinHook, HDE32/64, and SafetyHook — zlib / MIT / BSD-3-Clause / BSL-1.0, all compatible with GPL-3.0)
-
----
-
-## 4. Non-Affiliation Notice
+## 3. Non-Affiliation Notice
 
 SnowRunner is developed by Saber Interactive and published by Focus Entertainment. This project is an independent community effort, is not affiliated with or endorsed by Saber Interactive or Focus Entertainment, and contains no game files or proprietary game assets.

@@ -58,9 +58,10 @@ public partial class EraWindow
     {
         if (ConfigLocked) { DenyEdit(anchor, "历史容量"); return; }
         var limit = draft.Values[("240Hz", "HistoryLimitMiB")];
-        if (!limit.F.CanWrite(n)) { LogOp("黑匣子", $"请输入整数容量 · {LimitsText(limit.F)} MiB", COrange); return; }
+        if (!limit.F.CanWriteRaw(n)) { LogOp("黑匣子", $"请输入整数容量 · 推荐 {LimitsText(limit.F)} MiB", COrange); return; }
         if (!TryChange(limit, n)) return;
-        LogOp("黑匣子", $"历史容量 → {n} MiB · 保存后需重启游戏生效", CGold);
+        string note = limit.F.IsOutOfRecommendedRange(n) ? "（超出推荐范围）" : "";
+        LogOp("黑匣子", $"历史容量 → {n} MiB{note} · 保存后需重启游戏生效", limit.F.IsOutOfRecommendedRange(n) ? COrange : CGold);
         Refresh();
     }
 
@@ -85,11 +86,11 @@ public partial class EraWindow
         bool geek = DetailGeekTheme;
         SetInfo("[110] 黑匣子与日志", "诊断与记录开关 · 需保存后生效",
             "集中调整手动抓拍快捷键、联机诊断探针、异常自动导出、诊断级别与三个模块的日志输出；立即抓拍请回 [000] 主界面。",
-            sb ? "未识别到插件：相关开关已锁定，请到设置终端操作。" : (ov ? "救援模式进行中：相关开关已锁定不可修改。" : null));
+            sb ? "未识别到插件：相关开关已锁定，请到设置终端操作。" : (ov ? "▲ [666] 救援模式进行中：仍可直接调整并保存黑匣子与日志参数，个人 INI 改动将于解除救援后生效。" : null));
         // 配置与首页抓拍分离，不读取日志内容。
         StageContent.Children.Add(SectionBar("黑匣子与日志设置", sb ? "#90949C" : (geek ? "#7DCFFF" : "#D0D0D0"), 14,
             sb ? "#3E424A" : (geek ? "#27324F" : "#3A3A3A"),
-            sb ? "[未识别 · 锁定]" : (ov ? "[覆盖只读]" : (geek ? "⟦ DIAG · LOG ⟧" : null))));
+            sb ? "[未识别 · 锁定]" : (ov ? "[救援中 · 可编辑个人 INI]" : (geek ? "⟦ DIAG · LOG ⟧" : null))));
         AddHomeToggleRow(20, "手动抓拍键", "240Hz / ManualSnapshotHotkey", bbManualKey,
             row => ToggleBb(20, row),
             "控制游戏内按 Ctrl+F12 手动抓取当前物理与联机快照到 Logs\\latest\\anomalies\\，不影响自动异常记录。", null, 0);
@@ -286,16 +287,16 @@ public partial class EraWindow
         string effectiveWarn = sb
             ? "未识别到插件（待启动锁定）：请前往右上角「设置终端」安装插件或选择游戏目录。"
             : ov
-                ? $"已被 [666] 强制覆盖锁定{(forcedOn ? "：原本在个人配置中关闭，救援期间强制开启（结束救援后恢复）。" : "（按默认开启 · 不可改，结束救援后恢复）。")}"
+                ? $"▲ [666] 救援模式进行中{(forcedOn ? "：此项在个人配置中关闭，救援期间默认覆盖开启；仍可直接编辑个人 INI，改动将于解除救援后生效。" : "：仍可直接编辑并保存个人 INI，改动将于解除救援后生效。")}"
                 : (warn ?? "");
-        var c0 = MakeBtn($"[{id}]", sb ? "#6C7078" : (ov ? "#8C4A4A" : (geek ? "#7AA2F7" : CGoldDim)), () => toggle(row), pad: new Thickness(0, 1, 0, 1));
-        var c1 = Txt(name, sb ? "#8C9098" : (ov ? "#B88888" : (geek ? (on ? "#DCE6FF" : "#6777A3") : (on ? CText : CGray))), 13, !sb && (ov || on));
+        var c0 = MakeBtn($"[{id}]", sb ? "#6C7078" : (ov ? "#C87878" : (geek ? "#7AA2F7" : CGoldDim)), () => toggle(row), pad: new Thickness(0, 1, 0, 1));
+        var c1 = Txt(name, sb ? "#8C9098" : (ov ? "#ECD0D0" : (geek ? (on ? "#DCE6FF" : "#6777A3") : (on ? CText : CGray))), 13, !sb && (ov || on));
         var c2 = Txt(keyPath, sb ? "#686C74" : (geek ? "#CBA6F7" : "#949494"), 12);
         c2.TextWrapping = TextWrapping.Wrap;
 
-        string swText = sb ? "⟦○ 待启动⟧" : (ov ? (forcedOn ? "⟦▲ 强制开启⟧" : "⟦▣ 默认⟧") : (on ? "⟦开⟧" : "⟦关⟧"));
-        string swFg = sb ? "#9096A0" : (ov ? (forcedOn ? "#FFB860" : "#E08080") : (geek ? (on ? "#73E2B8" : "#FAB387") : (on ? CGreen : COrange)));
-        string swBg = sb ? "#1E2026" : (ov ? (forcedOn ? "#341B08" : "#2E0E0E") : (geek ? (on ? "#122B29" : "#281C26") : (on ? "Transparent" : "#261800")));
+        string swText = sb ? "⟦○ 待启动⟧" : (on ? "⟦开⟧" : "⟦关⟧");
+        string swFg = sb ? "#9096A0" : (ov ? (on ? "#8CE0A0" : "#FFB860") : (geek ? (on ? "#73E2B8" : "#FAB387") : (on ? CGreen : COrange)));
+        string swBg = sb ? "#1E2026" : (ov ? (on ? "#162A1C" : "#341B08") : (geek ? (on ? "#122B29" : "#281C26") : (on ? "Transparent" : "#261800")));
         var c3 = MakeBtn(swText, swFg, () => toggle(row), swBg, new Thickness(2, 1, 4, 1));
         c3.Tag = id;
 
@@ -305,8 +306,8 @@ public partial class EraWindow
             21 => draft.Values[("SR_Coop", "CoopDiag")], 22 => draft.Values[("SR_Coop", "CoopDiagAutoExport")],
             _ => throw new ArgumentOutOfRangeException(nameof(id))
         };
-        string actionCaption = sb ? "未识别锁定" : (ov ? "覆盖锁定" : (on ? "点击关闭" : "点击开启"));
-        decimal actionTarget = locked ? value.F.Default : (on ? 0 : 1);
+        string actionCaption = sb ? "未识别锁定" : (on ? "点击关闭" : "点击开启");
+        decimal actionTarget = sb ? value.F.Default : (on ? 0 : 1);
         string details = DetailsFor(value, actionCaption, actionTarget, desc);
         foreach (var button in new[] { c0, c3 })
         {
@@ -317,9 +318,9 @@ public partial class EraWindow
         string statusText = sb
             ? "未识别到插件 · 请到设置终端操作"
             : ov
-                ? (forcedOn ? "原本关闭 · 救援强制开启" : "默认开启 · 已被 [666] 锁定")
+                ? (value.Changed ? "未保存 · 救援解除后生效" : (forcedOn ? "个人 INI 关闭 · 救援期间默认开启（可编辑）" : "救援中可编辑个人 INI（解除后生效）"))
                 : (warn ?? (id < 20 ? ModuleState(id switch { 10 => "240Hz", 11 => "SR_Tweaks", _ => "SR_Coop" }) : (Live ? (value.Changed ? "未保存 · 按 [903] 保存" : "已与配置同步") : "仅预览")));
-        string statusColor = sb ? "#7A808A" : (ov ? (forcedOn ? "#F0A848" : "#A06A6A") : (warn != null ? (geek ? "#FAB387" : COrange) : (Live && value.Changed ? (geek ? "#FAD975" : "#E8C868") : (geek ? "#7989B0" : "#7A7A7A"))));
+        string statusColor = sb ? "#7A808A" : (ov ? (value.Changed ? "#FAD975" : (forcedOn ? "#F0A848" : "#D4A090")) : (warn != null ? (geek ? "#FAB387" : COrange) : (Live && value.Changed ? (geek ? "#FAD975" : "#E8C868") : (geek ? "#7989B0" : "#7A7A7A"))));
         var c4 = Txt(statusText, statusColor, 12, false, true);
 
         Grid.SetColumn(c0, 0); Grid.SetColumn(c1, 1); Grid.SetColumn(c2, 2); Grid.SetColumn(c3, 3); Grid.SetColumn(c4, 4);

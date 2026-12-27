@@ -266,8 +266,7 @@ public sealed class EraHandoffWindow : Window
             Padding = new Thickness(10, 8, 10, 8),
             FontFamily = font,
             FontSize = 13,
-            MinHeight = 140,
-            MaxHeight = 420
+            MinHeight = 120
         };
         body.Children.Add(footer);
         body.Children.Add(report);
@@ -293,17 +292,56 @@ public sealed class EraHandoffWindow : Window
     {
         Title = caption;
         WindowStyle = WindowStyle.None;
-        ResizeMode = ResizeMode.NoResize;
+        ResizeMode = ResizeMode.CanResizeWithGrip;
         WindowStartupLocation = WindowStartupLocation.CenterScreen;
-        SizeToContent = SizeToContent.Height;
+        MinWidth = 480;
+        MinHeight = 280;
         Width = Math.Min(680, SystemParameters.WorkArea.Width - 40);
-        MaxHeight = Math.Min(620, SystemParameters.WorkArea.Height - 40);
+        Height = Math.Min(480, SystemParameters.WorkArea.Height - 60);
+        System.Windows.Shell.WindowChrome.SetWindowChrome(this, new System.Windows.Shell.WindowChrome
+        {
+            CaptionHeight = 0,
+            ResizeBorderThickness = new Thickness(6),
+            GlassFrameThickness = new Thickness(0),
+            CornerRadius = new CornerRadius(0)
+        });
         Background = BrushOf("#050706");
         Content = BuildContent(message, caption, Close, out _, out _);
-        MouseLeftButtonDown += (_, e) => { if (e.ButtonState == MouseButtonState.Pressed) DragMove(); };
+        MouseLeftButtonDown += (_, e) =>
+        {
+            if (e.ButtonState != MouseButtonState.Pressed) return;
+            DependencyObject? cur = e.OriginalSource as DependencyObject;
+            while (cur != null)
+            {
+                if (cur is System.Windows.Controls.Primitives.TextBoxBase or
+                    System.Windows.Controls.Primitives.ButtonBase or
+                    System.Windows.Controls.Primitives.Thumb)
+                    return;
+                cur = VisualTreeHelper.GetParent(cur);
+            }
+            DragMove();
+        };
         PreviewKeyDown += (_, e) =>
         {
-            if (e.Key is Key.Escape or Key.Enter or Key.D0 or Key.NumPad0)
+            if (e.Key == Key.Escape)
+            {
+                e.Handled = true;
+                Close();
+                return;
+            }
+            if (e.Key is Key.D0 or Key.NumPad0)
+            {
+                if (Keyboard.FocusedElement is not System.Windows.Controls.Primitives.TextBoxBase)
+                {
+                    e.Handled = true;
+                    Close();
+                }
+                return;
+            }
+            if (e.Key == Key.Enter &&
+                Keyboard.FocusedElement is not System.Windows.Controls.Primitives.ButtonBase &&
+                System.Windows.Input.FocusManager.GetFocusedElement(this) is not System.Windows.Controls.Primitives.ButtonBase &&
+                e.OriginalSource is not System.Windows.Controls.Primitives.ButtonBase)
             {
                 e.Handled = true;
                 Close();

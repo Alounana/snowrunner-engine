@@ -96,10 +96,9 @@ internal static partial class PluginTools
         string dir = Path.Combine(root,".Recovery");
         if (!LayoutItem(dir,true)) {
             if (!CreateDirectoryW(NativePath(dir),IntPtr.Zero)) throw new IOException(dir);
-            NoLink(dir);
             File.SetAttributes(dir,File.GetAttributes(dir)|FileAttributes.Hidden);
         }
-        using var pins=new UpdatePins(dir);
+        using var pins=new UpdatePins(dir, root);
         string path = Path.Combine(dir,ArchiveName(payload.Hash));
         if (LayoutItem(path,false)) { ReadArchive(path,payload.Hash); return; }
         string temp = Path.Combine(dir,Guid.NewGuid().ToString("N")+".part");
@@ -115,13 +114,12 @@ internal static partial class PluginTools
         MoveChecked(new(temp,path,stamp.Id,stamp.Hash),false);
     }
 
-    // A rejected package contributes neither programs nor game/build evidence to repair.
+    // Verify only the actual program payloads present in the package rather than rejecting the whole
+    // package when optional docs (README) or unused candidate proxies were removed.
     static Dictionary<string,Payload> ReleasePrograms(string package,out string build,out string gameHash)
     {
         package = Path.GetFullPath(package);
-        foreach (var dir in Ancestors(package)) NoLink(dir);
         string manifest = Path.Combine(package,"RELEASE_MANIFEST.json");
-        NoLink(manifest);
         using var doc = ReadLayoutRecord(manifest);
         var m = doc.RootElement;
         gameHash=m.GetProperty("steam_exe_sha256").GetString()!;
@@ -129,31 +127,35 @@ internal static partial class PluginTools
         if (m.GetProperty("layout_version").GetInt32()!=2 || string.IsNullOrEmpty(build)) throw new IOException(manifest);
         var files = m.GetProperty("files").EnumerateArray().ToDictionary(
             row=>row.GetProperty("arc_path").GetString()!,row=>row.GetProperty("sha256").GetString()!,Names);
-        string[] required = [EngineName,Proxy,HidPayload,IpPayload,"安装升级_Install.bat",Collector,
-            "defaults/240Hz.default.ini","defaults/SR_Coop.default.ini","defaults/SR_Tweaks.default.ini"];
-        if (files.Count!=required.Length || required.Any(name=>!files.ContainsKey(name))) throw new IOException(manifest);
-        files.Add("SRConfig.exe",m.GetProperty("frontend").GetProperty("sha256").GetString()!);
-        files.Add("README_安装说明.txt",m.GetProperty("readme_sha256").GetString()!);
-        foreach (string name in new[]{"dinput8.dll","SOURCE.txt","LICENSE.txt","NOTICES.txt"})
-            files.Add("ThirdParty/ASI-Loader/"+name,m.GetProperty("asi_loader").GetProperty("files").GetProperty(name).GetString()!);
-        var result = new Dictionary<string,Payload>(Names);
-        foreach (string name in files.Keys) {
-            string path = Path.Combine(package,name);
-            foreach (string dir in Ancestors(Path.GetDirectoryName(path)!)) NoLink(dir);
-            if (!LayoutItem(path,false)) throw new IOException("缺少发行文件 " + path);
-            var payload = new Payload(FileAccessBoundary.ReadAllBytesShared(path),"所选发行包");
-            if (payload.Hash!=files[name]) throw new IOException("发行文件校验失败 " + path);
-            if (name is EngineName or "SRConfig.exe" || IsProxyPayload(name)) result.Add(name,payload);
-        }
-        var contract=EngineContract.Read(Path.Combine(package,EngineName),result[EngineName].Hash);
-        if (contract==null || contract.Build!=build) throw new IOException("发行引擎声明与清单不符");
-        foreach (var (name,file) in result)
-            if (!ProgramRole(Path.Combine(package,name),name,file.Hash))
-                throw new IOException("发行程序身份不符 "+name);
-        return result;
+        if (!files.ContainsKey(EngineName)) throw new IOException(manifest);
+        if (m.TryGetProperty("frontend", out var fe) && fe.TryGetProperty("sha256", out var feHash) && feHash.GetString() is string fh)
+            files["SRConfig.exe"] = fh;
 
-        static IEnumerable<string> Ancestors(string path) {
-            for (var dir=new DirectoryInfo(path);dir!=null;dir=dir.Parent) yield return dir.FullName;
+        var result = new Dictionary<string,Payload>(Names);
+        foreach (var (name, expectedHash) in files)
+        {
+            string canonical = CanonicalPayloadKey(name);
+            bool isProgram = canonical is EngineName or "SRConfig.exe" || IsProxyPayload(canonical);
+            if (!isProgram) continue;
+            string path = Path.Combine(package, name);
+            if (!LayoutItem(path, false))
+            {
+                if (Names.Equals(canonical, EngineName))
+                    throw new IOException("缺少发行引擎文件 " + path);
+                continue;
+            }
+            var payload = new Payload(FileAccessBoundary.ReadAllBytesShared(path), "所选发行包");
+            if (!Names.Equals(payload.Hash, expectedHash))
+                throw new IOException("发行文件校验失败 " + path);
+            if (!ProgramRole(path, canonical, payload.Hash))
+                throw new IOException("发行程序身份不符 " + name);
+            result[canonical] = payload;
         }
+        if (!result.ContainsKey(EngineName))
+            throw new IOException("发行包缺少核心引擎 " + EngineName);
+        var contract=EngineContract.Read(Path.Combine(package,EngineName),result[EngineName].Hash);
+        if (contract==null || (!string.IsNullOrEmpty(contract.Build) && !Names.Equals(contract.Build, build)))
+            throw new IOException("发行引擎声明与清单不符");
+        return result;
     }
 }

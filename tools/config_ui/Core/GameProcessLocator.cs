@@ -112,19 +112,21 @@ internal static class GameProcessLocator
         var duplicates = new List<Process>();
         var snapshots = new List<GameProcessSnapshot>();
         int unreadable = 0, otherTarget = 0, totalAlive = 0;
-        Dictionary<int, (long CreateTimeFt, double CpuMs)>? kernelTable = null;
+        Dictionary<int, (long CreateTimeFt, double CpuMs, int SessionId)>? kernelTable = null;
 
-        bool TryLookupKernel(int pid, out long createTimeFt, out double cpuMs)
+        bool TryLookupKernel(int pid, out long createTimeFt, out double cpuMs, out int kernelSessionId)
         {
             kernelTable ??= SnapshotAllProcessInfoNoHandle();
             if (kernelTable != null && kernelTable.TryGetValue(pid, out var entry))
             {
                 createTimeFt = entry.CreateTimeFt;
                 cpuMs = entry.CpuMs;
+                kernelSessionId = entry.SessionId;
                 return true;
             }
             createTimeFt = 0;
             cpuMs = 0;
+            kernelSessionId = -1;
             return false;
         }
 
@@ -141,7 +143,14 @@ internal static class GameProcessLocator
                 catch { duplicates.Add(p); continue; }
                 if (!owned.TryAdd(pid, p)) { duplicates.Add(p); continue; }
                 if (excludeSelf && pid == selfPid) continue;
-                if (!IsSameSession(p, selfSession, out int sessionId)) continue;
+                int sessionId;
+                bool sessionKnown = TryGetSessionId(p, pid, out sessionId);
+                if (!sessionKnown && TryLookupKernel(pid, out _, out _, out int kSession) && kSession >= 0)
+                {
+                    sessionId = kSession;
+                    sessionKnown = true;
+                }
+                if (sessionKnown && sessionId != selfSession) continue;
 
                 using var limited = OpenProcess(ProcessQueryLimitedInformation, false, pid);
                 int openErr = limited.IsInvalid ? Marshal.GetLastWin32Error() : 0;
@@ -158,7 +167,7 @@ internal static class GameProcessLocator
                 }
                 else
                 {
-                    alive = TryLookupKernel(pid, out _, out _);
+                    alive = TryLookupKernel(pid, out _, out _, out _);
                 }
                 if (!alive) continue;
 
@@ -185,7 +194,7 @@ internal static class GameProcessLocator
                 if (image == null)
                     image = TryQueryMainModulePath(p);
 
-                if (startUtc == null && TryLookupKernel(pid, out long ft, out _) && ft > 0)
+                if (startUtc == null && TryLookupKernel(pid, out long ft, out _, out _) && ft > 0)
                     startUtc = DateTime.FromFileTimeUtc(ft);
                 if (startUtc == null && TryReadProcessStartTime(p, out DateTime managedStart))
                     startUtc = managedStart;
@@ -227,15 +236,19 @@ internal static class GameProcessLocator
         }
     }
 
-    internal static bool HasRunningGameInSession()
+    internal static bool HasRunningGameInSession(string? targetBin = null)
     {
-        using var query = Query("SnowRunner");
-        return query.TotalAlive > 0;
+        using var query = Query("SnowRunner", targetBin);
+        if (targetBin == null) return query.TotalAlive > 0;
+        return query.Snapshots.Length > 0 || query.UnreadableCount > 0;
     }
 
-    internal static void EnsureGameClosed()
+    internal static void EnsureGameClosed(string? targetBin = null)
     {
-        if (HasRunningGameInSession()) throw new IOException("请先完全退出 SnowRunner。");
+        if (HasRunningGameInSession(targetBin))
+            throw new IOException(targetBin == null
+                ? "请先完全退出 SnowRunner。"
+                : $"请先完全退出目标目录中的 SnowRunner（{targetBin}）。");
     }
 
     internal static bool IsGameProcess(Process process, string bin)
@@ -353,7 +366,7 @@ internal static class GameProcessLocator
         return ntPath;
     }
 
-    static Dictionary<int, (long CreateTimeFt, double CpuMs)>? SnapshotAllProcessInfoNoHandle()
+    static Dictionary<int, (long CreateTimeFt, double CpuMs, int SessionId)>? SnapshotAllProcessInfoNoHandle()
     {
         if (IntPtr.Size != 8) return null;
         int size = 512 * 1024;
@@ -369,7 +382,7 @@ internal static class GameProcessLocator
                     continue;
                 }
                 if (st != 0) return null;
-                var map = new Dictionary<int, (long, double)>();
+                var map = new Dictionary<int, (long, double, int)>();
                 IntPtr cur = buf;
                 while (true)
                 {
@@ -380,7 +393,8 @@ internal static class GameProcessLocator
                         long createTimeFt = Marshal.ReadInt64(cur, 0x20);
                         long userTime = Marshal.ReadInt64(cur, 0x28);
                         long kernelTime = Marshal.ReadInt64(cur, 0x30);
-                        map[(int)rawPid] = (createTimeFt, (userTime + kernelTime) / 10000.0);
+                        int sessionId = Marshal.ReadInt32(cur, 0x64);
+                        map[(int)rawPid] = (createTimeFt, (userTime + kernelTime) / 10000.0, sessionId);
                     }
                     if (next == 0) return map;
                     cur = IntPtr.Add(cur, next);
@@ -432,12 +446,17 @@ internal static class GameProcessLocator
         return false;
     }
 
-    static bool IsSameSession(Process process, int expectedSessionId, out int sessionId)
+    static bool TryGetSessionId(Process process, int pid, out int sessionId)
     {
+        if (pid > 0 && ProcessIdToSessionId((uint)pid, out uint rawSession))
+        {
+            sessionId = unchecked((int)rawSession);
+            return true;
+        }
         try
         {
             sessionId = process.SessionId;
-            return sessionId == expectedSessionId;
+            return true;
         }
         catch (Exception ex) when (ex is InvalidOperationException or
             System.ComponentModel.Win32Exception or UnauthorizedAccessException or NotSupportedException)
@@ -445,6 +464,22 @@ internal static class GameProcessLocator
             sessionId = -1;
             return false;
         }
+    }
+
+    static bool IsSameSession(Process process, int expectedSessionId, out int sessionId)
+    {
+        int pid = 0;
+        try { pid = process.Id; } catch { }
+        if (TryGetSessionId(process, pid, out sessionId))
+            return sessionId == expectedSessionId;
+        if (pid > 0 && SnapshotAllProcessInfoNoHandle() is { } map && map.TryGetValue(pid, out var info))
+        {
+            sessionId = info.SessionId;
+            return sessionId == expectedSessionId;
+        }
+        // On AccessDenied without definitive session info, do not drop elevated same-session candidates early.
+        sessionId = -1;
+        return true;
     }
 
     internal static bool IsSameSession(Process process, int sessionId) =>
@@ -590,6 +625,9 @@ internal static class GameProcessLocator
         }
         throw new IOException("原窗口尚未退出");
     }
+
+    [DllImport("kernel32.dll", SetLastError = true)]
+    static extern bool ProcessIdToSessionId(uint dwProcessId, out uint pSessionId);
 
     [DllImport("kernel32.dll", SetLastError = true)]
     static extern SafeProcessHandle OpenProcess(uint access, bool inherit, int pid);

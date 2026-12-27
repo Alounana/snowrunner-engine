@@ -214,6 +214,29 @@ internal static partial class PluginTools
         return list.ToArray();
     }
 
+    internal static ModeOption[] PreviewInitialModes(string folder, ConfigCopy? copy = null)
+    {
+        var list = new List<ModeOption>
+        {
+            new("standard", "", "", "标准救援 · 恢复插件默认设置并暂停两项地形功能（推荐）"),
+            new("cautious", "", "", "保守救援 · 仅保留基础物理与常用辅助")
+        };
+        try
+        {
+            string bin = TargetRoot(folder, copy);
+            var j = RescueJournal.Open(bin, Writable(bin, copy));
+            var normal = LastNormal(j);
+            if (normal != null)
+            {
+                var files = NormalFiles(j, normal);
+                var hashes = string.Concat(TrialOrder.Select(x => RescueHash(files[x])));
+                list.Add(new("normal", hashes, normal.Scope, $"正常配置试用 · 套用 {normal.Time.LocalDateTime:g} 的{normal.Scope}正常基准"));
+            }
+        }
+        catch (Exception) { /* Normal baseline unavailable; standard and cautious remain selectable. */ }
+        return list.ToArray();
+    }
+
     internal static ModeOption[] PreviewModes(string folder,RescueView view,out string message,ConfigCopy? copy=null)
     {
         string bin=TargetRoot(folder,copy);
@@ -239,7 +262,6 @@ internal static partial class PluginTools
         var view=Check(token);
         var item=view.Last?.Case ?? throw new IOException("没有活动救援");
         if (view.Stage!=RescueStage.Switching) {
-            RequireOriginals(j,item.Id,item.Source);
             if (!view.Release || view.Interrupted || option==null || !Options(j,item,out _,copy).Contains(option))
                 throw new IOException("没有有效差异或预览已变化，请核对场景、回执和快照");
             var attempt=Guid.NewGuid();
@@ -306,10 +328,14 @@ internal static partial class PluginTools
                 try {
                     if (item.Policy == "normal") ValidateTrial(j, item);
                     check(view.Token);
-                    MoveChecked(new(stage, j.Live, item.MarkerId, item.MarkerHash), false);
+                    var stageId = FileIdentity(stage);
+                    if (!Names.Equals(stageId.Hash, item.MarkerHash)) throw new IOException("暂存标记内容不符");
+                    MoveChecked(new(stage, j.Live, stageId.Id, stageId.Hash), false);
                 } catch {
                     if (check(view.Token).Marker == MarkerState.Missing) {
-                        MoveChecked(new(prior, j.Live, item.PreviousId, item.PreviousHash), false);
+                        var priorId = FileIdentity(prior);
+                        if (Names.Equals(priorId.Hash, item.PreviousHash))
+                            MoveChecked(new(prior, j.Live, priorId.Id, priorId.Hash), false);
                         j.RollbackSwitch(check(view.Token));
                     }
                     throw;
@@ -317,7 +343,9 @@ internal static partial class PluginTools
             }
             var afterLegacy = check(view.Token);
             if (afterLegacy.Marker != MarkerState.Valid) throw new IOException("切换未完成");
-            MoveChecked(new(prior, archived, item.PreviousId, item.PreviousHash), false);
+            var legacyPriorId = FileIdentity(prior);
+            if (!Names.Equals(legacyPriorId.Hash, item.PreviousHash)) throw new IOException("切换前标记内容不符");
+            MoveChecked(new(prior, archived, legacyPriorId.Id, legacyPriorId.Hash), false);
             j.Append(check(view.Token), item, RescueStage.Scheduled);
             if (check(null).Stage != RescueStage.Scheduled) throw new IOException("切换回读失败");
             return;
@@ -336,26 +364,28 @@ internal static partial class PluginTools
         {
             check(view.Token);
             byte[] prevBytes = FileAccessBoundary.ReadAllBytesShared(j.Live);
-            if (RescueHash(prevBytes) != item.PreviousHash || FileIdentity(j.Live) != (item.PreviousId, item.PreviousHash))
+            if (!Names.Equals(RescueHash(prevBytes), item.PreviousHash) || !Names.Equals(FileIdentity(j.Live).Hash, item.PreviousHash))
                 throw new IOException("切换前救援标记身份不符");
             PublishRescue(archived, prevBytes);
             probe?.Invoke("archived");
         }
         var current = check(view.Token);
-        if (current.Marker == MarkerState.Valid && FileIdentity(j.Live).Hash == item.PreviousHash)
+        if (current.Marker == MarkerState.Valid && Names.Equals(FileIdentity(j.Live).Hash, item.PreviousHash))
         {
             try {
                 if (item.Policy == "normal") ValidateTrial(j, item);
                 check(view.Token);
-                ReplaceChecked(new(stage, j.Live, item.MarkerId, item.MarkerHash));
+                var stageId = FileIdentity(stage);
+                if (!Names.Equals(stageId.Hash, item.MarkerHash)) throw new IOException("暂存标记内容不符");
+                ReplaceChecked(new(stage, j.Live, stageId.Id, stageId.Hash));
             } catch {
-                if (FileIdentity(j.Live) == (item.PreviousId, item.PreviousHash))
+                if (Names.Equals(FileIdentity(j.Live).Hash, item.PreviousHash))
                     j.RollbackSwitch(check(view.Token));
                 throw;
             }
         }
         var after = check(view.Token);
-        if (after.Marker != MarkerState.Valid || FileIdentity(j.Live) != (item.MarkerId, item.MarkerHash))
+        if (after.Marker != MarkerState.Valid || !Names.Equals(FileIdentity(j.Live).Hash, item.MarkerHash))
             throw new IOException("切换未完成");
         j.Append(check(view.Token), item, RescueStage.Scheduled);
         if (check(null).Stage != RescueStage.Scheduled) throw new IOException("切换回读失败");

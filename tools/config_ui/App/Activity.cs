@@ -73,7 +73,43 @@ public partial class EraWindow
         TextBlock Body, TextBlock? Branch, TextBlock? Detail,
         string AccentColor, bool AlertLike);
 
+    const int OpLogLimit = 500;
+    readonly List<string> opLogRecords = [];
     bool followLog = true;
+
+    internal string FormatOpLogsText() => string.Join(Environment.NewLine, opLogRecords);
+
+    void CopyOpLogs()
+    {
+        string text = FormatOpLogsText();
+        if (string.IsNullOrEmpty(text)) return;
+        try
+        {
+            Clipboard.SetText(text);
+            ShowCmdEcho($"[操作记录] 已复制全部 {opLogRecords.Count} 条记录到剪贴板。", CGreen);
+        }
+        catch (System.Runtime.InteropServices.ExternalException)
+        {
+            ShowCmdEcho("[操作记录] 剪贴板忙，请稍后重试或点 ⟨导出⟩ 保存为文件。", COrange);
+        }
+    }
+
+    void ExportOpLogs()
+    {
+        string text = FormatOpLogsText();
+        if (string.IsNullOrEmpty(text)) return;
+        if (PickFolder("选择操作记录 TXT 导出目录") is not string folder) return;
+        try
+        {
+            string path = Path.Combine(folder, $"SRConfig_操作记录_{DateTime.Now:yyyyMMdd_HHmmss}.txt");
+            File.WriteAllText(path, text, new System.Text.UTF8Encoding(true));
+            ShowCmdEcho($"[操作记录] 已导出 {opLogRecords.Count} 条记录至 {path}", CGreen);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            ShowCmdEcho($"[操作记录] 导出失败：{ex.Message}", CRed);
+        }
+    }
 
     void StyleOpLogEntry(OpLogEntryChrome c)
     {
@@ -113,7 +149,8 @@ public partial class EraWindow
         var box = new StackPanel();
         var head = new DockPanel { Margin = new Thickness(0, 0, 0, 3) };
 
-        var time = Txt(DateTime.Now.ToString("HH:mm:ss"), "#6A767E", 11);
+        string timestamp = DateTime.Now.ToString("HH:mm:ss");
+        var time = Txt(timestamp, "#6A767E", 11);
         time.FontFamily = new FontFamily("Consolas");
         time.VerticalAlignment = VerticalAlignment.Center;
         DockPanel.SetDock(time, Dock.Right);
@@ -173,9 +210,14 @@ public partial class EraWindow
         RecentResult.Text = $"[{tag}] {msg}";
         RecentResult.Foreground = Ink(color);
         RecentResult.ToolTip = string.IsNullOrWhiteSpace(sub) ? RecentResult.Text : RecentResult.Text + "\n" + sub;
+        string plainRecord = string.IsNullOrWhiteSpace(sub)
+            ? $"[{timestamp}] [{tag}] {msg}"
+            : $"[{timestamp}] [{tag}] {msg} | {sub.Replace('\r', ' ').Replace('\n', ' ')}";
+        opLogRecords.Add(plainRecord);
+        if (opLogRecords.Count > OpLogLimit) opLogRecords.RemoveAt(0);
         OpLog.Children.Add(card);
         FlashLogTag(tagBlock, arrow);
-        if (OpLog.Children.Count > 60)
+        if (OpLog.Children.Count > OpLogLimit)
         {
             var oldest = (FrameworkElement)OpLog.Children[0];
             if (!followLog) LogScroll.ScrollToVerticalOffset(Math.Max(0,

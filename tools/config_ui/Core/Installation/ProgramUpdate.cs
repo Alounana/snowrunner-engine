@@ -1,4 +1,5 @@
 using System.IO;
+using System.Runtime.InteropServices;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
@@ -167,7 +168,13 @@ internal static partial class PluginTools
     }
 
     const string HidPayload = "candidates/hid.dll", IpPayload = "candidates/iphlpapi.dll";
-    static bool IsProxyPayload(string name) => name is Proxy or HidPayload or IpPayload;
+    static string CanonicalPayloadKey(string name) => name.Replace('\\', '/').ToLowerInvariant() switch {
+        "proxies/version.dll" or "winmm.dll" => Proxy,
+        "proxies/hid.dll" or "candidates/hid.dll" => HidPayload,
+        "proxies/iphlpapi.dll" or "candidates/iphlpapi.dll" => IpPayload,
+        _ => name
+    };
+    static bool IsProxyPayload(string name) => CanonicalPayloadKey(name) is Proxy or HidPayload or IpPayload;
     static string ProxyPayload(string entry) => entry switch {
         "hid.dll" => HidPayload, "iphlpapi.dll" => IpPayload,
         "version.dll" or "dinput8.dll" or Proxy => Proxy,
@@ -192,10 +199,24 @@ internal static partial class PluginTools
     // winmm.dll is the package resource key only. Keep old routes readable for recovery.
     static bool SupportedProxyTarget(string target) => target is "version.dll" or "dinput8.dll" or "hid.dll" or "iphlpapi.dll";
 
-    // A reconstructed route may describe an existing proxy without ever owning it.
-    // Equal bytes alone cannot authorize replacing a host installed by someone else.
-    static bool ProxyWriteAllowed(bool rebuild,bool owned,string? id,Stamp? before) =>
-        before==null ? rebuild || owned : owned && before.Id==id;
+    static bool IsValidPeFile(string path)
+    {
+        try {
+            var info = new FileInfo(path);
+            if (!info.Exists || info.Length < 64 || info.Length > 256L * 1024 * 1024) return false;
+            using var stream = FileAccessBoundary.OpenReadShared(path);
+            using var reader = new System.Reflection.PortableExecutable.PEReader(stream);
+            return reader.PEHeaders.PEHeader != null;
+        } catch (Exception e) when (e is IOException or UnauthorizedAccessException or BadImageFormatException) {
+            return false;
+        }
+    }
+
+    // Proxy ownership is anchored on owned receipt + content hash / verified proxy role;
+    // NTFS file_id changes across disk/folder moves are reported as a notice rather than hard-blocking.
+    static bool ProxyWriteAllowed(bool rebuild,bool owned,string? id,Stamp? before,string? expectedHash=null,bool roleMatches=false) =>
+        before==null ? rebuild || owned :
+        owned && (before.Id==id || (!string.IsNullOrEmpty(expectedHash) && Names.Equals(before.Hash,expectedHash)) || roleMatches);
 
     static Change? Difference(string target,Stamp? before,Payload? provided) =>
         provided==null || provided.Hash==before?.Hash ? null : new(target,before,provided.Bytes);
@@ -226,8 +247,8 @@ internal static partial class PluginTools
             if (expected==null) return new("将逆序撤销中断的程序变更 " + pending,key,false,true);
             if (expected!=key) throw new IOException("事务已变化，请重新预演");
             Idle(bin);
-            using var pins=new UpdatePins(runtime);
-            using var lease = UpdateLease(root);
+            using var pins=new UpdatePins(runtime, bin);
+            using var lease = UpdateLease(root, bin);
             UndoProgram(bin,home,intent,review.Token);
             return new("已恢复更新前的程序",key,false,false);
         }
@@ -243,20 +264,44 @@ internal static partial class PluginTools
         }
         string[] receipts = [Path.Combine(home,@"Runtime\layout.json"),Path.Combine(home,@"Runtime\installed.json")];
         var stamps = receipts.ToDictionary(k=>k,k=>ProgramStamp(Path.Combine(bin,k)));
-        var receipt = stamps.FirstOrDefault(p=>p.Value!=null);
+        bool repair = action=="RepairPrograms";
         byte[] originalRecord=[];
+        Stamp? validReceiptStamp=null;
+        bool receiptRepairNeeded=false;
+        string receiptRepairNotice="";
+        var validReceipts = new List<(string Relative, Stamp Stamp, byte[] Raw)>();
+        var damagedReceipts = new List<string>();
         foreach (var (relative,stamp) in stamps) {
             if (stamp==null) continue;
-            using var validated=ReadInstallation(Path.Combine(bin,relative),out originalRecord,true);
-            if (Sum(originalRecord)!=stamp.Hash || stamp.Hash!=receipt.Value!.Hash)
-                throw new IOException("安装记录冲突或发生变化，请保留双方并核对同次安装备份 " + runtime);
+            try {
+                using var validated=ReadInstallation(Path.Combine(bin,relative),out var raw,true);
+                if (Sum(raw)!=stamp.Hash) throw new IOException("安装记录校验变化");
+                validReceipts.Add((relative, stamp, raw));
+            } catch (Exception e) when (repair && e is IOException or JsonException or KeyNotFoundException or InvalidOperationException or FormatException) {
+                damagedReceipts.Add(relative);
+            }
+        }
+        bool rebuild=false;
+        if (validReceipts.Count > 0 && validReceipts.All(v => v.Stamp.Hash == validReceipts[0].Stamp.Hash)) {
+            validReceiptStamp = validReceipts[0].Stamp;
+            originalRecord = validReceipts[0].Raw;
+            if (damagedReceipts.Count > 0) {
+                receiptRepairNeeded = true;
+                receiptRepairNotice = $"检测到单边安装记录受损（{string.Join("、", damagedReceipts)}），将以完好记录重建修复并备份原损坏件";
+            }
+        } else if (validReceipts.Count == 0 && damagedReceipts.Count == 0) {
+            rebuild = true;
+        } else if (repair) {
+            rebuild = true;
+            receiptRepairNeeded = true;
+            receiptRepairNotice = validReceipts.Count > 1
+                ? "检测到双安装记录内容不一致，将按当前目录重建安装记录并备份旧记录"
+                : "检测到安装记录均已损坏，将按当前目录重建安装记录并备份原损坏件";
+        } else {
+            throw new IOException("安装记录冲突或发生变化，请保留双方并核对同次安装备份，或使用「修复程序」重建安装记录 " + runtime);
         }
         var present = InstallInventory(bin,home);
         CheckProgramLocation(home,present);
-        bool rebuild=receipt.Value==null;
-        if (rebuild)
-            foreach (var old in new[]{"SR_Logs",".SRConfig","_backups"})
-                if (LayoutItem(Path.Combine(bin,old),true)) throw new IOException("保留开发期目录 "+old);
         using var doc = rebuild ? RebuildRoute(bin,home,present,hostedPath) : JsonDocument.Parse(originalRecord);
         var r = doc.RootElement;
         string Field(string key) => r.GetProperty(key).GetString() ?? throw new IOException(key);
@@ -280,12 +325,10 @@ internal static partial class PluginTools
         if (Field("state")!="complete" || r.GetProperty("layout_version").GetInt32()!=2 ||
             !addMarker && (marker!=null)!=(Field("mode")=="hosted"))
             throw new IOException("请先核对加载方式 " + home);
-        if (LayoutItem(Path.Combine(bin,"_backups"),true) && LayoutItem(Path.Combine(bin,LastDeploy),false))
-            throw new IOException("请保留开发部署现场 " + bin);
+        bool hasLastDeploy = LayoutItem(Path.Combine(bin,"_backups"),true) && LayoutItem(Path.Combine(bin,LastDeploy),false);
         string backups = Path.Combine(root,"Backups");
         if (LayoutItem(backups,true))
             foreach (string group in Directory.EnumerateDirectories(backups)) {
-                NoLink(group);
                 foreach (string name in new[]{"pending.json","ACTIVE_DEFAULT_PROFILE.json","ACTIVE_POWER_TEST.json"})
                     if (LayoutItem(Path.Combine(group,name),false)) throw new IOException("请先恢复保存或测试状态 " + group);
             }
@@ -299,7 +342,6 @@ internal static partial class PluginTools
         var record = JsonNode.Parse(r.GetRawText())!;
         var rows = record["files"]!.AsArray().ToDictionary(row=>row!["rel_dest"]!.GetValue<string>(),row=>row!,Names);
         string build = Field("build_id");
-        bool repair = action=="RepairPrograms";
         string gameHash=GameEvidence;
         bool dev=development!=null;
         if (dev && (action!="Update" || removed!=null || rebuild && !present.Any(i=>i.PathName==engine)))
@@ -347,8 +389,10 @@ internal static partial class PluginTools
             supported?"游戏版本匹配，实际运行待验证":(unknownSteamNotice ?? "游戏适配尚未验证，仅管理已装文件"),
             origin=="own"?"自有入口 · "+entry:"沿用已有宿主，请确认实际扫描 "+engine,
             "保留已有个人配置和未知文件" };
+        if (hasLastDeploy) lines.Add("提示：检测到开发部署记录 _backups\\last_deploy.json，已保留原件。");
         if (removed!=null) lines.Add("重新安装，保留个人数据和旧隔离区，结束本次卸载恢复");
         if (coexist) lines.Add("手动共存 · 仅维护已登记的本套入口，保留第三方宿主");
+        if (receiptRepairNotice!="") lines.Add(receiptRepairNotice);
         if (rebuild) lines.Add("重建记录，原有程序不登记为工具写入");
         if (addMarker) {
             lines.Add("补回托管保护 SR_Hosted.v2");
@@ -357,7 +401,7 @@ internal static partial class PluginTools
         if (dev) lines.Add("本地门禁 · "+string.Join("、",programs.Keys));
         else if (packageWarning!="") lines.Add(packageWarning);
         else if (package!="") lines.Add("发行包 · "+build+" · "+package);
-        var evidence = new List<string> { removed?.ToString() ?? "",receipt.Value?.Hash ?? "",package,build,game.ToString(),gameHash,hostedPath,marker?.ToString() ?? "" };
+        var evidence = new List<string> { removed?.ToString() ?? "",validReceiptStamp?.Hash ?? "",package,build,game.ToString(),gameHash,hostedPath,marker?.ToString() ?? "",receiptRepairNeeded.ToString() };
         if (rescue!=null) evidence.Add(rescue.Token+rescueStamp);
         var active=rescue?.Locked==true ? rescue.Last!.Case : null;
         if (active!=null) lines.Add($"保留 [666] 第 {active.Round} 轮 {active.Policy}，配置只读，重启游戏后重新核实");
@@ -397,23 +441,45 @@ internal static partial class PluginTools
                 lines.Add("保留现场，不安装、更新或补回 winmm.dll。请核对已有宿主，勿叠加入口。");
                 continue;
             }
-            if (repair && before!=null) {
-                bool role=ProgramRole(path,name,before.Hash);
-                if (!role) partial=true;
-                if (name=="SRConfig.exe")
-                    lines.Add("无法启动时请先核对单文件解压目录。确认终端损坏后，将原件备份到游戏外，再从可信发行包修复。");
-                lines.Add((role?"保留现有文件 ":new FileInfo(path).Length==0?
-                    "零字节程序，保留原件，请核对备份 ":"身份未确认，可能损坏或为其他程序，请核对原件 ")+target);
-                continue;
+            bool roleOk = before != null && ProgramRole(path, name, before.Hash);
+            bool repairingDamaged = false;
+            if (repair && before != null) {
+                bool hashMatches = hash.Length == 64 && Names.Equals(before.Hash, hash);
+                if (roleOk && (hash == "" || hashMatches)) {
+                    lines.Add("保留完好文件 " + target);
+                    continue;
+                }
+                bool isDamagedBinary = new FileInfo(path).Length == 0 || !IsValidPeFile(path);
+                bool canRepairOverwrite = isDamagedBinary || roleOk || (!IsProxyPayload(name) && (owned || target == engine || target == front));
+                if (!canRepairOverwrite) {
+                    partial = true;
+                    lines.Add("检测到第三方有效程序或来源不明文件，保留原件 " + target);
+                    continue;
+                }
+                repairingDamaged = true;
+                if (name == "SRConfig.exe")
+                    lines.Add("检测到终端程序损坏或校验异常，将先备份原件再从可信来源修复替换。");
+                else
+                    lines.Add((new FileInfo(path).Length == 0
+                        ? "检测到零字节损坏文件，将备份原件并重写修复 "
+                        : isDamagedBinary ? "检测到损坏或截断的二进制文件，将备份原件并重写修复 "
+                        : "检测到文件校验与登记不一致，将备份原件并重写修复 ") + target);
             }
-            if (IsProxyPayload(name) && !ProxyWriteAllowed(rebuild,owned,row["file_id"]?.ToString(),before)) {
+            bool proxyIdMigrated = IsProxyPayload(name) && before != null && owned && before.Id != row["file_id"]?.ToString();
+            if (IsProxyPayload(name) && !ProxyWriteAllowed(rebuild,owned,row["file_id"]?.ToString(),before,hash,roleOk || repairingDamaged)) {
                 partial=true;
                 lines.Add("入口来源或文件身份未确认，保留现状，请核对宿主 "+target);
                 continue;
             }
+            if (proxyIdMigrated)
+                lines.Add("提示：检测到目录迁移或文件身份变化，已按内容哈希与程序角色核对放行 " + target);
             Payload source;
-            try { source = repair ? RestoreProgram(root,name,hash,programs.GetValueOrDefault(name),lines.Add) : programs[name]; }
-            catch (IOException e) when (repair) { partial=true; lines.Add("无法补回 "+target+" · "+e.Message); continue; }
+            try {
+                if (repair) source = RestoreProgram(root,name,hash,programs.GetValueOrDefault(name),lines.Add);
+                else if (programs.TryGetValue(name, out var pkgPayload)) source = pkgPayload;
+                else { partial=true; lines.Add("所选发行包未包含该组件，保留现状 "+target); continue; }
+            }
+            catch (IOException e) when (repair) { partial=true; lines.Add("无法补回或修复 "+target+" · "+e.Message); continue; }
             if (IsProxyPayload(name) && !ProxyImage(source.Bytes,name)) {
                 partial=true; lines.Add("恢复来源与入口不符，保留现场 "+target); continue;
             }
@@ -433,7 +499,7 @@ internal static partial class PluginTools
                     continue;
                 }
             }
-            if (before!=null && !ProgramRole(path,name,before.Hash)) {
+            if (before!=null && !roleOk && !repairingDamaged) {
                 keepEngine |= name==EngineName;
                 keepFront |= target==front;
                 partial=true; lines.Add("保留身份不符的程序 "+target);
@@ -444,8 +510,8 @@ internal static partial class PluginTools
                 partial=true; lines.Add("保留可能共用的入口，请先核实宿主 "+target);
                 continue;
             }
-            if (before!=null && before.Hash!=hash) {
-                bool modified=owned && hash.Length==64 && before.Id==row["file_id"]?.ToString();
+            if (before!=null && before.Hash!=hash && !repairingDamaged) {
+                bool modified=owned && hash.Length==64 && (before.Id==row["file_id"]?.ToString() || roleOk);
                 if (modified) modifiedTargets.Add(target);
                 if (!modified || !(replace?.Contains(target)==true || action=="UpdateModified" && name==EngineName)) {
                     partial=true;
@@ -456,7 +522,7 @@ internal static partial class PluginTools
                 }
             }
             changes.Add(change);
-            lines.Add($"{(before==null?"新增":"备份替换")} {target} · {source.Source} · {before?.Hash[..12] ?? "缺失"} → {source.Hash[..12]}");
+            lines.Add($"{(before==null?"新增":repairingDamaged?"备份修复":"备份替换")} {target} · {source.Source} · {before?.Hash[..12] ?? "缺失"} → {source.Hash[..12]}");
         }
         void Limit(string target,string reason) {
             if (changes.RemoveAll(c=>c.Target==target)==0) return;
@@ -476,7 +542,7 @@ internal static partial class PluginTools
         if (removed!=null && !changes.Any(c=>c.Target==engine))
             throw new IOException("卸载后未能重新安装引擎，请核对占用或先恢复卸载 "+engine);
         if (changes.Any(c=>c.Target==engine || c.Target==entry)) CheckLaunchPath(root);
-        bool recordsMissing=stamps.Values.Any(v=>v==null);
+        bool recordsNeedWrite=stamps.Values.Any(v=>v==null) || receiptRepairNeeded;
         List<Change> settings=[];
         if (active==null && (repair || rebuild && !dev)) {
             try { settings=MissingSettings(bin,home,backups,lines,evidence,()=>partial=true); }
@@ -485,11 +551,11 @@ internal static partial class PluginTools
                 lines.Add("无法核对配置，保留原件，请检查 Config 权限及路径 "+e.Message);
             }
         }
-        if (recordsMissing && !rebuild) lines.Add("补回缺失的安装记录");
-        bool changed=changes.Count>0 || settings.Count>0 || recordsMissing;
+        if (recordsNeedWrite && !rebuild) lines.Add(receiptRepairNeeded ? "修复受损安装记录" : "补回缺失的安装记录");
+        bool changed=changes.Count>0 || settings.Count>0 || recordsNeedWrite;
         string summary=partial?"部分组件保留或无法补回":changed?
-            (removed!=null?"重新安装":rebuild?"重建插件":repair || changes.Any(c=>c.Before==null) || recordsMissing?"修复插件":"更新插件"):
-            repair?"没有需要补回的文件":"与所选发行包一致";
+            (removed!=null?"重新安装":rebuild?"重建插件":repair || changes.Any(c=>c.Before==null) || recordsNeedWrite?"修复插件":"更新插件"):
+            repair?"没有需要补回或修复的文件":"与所选发行包一致";
         lines.Insert(0,summary);
         bool self = changes.Any(c=>c.Target==front && Names.Equals(Path.Combine(bin,front),Environment.ProcessPath));
         evidence.AddRange(changes.Select(c=>c.Target));
@@ -499,12 +565,18 @@ internal static partial class PluginTools
         if (expected!=token || self) throw new IOException("目标变化或正在使用，请退出游戏目录内的终端，从游戏外的可信发行包重新预演");
         if (!changed) return new(report,token,false,false,Partial:partial);
         Idle(bin);
-        using var binPins=new UpdatePins(bin);
-        if (!existingHome && !CreateDirectoryW(NativePath(root),IntPtr.Zero)) throw new IOException(root);
-        using var rootPins=new UpdatePins(root);
-        if (!hasRuntime && !CreateDirectoryW(NativePath(runtime),IntPtr.Zero)) throw new IOException(runtime);
-        using var runtimePins=new UpdatePins(runtime);
-        using var busy = UpdateLease(root);
+        using var binPins=new UpdatePins(bin, bin);
+        if (!existingHome && !CreateDirectoryW(NativePath(root),IntPtr.Zero)) {
+            int err = Marshal.GetLastWin32Error();
+            throw new IOException(FileAccessBoundary.FormatWin32AccessFailure("创建插件目录", root, err));
+        }
+        using var rootPins=new UpdatePins(root, bin);
+        if (!hasRuntime && !CreateDirectoryW(NativePath(runtime),IntPtr.Zero)) {
+            int err = Marshal.GetLastWin32Error();
+            throw new IOException(FileAccessBoundary.FormatWin32AccessFailure("创建 Runtime 目录", runtime, err));
+        }
+        using var runtimePins=new UpdatePins(runtime, bin);
+        using var busy = UpdateLease(root, bin);
         if (UpdatePrograms(bin,package,action,null,replace,hostedPath,development).Token!=token) throw new IOException("预演已变化，请重新核对");
         IEnumerable<Change> Records(Dictionary<string,Stamp> staged)
         {
@@ -527,14 +599,14 @@ internal static partial class PluginTools
             record["game_bin"]=bin;
             var bytes = JsonSerializer.SerializeToUtf8Bytes(record);
             foreach (var key in receipts)
-                if (changes.Count>0 || stamps[key]==null)
-                    yield return new(key,stamps[key],changes.Count==0 && !rebuild
+                if (changes.Count>0 || stamps[key]==null || receiptRepairNeeded)
+                    yield return new(key,stamps[key],changes.Count==0 && !rebuild && !receiptRepairNeeded
                         ? originalRecord : bytes);
         }
         string vault = CommitPrograms(bin,home,changes,Records,verifyStage:(target,path,hash)=>{
             if (targets.TryGetValue(target,out var name) && !ProgramRole(path,name,hash))
                 throw new IOException("载荷与程序用途不符 "+name);
-        },rebuild:recordsMissing,removed:removed,rescue:rescueStamp);
+        },rebuild:recordsNeedWrite,removed:removed,rescue:rescueStamp);
         if (vault!="") lines.Add("已提交，程序备份 "+vault);
         foreach (var file in settings) {
             try { PublishMissing(bin,file); }

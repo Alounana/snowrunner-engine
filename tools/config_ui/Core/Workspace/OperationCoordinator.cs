@@ -22,7 +22,8 @@ internal enum WriteOperationKind
 internal enum ReadDomain
 {
     Rescue,
-    Evidence
+    Evidence,
+    Settings
 }
 
 /// <summary>
@@ -75,6 +76,7 @@ internal sealed class OperationCoordinator : IDisposable
     readonly Action<Exception>? unhandledErrorSink;
 
     WriteOperationKind activeWrite = WriteOperationKind.None;
+    TaskCompletionSource<bool>? writeDrainTcs;
     long epoch;
     bool stopped;
 
@@ -210,6 +212,7 @@ internal sealed class OperationCoordinator : IDisposable
     {
         if (kind == WriteOperationKind.None)
             throw new ArgumentException("Write operation kind must not be None.", nameof(kind));
+        CancellationTokenSource? toCancel = null;
         lock (gate)
         {
             if (stopped || activeWrite != WriteOperationKind.None)
@@ -217,24 +220,29 @@ internal sealed class OperationCoordinator : IDisposable
                 lease = null;
                 return false;
             }
-            if (!allowIfReadingRescue && kind is WriteOperationKind.RescueWrite
+            if (kind is WriteOperationKind.RescueWrite
                     or WriteOperationKind.RescueCautiousSwitch
                     or WriteOperationKind.RescueDisableMaskSwitch
                     or WriteOperationKind.RescueScenePreserve &&
                 readSlots[ReadDomain.Rescue].ActiveCts != null)
             {
-                lease = null;
-                return false;
+                var slot = readSlots[ReadDomain.Rescue];
+                slot.ScopeGeneration++;
+                toCancel = slot.ActiveCts;
+                slot.ActiveCts = null;
             }
             activeWrite = kind;
+            writeDrainTcs = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
             lease = new WriteLease(this, kind, epoch);
         }
+        CancelQuietly(toCancel);
         NotifyStateChanged();
         return true;
     }
 
-    public bool TryBeginRead(ReadDomain domain, out ReadLease? lease, bool rejectIfWriteActive = true)
+    public bool TryBeginRead(ReadDomain domain, out ReadLease? lease, bool rejectIfWriteActive = true, bool cancelPrevious = true)
     {
+        CancellationTokenSource? toCancel = null;
         lock (gate)
         {
             if (stopped)
@@ -250,14 +258,21 @@ internal sealed class OperationCoordinator : IDisposable
             var slot = readSlots[domain];
             if (slot.ActiveCts != null)
             {
-                lease = null;
-                return false;
+                if (!cancelPrevious)
+                {
+                    lease = null;
+                    return false;
+                }
+                slot.ScopeGeneration++;
+                toCancel = slot.ActiveCts;
+                slot.ActiveCts = null;
             }
             var linked = CancellationTokenSource.CreateLinkedTokenSource(shutdownCts.Token);
             slot.ActiveCts = linked;
             long id = ++slot.ActiveTokenId;
             lease = new ReadLease(this, domain, linked, id, slot.ScopeGeneration, epoch);
         }
+        CancelQuietly(toCancel);
         NotifyStateChanged();
         return true;
     }
@@ -283,6 +298,20 @@ internal sealed class OperationCoordinator : IDisposable
         }
         NotifyStateChanged();
         return true;
+    }
+
+    /// <summary>
+    /// 无轮询等待当前活跃独占写事务结束（若无活跃写事务则立即返回）。
+    /// </summary>
+    public Task WaitForActiveWriteAsync(CancellationToken ct = default)
+    {
+        Task? waitTask;
+        lock (gate)
+        {
+            if (activeWrite == WriteOperationKind.None || writeDrainTcs == null) return Task.CompletedTask;
+            waitTask = writeDrainTcs.Task;
+        }
+        return ct.CanBeCanceled ? waitTask.WaitAsync(ct) : waitTask;
     }
 
     /// <summary>
@@ -441,15 +470,19 @@ internal sealed class OperationCoordinator : IDisposable
 
     void ReleaseWrite(WriteOperationKind kind)
     {
+        TaskCompletionSource<bool>? drain = null;
         bool changed = false;
         lock (gate)
         {
             if (activeWrite == kind)
             {
                 activeWrite = WriteOperationKind.None;
+                drain = writeDrainTcs;
+                writeDrainTcs = null;
                 changed = true;
             }
         }
+        drain?.TrySetResult(true);
         if (changed) NotifyStateChanged();
     }
 

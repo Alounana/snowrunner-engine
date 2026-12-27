@@ -88,17 +88,15 @@ public partial class EraWindow
                 throw new InvalidOperationException("read changed fixture");
             File.Copy(Path.Combine(input, "异常", "SR_Engine.asi"), Path.Combine(root, "SR_Plugin", "SR_Engine.asi"), true);
             var unknown = new Draft(root);
-            if (unknown.Version?.ReadOnly != true || unknown.Values.Count == 0 ||
-                unknown.Values.Values.Any(v => v.Available || v.CanAppend) || unknown.Changes.Any())
-                throw new InvalidOperationException("unknown engine writable");
-            var field = unknown.Values.Values.First();
-            bool refused = false;
-            try { unknown.Set(field, field.F.Default, true); }
-            catch (InvalidOperationException) { refused = true; }
-            if (!refused) throw new IOException("accepted unknown field");
-            if (unknown.CanUndo || unknown.Changes.Any()) throw new IOException("changed read-only draft");
-            try { _ = SavePlan.Create(unknown); throw new InvalidOperationException("unknown engine save"); }
-            catch (IOException) { }
+            if (unknown.Version?.EngineState != "Unknown" || string.IsNullOrEmpty(unknown.Version.VersionNotice) ||
+                unknown.Values.Count == 0 || unknown.Changes.Any())
+                throw new InvalidOperationException("unknown engine status mismatch");
+            var field = unknown.Values.Values.First(v => v.Available);
+            unknown.Set(field, field.Current == 1 ? 0 : 1, field.CanAppend);
+            var unknownPlan = SavePlan.Create(unknown);
+            if (unknownPlan.Files.Length == 0 || string.IsNullOrEmpty(unknownPlan.Notice))
+                throw new IOException("unknown engine should stay editable with notice");
+            unknown.Reset();
             string output = PluginTools.ExportIni(root, Path.Combine(root, "export")).Split('\n')[0];
             foreach (string name in unknown.Files.Keys)
                 if (!File.ReadAllBytes(unknown.Version.Layout.Target(name)).SequenceEqual(File.ReadAllBytes(Path.Combine(output, name))))
@@ -155,19 +153,22 @@ public partial class EraWindow
         Check(torque.Rows.Single() is { Line: 5, Token: "6.2500", ColdToken: "6.2500" }, "BOM and comments");
         Check(delay.Rows.Single().ColdToken == "2.75 # 等待" && delay.Hot == 2.75m, "Tweak comments");
         Check(torque.Opening == 6.25m && delay.Opening == 2.75m && !draft.Changes.Any(), "opening");
-        Check(Get("240Hz", "DriveOverspeed") is { Cold: 2, Hot: null, Available: false }, "cold prefix");
-        Check(Get("SR_Tweaks", "Fuel") is { Cold: 1, Hot: null, Available: false }, "boolean shorthand");
-        Check(Get("SR_Coop", "Enabled") is { Cold: 0, Hot: 1, Available: false }, "duplicate last valid");
+        Check(Get("240Hz", "DriveOverspeed") is { Cold: 2, Hot: null, Available: true, NeedsRepair: true }, "cold prefix editable with repair warning");
+        Check(Get("SR_Tweaks", "Fuel") is { Cold: 1, Hot: null, Available: true, NeedsRepair: true }, "boolean shorthand editable with repair warning");
+        Check(Get("SR_Coop", "Enabled") is { Cold: 0, Hot: 1, Available: true, HasDuplicates: true }, "duplicate editable with cleanup warning");
         Check(Get("SR_Coop", "Enabled").Rows.Select(r => r.Line).SequenceEqual([1, 3]), "line numbers");
-        Check(Get("SR_Coop", "CoopSendRateHz").Opening == 10 &&
-              draft.Preview(Get("SR_Coop", "Enabled").Schema)["CoopSendRateHz"] == 20, "normalized preview");
-        foreach (var locked in new[] { Get("SR_Coop", "Enabled"), Get("240Hz", "WaterBuoyancy"),
-                                       Get("SR_Tweaks", "Fuel"), Get("SR_Tweaks", "FuelMultiplier") })
+        Check(Get("SR_Coop", "CoopSendRateHz").Opening == 10 && Get("SR_Coop", "CoopSendRateHz").Available &&
+              Get("SR_Coop", "CoopSendRateHz").OutOfRange &&
+              draft.Preview(Get("SR_Coop", "Enabled").Schema)["CoopSendRateHz"] == 20, "normalized preview and editable out-of-range");
+        foreach (var repairable in new[] { Get("SR_Coop", "Enabled"), Get("240Hz", "WaterBuoyancy"),
+                                           Get("SR_Tweaks", "Fuel"), Get("SR_Tweaks", "FuelMultiplier") })
         {
-            bool refused = false;
-            try { draft.Set(locked, locked.F.Default); } catch (InvalidOperationException) { refused = true; }
-            Check(refused, locked.F.Key);
+            Check(repairable.Available && repairable.Warning != null, repairable.F.Key + " should be editable with warning");
+            draft.Set(repairable, repairable.F.Default, repairable.CanAppend);
         }
+        var repairPlan = SavePlan.Create(draft);
+        Check(repairPlan.Files.Length == 3, "repairable entries produce clean save plan");
+        draft.Reset();
         Check(draft.Preview(torque.Schema)["WaterBuoyancy"] == 2, "follow");
         draft.Set(Get("240Hz", "WaterDrag"), 3);
         Check(draft.Preview(torque.Schema)["WaterBuoyancy"] == 3 && draft.Changes.Count() == 1, "derived");

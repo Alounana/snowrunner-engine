@@ -18,9 +18,8 @@ static class LoaderChainTests
     const string Plugins = @"plugins\SR_Plugin\SR_Engine.asi", Mods = @"mods\SR_Engine.dll";
     static IEnumerable<Sample> Cases(string package)
     {
+        _ = package;
         yield return new("own", Version, null, null, @"SR_Plugin\SR_Engine.asi");
-        yield return new("bundled", Input, null, null, Plugins);
-        yield return new("existing", Input, Path.Combine(package, "ThirdParty/ASI-Loader/dinput8.dll"), Bundled, Plugins);
         yield return new("ual974", Input, "build/ual974-test.bin",
             "031A3E5576D91DCE1E438D36B9A3D462C7334AB4791990A8FF1E3DDC0E132DAF", Plugins);
         string Ref(string path) => Path.GetFullPath(Path.Combine("../参考资料", path));
@@ -120,7 +119,7 @@ static class LoaderChainTests
             trial.Observe();
             log(trial.Observation);
             string expected = sample.Name switch {
-                "own" or "bundled" => "", "next" => "A", "smt" or "existing" or "ual974" => "ABCEF",
+                "own" => "", "next" => "A", "smt" or "ual974" => "ABCEF",
                 "spotter" => "ABCD", _ => sample.Neighbor ? "D" : "ABCDEF"
             };
             const string prefix = "SR_Probe_";
@@ -140,7 +139,6 @@ static class LoaderChainTests
         var choice = trial.Finish();
         Check(!Trial.Pending(bin) && !Directory.EnumerateFiles(bin, "SR_Probe_*", SearchOption.AllDirectories).Any(), "trial residue");
         Check((choice.Entry == "Auto") == (sample.Source == null), "wrong host decision");
-        if (sample.Name == "bundled") choice = new("Universal");
         var plan = Preview(choice);
         Check(Trial.EnvironmentKey(before) == Trial.EnvironmentKey(plan), "changed trial environment");
         PluginTools.Install(plan).GetAwaiter().GetResult();
@@ -185,9 +183,10 @@ static class LoaderChainTests
         {
             var package = Path.Combine(root, "package");
             ZipFile.ExtractToDirectory(archive, package);
-            foreach (var name in new[] { "SR_Engine.asi", "winmm.dll" })
-                Check(PluginTools.Digest(Path.Combine(package, name)) == PluginTools.Digest(Path.Combine("build", name)), name);
-            Check(PluginTools.Digest(Path.Combine(package, "ThirdParty/ASI-Loader/dinput8.dll")) == Bundled, "UAL");
+            Check(PluginTools.Digest(Path.Combine(package, "SR_Engine.asi")) == PluginTools.Digest(Path.Combine("build", "SR_Engine.asi")), "SR_Engine.asi");
+            Check(PluginTools.Digest(Path.Combine(package, "proxies/version.dll")) == PluginTools.Digest(Path.Combine("build", "winmm.dll")), "proxies/version.dll");
+            Check(PluginTools.Digest(Path.Combine(package, "proxies/hid.dll")) == PluginTools.Digest(Path.Combine("build/candidates", "hid.dll")), "proxies/hid.dll");
+            Check(PluginTools.Digest(Path.Combine(package, "proxies/iphlpapi.dll")) == PluginTools.Digest(Path.Combine("build/candidates", "iphlpapi.dll")), "proxies/iphlpapi.dll");
             File.Copy("tools/config_ui/Tests/loader_chain_host.c", Path.Combine(root, "host.c"));
             foreach (var entry in new[] { Version, Power, Input }) Compile(root, entry);
             foreach (var sample in Cases(package))

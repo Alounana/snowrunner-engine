@@ -56,19 +56,38 @@ public partial class EraWindow
         }
     }
 
-    static bool IsCommandText(string raw)
+    bool IsRegisteredNumericCommand(string[] parts)
+    {
+        if (parts.Length is not (1 or 2) || !parts[0].All(char.IsDigit) || !int.TryParse(parts[0], out int id))
+            return false;
+        if (parts.Length == 1)
+        {
+            if (id is 0 or (>= 10 and <= 12) or (>= 20 and <= 22) or (>= 25 and <= 38)
+                or (>= 100 and <= 111) or 666 or (>= 900 and <= 904) or 999)
+                return true;
+            return rows.Any(r => r.Id == id);
+        }
+        if (id == 23) return parts[1].All(char.IsDigit) && int.TryParse(parts[1], out int lvl) && lvl is >= 0 and <= 3;
+        if (id == 28) return parts[1].All(char.IsDigit) && int.TryParse(parts[1], out _);
+        if (id is >= 29 and <= 38) return parts[1].All(char.IsDigit);
+        return rows.Any(r => r.Id == id) && (parts[1].All(char.IsDigit) || IniEntry.Number(parts[1], out _));
+    }
+
+    bool IsCommandText(string raw)
     {
         var t = raw.Trim();
         if (t.Length == 0) return false;
         var lower = t.ToLowerInvariant();
-        if (lower is "diff" or "undo" or "reset" or "clear" or "exit" or "quit" or "help" or "?" or "home") return true;
+        if (lower is "diff" or "undo" or "reset" or "clear" or "exit" or "quit" or "help" or "?" or "home" or "reload" or "f9" or "ctrl+f9")
+            return true;
         var parts = t.Split(' ', StringSplitOptions.RemoveEmptyEntries);
-        return parts.Length is 1 or 2 && parts.All(p => p.All(char.IsDigit));
+        return IsRegisteredNumericCommand(parts);
     }
 
     void RunCommand()
     {
         if (ActiveScope != null) return;
+        DismissInlineEditor(commit: true, refresh: false);
         searchDebounceTimer?.Stop();
         imeComposing = false;
         var raw = CmdInput.Text.Trim();
@@ -89,7 +108,7 @@ public partial class EraWindow
         if (lower is "reset" or "902") { ClearCmd(refresh: CountTotalChanges() == 0 && !draft.CanUndo); DoReset(); return; }
         if (lower is "clear") { ClearDetailFilters(); selectedGroup = null; ClearCommonFilters(); ClearCmd(); LogOp("筛选", "已清空筛选条件", CBlue); return; }
         if (lower is "exit" or "quit" or "999") { Close(); return; }
-        if (lower is "home" or "000" or "0") { ListScroll.ScrollToTop(); navIndex = 0; openCategories.Clear(); ClearCommonFilters(); ClearCmd(); LogOp("切页", "进入 [000] 主界面", CBlue); return; }
+        if (lower is "home" or "000" or "0") { ListScroll.ScrollToTop(); navIndex = 0; ClearCommonFilters(); ClearCmd(); LogOp("切页", "进入 [000] 主界面", CBlue); return; }
         if (lower is "reload" or "f9" or "ctrl+f9") { ClearCmd(); RequestReload(); return; }
         if (lower is "help" or "?")
         {
@@ -120,7 +139,7 @@ public partial class EraWindow
         }
 
         var parts = raw.Split(' ', StringSplitOptions.RemoveEmptyEntries);
-        if (parts.Length is 1 or 2 && parts.All(p => p.All(char.IsDigit)) && int.TryParse(parts[0], out int id))
+        if (IsRegisteredNumericCommand(parts) && int.TryParse(parts[0], out int id))
         {
             if (id is >= 29 and <= 38)
             {
@@ -177,20 +196,26 @@ public partial class EraWindow
                 if (selectedGroup != row) selectedGroup = null;
                 if (navIndex == 0 || navIndex > 1 && navIndex != row.Page + 2) navIndex = row.Page + 2;
                 if (parts.Length == 1) ApplyChoice(row);
-                else if (row.Quick is { } q && int.TryParse(parts[1], out int n) && n >= 1 && n <= q.F.Options.Count)
-                    ApplyChoice(row, q.F.Options.Values.ElementAt(n - 1));
+                else if (row.Quick is { } q)
+                {
+                    if (parts[1].All(char.IsDigit) && int.TryParse(parts[1], out int n) && n >= 1 && n <= q.F.Options.Count)
+                        ApplyChoice(row, q.F.Options.Values.ElementAt(n - 1));
+                    else if (IniEntry.Number(parts[1], out decimal rawVal) && q.F.CanWriteRaw(rawVal))
+                        ApplyChoice(row, rawVal);
+                    else
+                    {
+                        LogOp("错误", "该项数值或档位无效，请输入有效数字或点选可用选项。", CRed);
+                        ShowCmdEcho($"[错误] [{row.Id:00}] {row.Title} 数值或档位无效。", CRed, shake: true);
+                    }
+                }
                 else
                 {
-                    LogOp("错误", "该项没有此档位，请点选可用选项。", CRed);
-                    ShowCmdEcho($"[错误] [{row.Id:00}] {row.Title} 没有该档位。", CRed, shake: true);
+                    LogOp("错误", "该项不支持快捷数值，请直接输入编号切换开关。", CRed);
+                    ShowCmdEcho($"[错误] [{row.Id:00}] {row.Title} 不支持快捷档位。", CRed, shake: true);
                 }
                 ClearCmd();
                 return;
             }
-            LogOp("错误", $"未识别指令 {raw}（输入 help 查看指令）", CRed);
-            ShowCmdEcho($"[错误] 未识别指令「{raw}」，输入 help 查看可用指令。", CRed, shake: true);
-            ClearCmd();
-            return;
         }
 
         if (navIndex == 0) navIndex = 1;

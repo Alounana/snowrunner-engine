@@ -4,6 +4,12 @@ using System.Text.Json;
 
 internal static partial class PluginTools
 {
+    internal static (string Build, string Identity) ReadEngineBuildAndIdentityForTest(string bin)
+    {
+        var j = RescueJournal.Open(bin, ResolveLayout(bin));
+        return (j.Build, j.Identity);
+    }
+
     internal static void CheckHealthRecords(string root,string source)
     {
         void Require(bool ok,string why) { if (!ok) throw new IOException("Health "+why); }

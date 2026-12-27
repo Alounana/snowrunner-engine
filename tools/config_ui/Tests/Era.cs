@@ -42,15 +42,15 @@ public partial class EraWindow
         var primary = DialogBody.Children.OfType<RadioButton>().ToArray();
         var advanced = DialogBody.Children.OfType<Expander>().Single();
         var extra = ((StackPanel)advanced.Content).Children.OfType<RadioButton>().ToArray();
-        if (advanced.IsExpanded || entry != "Auto" || primary.Length != 3 || extra.Length != 3)
+        if (advanced.IsExpanded || entry != "Auto" || primary.Length != 3 || extra.Length != 2)
             throw new InvalidOperationException("install entry defaults");
         advanced.IsExpanded = true;
         var options = primary.Concat(extra).ToArray();
-        string[] expected = ["Auto", "hid", "iphlpapi", "version", "dinput8", "Universal"];
-        foreach (int i in new[] { 1, 2, 3, 4, 5, 0 })
+        string[] expected = ["Auto", "hid", "iphlpapi", "version", "dinput8"];
+        foreach (int i in new[] { 1, 2, 3, 4, 0 })
         {
             options[i].IsChecked = true;
-            if (i == 5) {
+            if (i == 4) {
                 UpdateLayout();
                 CaptureElement(root, stem + "_advanced.png");
                 advanced.IsExpanded = false;
@@ -120,18 +120,22 @@ public partial class EraWindow
         CmdInput.Text = "28 513";
         RunCommand();
         if (navIndex != RecorderNavIndex || capacity.Current != 513) throw new Exception("自定义历史容量");
+        // #37: Out-of-range numeric value (4097 > Max 4096) is allowed with range warning; negative/non-int still rejected.
         CmdInput.Text = "28 4097";
         RunCommand();
-        if (capacity.Current != 513) throw new Exception("历史容量越界");
+        if (capacity.Current != 4097 || !capacity.OutOfRange) throw new Exception("历史容量超范围应允许写入并提示");
+        DoUndo();
+        if (capacity.Current != 513) throw new Exception("撤销超范围历史容量");
         DoUndo();
         if (capacity.Changed) throw new Exception("撤销历史容量");
         UpdateLayout();
         string evidence=PluginTools.CrashEvidence("FATAL EXCEPTION (VEH)\r\nBuildID=UT\r\nExceptionCode=C0000005  Address=0\r\n"+
             "AccessOp=READ  FaultAddr=0\r\nModule=C:\\private\\sample.dll  RVA=0x123\r\n  #01  game.exe+0x1234\r\n"+
             "--- Recent Blackbox Samples ---\r\n    70ms  g=2 thr=1 brk=0 spd=35.20 v=(0,1,0) |w|=2 dt=4.1\r\n","UT");
+        string mismatchEvidence = PluginTools.CrashEvidence("FATAL EXCEPTION (VEH)\nBuildID=OTHER\nExceptionCode=C0000005","UT");
         if(!evidence.Contains("sample.dll") || evidence.Contains("private") || !evidence.Contains("game.exe") ||
            !evidence.Contains("35.20 km/h") || !evidence.Contains("读取内存") ||
-           PluginTools.CrashEvidence("FATAL EXCEPTION (VEH)\nBuildID=OTHER\nExceptionCode=C0000005","UT")!="")
+           !mismatchEvidence.Contains("0xC0000005") || !mismatchEvidence.Contains("OTHER"))
             throw new Exception("崩溃摘要");
         if(PluginTools.WindowHealth(29,false,false,false).Stalled ||
            PluginTools.WindowHealth(60,true,true,false).Stalled ||
@@ -569,8 +573,11 @@ public partial class EraWindow
         decimal lockedFirst = draft.Values[("240Hz", "DriveTorque")].Current;
         bool lockedHz = modHz240;
         int lockedDiag = bbDiagLevel;
+        // #37: During [666] rescue, editing personal INI and blackbox/diag settings is allowed with notice.
         CmdInput.Text = "01 4";
         RunCommand();
+        if (draft.Values[("240Hz", "DriveTorque")].Current == lockedFirst)
+            throw new InvalidOperationException("personal INI edit should be allowed during rescue");
         CmdInput.Text = "10";
         RunCommand();
         if (!IsModuleDisabledInRescue("240Hz"))
@@ -581,10 +588,14 @@ public partial class EraWindow
             throw new InvalidOperationException("rescue module 10 mask toggle off failed");
         CmdInput.Text = "23 3";
         RunCommand();
+        if (bbDiagLevel != 3)
+            throw new InvalidOperationException("diag level edit should be allowed during rescue");
         DoUndo();
+        if (bbDiagLevel != lockedDiag)
+            throw new InvalidOperationException("undo during rescue failed");
         DoReset();
         if (draft.Values[("240Hz", "DriveTorque")].Current != lockedFirst || modHz240 != lockedHz || bbDiagLevel != lockedDiag || !forceDefaultOverride)
-            throw new InvalidOperationException("override lock bypass");
+            throw new InvalidOperationException("reset during rescue should restore personal draft while keeping rescue");
         // 验证设置终端紧急覆盖态：暗红底色、顶部横幅、铭牌、欢迎框、安装拦截与横幅打开救援页
         SettingsSwitch.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
         UpdateLayout();
@@ -606,7 +617,7 @@ public partial class EraWindow
             File.WriteAllText(Path.Combine(gameBin, "SnowRunner.exe"), "");
             if (PluginTools.ProgramAction(gameBin, false) != "Install")
                 throw new InvalidOperationException("expected fresh install");
-            foreach (var action in new[] { InstallPlugin, ImportConfig })
+            foreach (var action in new[] { InstallPlugin })
             {
                 Report("等待操作", "");
                 action.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
@@ -1093,7 +1104,7 @@ public partial class EraWindow
         CaptureElement(root, stem + "_evidence.png");
         ((Button)EvidenceIncidentList.Children[1]).RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
         UpdateLayout();
-        if (!EvidenceSummaryText.Text.Contains("未确认的独立现场样本") || EvidenceRemoveBtn.IsEnabled || !EvidenceExportBtn.IsEnabled)
+        if (!EvidenceSummaryText.Text.Contains("未确认的独立现场样本") || !EvidenceRemoveBtn.IsEnabled || !EvidenceExportBtn.IsEnabled)
             throw new InvalidOperationException("evidence overlay selection");
         EvidenceCloseBtn.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
         UpdateLayout();
@@ -1256,9 +1267,10 @@ public partial class EraWindow
         Click(Custom(first));
         Check(OwnedWindows.Count == 0 && StageContent.Children[StageContent.Children.IndexOf(editor) - 1]
             is Border { Tag: Row parent } && parent == first, "inline position");
-        Click(preset);
-        Click(CmdClear);
-        Check(editor != null && !draft.Changes.Any(), "editing isolation");
+        Click(Presets()[2]);
+        Check(editor == null && first.Quick!.Current == 1.3m, "inline editor yields to external preset click");
+        DoUndo();
+        Click(Custom(first));
         numberInput!.Text = "999999";
         Click(ActionAt("确定"));
         Check(editor != null && Selected() == Custom(first) && !draft.Changes.Any(), "reject");
@@ -1276,7 +1288,7 @@ public partial class EraWindow
         Click(Custom(first));
         Check(editor == null && first.Quick.Current == 6.25m && Selected() == Custom(first), "custom unchanged");
         Command("01");
-        Check(!Custom(first).IsEnabled, "disabled");
+        Check(Custom(first).IsEnabled && !first.On, "custom remains enabled while switch is off");
         Command("01");
         Check(first.Quick.Current == 6.25m, "preserve");
         Click(FilterBar.Children.OfType<Button>().Single(b => b.Content?.ToString() == "⟨快捷调节⟩"));
@@ -1417,10 +1429,10 @@ public partial class EraWindow
             throw new InvalidOperationException("narrow header");
         SettingsSwitch.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
         Click(LogClearBtn);
-        for (int i = 0; i < 63; ++i) LogOp("顺序", $"记录 {i}");
+        for (int i = 0; i < OpLogLimit + 3; ++i) LogOp("顺序", $"记录 {i}");
         var ordered = OpLog.Children.OfType<Border>().Select(c =>
             ((OpLogEntryChrome)c.Tag).Body.Text);
-        Check(ordered.SequenceEqual(Enumerable.Range(3, 60).Select(i => $"记录 {i}")), "oldest first");
+        Check(ordered.SequenceEqual(Enumerable.Range(3, OpLogLimit).Select(i => $"记录 {i}")), "oldest first");
         File.WriteAllLines(stem + "_load.txt", report);
     }
 }

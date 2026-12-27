@@ -18,6 +18,7 @@ public partial class EraWindow
     {
         TerminalTitleBtn.Click += (_, _) => {
             if (settingsBusy || ActiveScope != null) return;
+            DismissInlineEditor(commit: true, refresh: false);
             if (TerminalNavOverlay.IsVisible) CloseTerminalNav();
             else OpenTerminalNav();
         };
@@ -140,7 +141,7 @@ public partial class EraWindow
         MainNavList.Children.Clear();
         bool onHome = navIndex == 0;
         var homeBtn = MakeNavBtn("[000] 主界面", onHome ? navActive : navText, () => {
-            navIndex = 0; openCategories.Clear(); ClearCommonFilters(); ListScroll.ScrollToTop(); ClearCmd();
+            navIndex = 0; ClearCommonFilters(); ListScroll.ScrollToTop(); ClearCmd();
             LogOp("切页", "进入 [000] 主界面（系统状态 · 总开关 · 黑匣子 · 紧急救援）", CBlue);
         }, onHome, isLast: true,
             "[000] 主界面", "系统总览与快捷入口",
@@ -188,7 +189,7 @@ public partial class EraWindow
             int targetNav = i + 1;
             int id = 100 + i;
             int page = i - 1;
-            bool active = selectedGroup == null && !searching && !onlyChanged && !quickOnly && navIndex == targetNav;
+            bool active = selectedGroup == null && navIndex == targetNav;
             int cnt = i == 0 ? rows.Count : rows.Count(x => x.Page == page);
             int changedCnt = sb ? 0 : (ov
                 ? rows.Where(r => i == 0 || r.Page == page).Sum(r => r.Values.Count(v => ForcedOff(v.F)))

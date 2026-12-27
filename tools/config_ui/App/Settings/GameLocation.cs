@@ -6,14 +6,23 @@ using Microsoft.Win32;
 
 public partial class EraWindow
 {
-    void OpenProject(string url, bool isDownload) => RunSettings(() => {
-        Process.Start(new ProcessStartInfo(url) { UseShellExecute = true })?.Dispose();
-        Report(isDownload ? "已请求浏览器打开下载页" : "已请求浏览器打开反馈页", url + "\n\n没有上传任何文件。");
-        ShowSettingsDecor(isDownload ? SettingsDecorKind.DownloadPortal : SettingsDecorKind.SendLogsPortal, lockBanner: true);
-        ShowRowToast(isDownload ? DownloadPlugin : SendLogs, isDownload ? "↗ 已打开 Releases" : "↗ 已打开 Issues", CBlue);
-        SetSettingsFlavor(isDownload ? "已调用默认浏览器前往 GitHub Releases" : "已调用默认浏览器前往 GitHub Issues · 未上传任何文件", CBlue);
-        return Task.CompletedTask;
-    });
+    void OpenProject(string url, bool isDownload)
+    {
+        try
+        {
+            Process.Start(new ProcessStartInfo(url) { UseShellExecute = true })?.Dispose();
+            Report(isDownload ? "已请求浏览器打开下载页" : "已请求浏览器打开反馈页", url + "\n\n没有上传任何文件。");
+            ShowSettingsDecor(isDownload ? SettingsDecorKind.DownloadPortal : SettingsDecorKind.SendLogsPortal, lockBanner: true);
+            ShowRowToast(isDownload ? DownloadPlugin : SendLogs, isDownload ? "↗ 已打开 Releases" : "↗ 已打开 Issues", CBlue);
+            SetSettingsFlavor(isDownload ? "已调用默认浏览器前往 GitHub Releases" : "已调用默认浏览器前往 GitHub Issues · 未上传任何文件", CBlue);
+        }
+        catch (Exception ex)
+        {
+            Report("无法打开浏览器", url + "\n\n" + ex.Message);
+            ShowSettingsDecor(SettingsDecorKind.Error, "无法打开浏览器", lockBanner: true);
+            SetSettingsFlavor("无法打开默认浏览器，可从右侧复制网址", CRed);
+        }
+    }
 
     string? PickFolder(string title) => SystemDialogs.Current.PickFolder(this, title);
 
@@ -28,14 +37,52 @@ public partial class EraWindow
         UpdateBinBadge("⠋ ", "#78CECE", "查找中  ", "#78CECE");
         BinLabel.Text = "正在查找 SnowRunner.exe…";
         string[] bins = await Task.Run(PluginTools.FindGames);
+        session.DetectedGameBins = bins;
         if (bins.Length == 1) await ShowGameAsync(bins[0], true);
         else
         {
             UpdateBinBadge("○ ", COrange, bins.Length == 0 ? "未找到  " : "多目录  ", COrange);
-            BinLabel.Text = (bins.Length == 0 ? "未找到游戏" : "找到多个游戏目录") + "，请点「选择目录」手动指定 Sources\\Bin";
-            SetPluginDetected(false, bins.Length == 0 ? "未自动找到 SnowRunner 游戏目录" : "检测到多个游戏目录，请到设置终端指定");
-            if (bins.Length > 1) Report("请选择一个游戏目录", string.Join("\n", bins));
+            BinLabel.Text = (bins.Length == 0 ? "未找到游戏" : $"找到 {bins.Length} 个游戏目录，请点击下方快捷切换或「选择目录」");
+            SetPluginDetected(false, bins.Length == 0 ? "未自动找到 SnowRunner 游戏目录" : $"检测到 {bins.Length} 个游戏目录，请到设置终端快捷切换");
+            if (bins.Length > 1) RenderDetectedGamesQuickSwitch(bins);
         }
+    }
+
+    void RenderDetectedGamesQuickSwitch(string[] bins)
+    {
+        Report($"检测到 {bins.Length} 个 SnowRunner 游戏目录 · 点击快捷切换", string.Join("\n", bins));
+        Diagnosis.Visibility = SettingsReport.Visibility = CopySettingsReportBtn.Visibility = Visibility.Collapsed;
+        BackupRows.Children.Clear();
+        BackupScroll.Visibility = Visibility.Visible;
+        BackupScroll.ScrollToTop();
+        BackupRows.Children.Add(Txt("┏━ ◈ 检测到多个游戏目录 · 点击一键切换 ━━━━━━━━━━━━━━━━━━━━", CGold, 12.5, true));
+        BackupRows.Children.Add(Txt("  无需手动翻找文件夹，直接点击下方目标目录即可接入：", "#9AA8AE", 12, wrap: true));
+        for (int i = 0; i < bins.Length; i++)
+        {
+            string candidate = bins[i];
+            var row = new DockPanel { Margin = new Thickness(0, 4, 4, 4) };
+            var pickBtn = MakeBtn($"[切换至此目录]", CGold,
+                () => RunSettings(() => ShowGameAsync(candidate, false)),
+                "#221D0D", new Thickness(8, 4, 8, 4));
+            pickBtn.FontWeight = FontWeights.Bold;
+            DockPanel.SetDock(pickBtn, Dock.Right);
+            row.Children.Add(pickBtn);
+            var label = Txt($"[{i + 1}] {candidate}", CText, 12.5, wrap: true);
+            label.VerticalAlignment = VerticalAlignment.Center;
+            label.Margin = new Thickness(0, 0, 10, 0);
+            row.Children.Add(label);
+            BackupRows.Children.Add(new Border
+            {
+                Background = Ink("#11161C"),
+                BorderBrush = Ink("#2B3B48"),
+                BorderThickness = new Thickness(1),
+                Padding = new Thickness(10, 6, 10, 6),
+                Margin = new Thickness(0, 2, 4, 4),
+                Child = row
+            });
+        }
+        ShowSettingsDecor(SettingsDecorKind.Welcome, $"找到 {bins.Length} 个游戏目录，请点击右侧快捷切换按钮进入。", lockBanner: true, pillText: "◈ 多目录切换", pillColor: CGold);
+        SetSettingsFlavor($"已列出 {bins.Length} 个游戏目录 · 点击任意目录立即切换", CGold);
     }
 
     async Task<string> ShowGameAsync(string path, bool detected)

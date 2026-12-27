@@ -27,13 +27,22 @@ public partial class EraWindow
                     File.Copy(file, Path.Combine(root, Path.GetRelativePath(original, file)));
             Blocked(() => new Draft(PluginTools.Bin(root))); // live editor requires the game, layout inspection does not
             var window = new EraWindow(true);
+            window.gameBin = original;
             window.OpenCopyAsync(root).GetAwaiter().GetResult();
             var source = window.copy!;
-            Check(window.Live && source.Root == root && window.gameBin == null && window.MonitorSwitch.IsEnabled &&
+            Check(window.Live && source.Root == root && window.gameBin == original && window.MonitorSwitch.IsEnabled &&
                 window.SettingsFrontendPreviewBtn.IsEnabled && window.PluginActions.IsEnabled && window.GameActions.IsEnabled &&
-                window.DetailedViewBtn.IsEnabled, "copy controls remain enabled");
+                window.DetailedViewBtn.IsEnabled, "copy controls and background gameBin remain enabled");
             window.RequestCapture();
-            Check(!window.requesting, "capture isolated from real game");
+            var capDrain = window.coordinator.DrainChannelAsync(RuntimeChannel.LiveCapture);
+            if (!capDrain.IsCompleted)
+            {
+                var drainFrame = new DispatcherFrame();
+                capDrain.GetAwaiter().OnCompleted(() => drainFrame.Continue = false);
+                Dispatcher.PushFrame(drainFrame);
+            }
+            capDrain.GetAwaiter().GetResult();
+            Check(!window.requesting, "capture channel completes cleanly in copy mode");
             window.OpenMonitor();
             Check(window.Monitoring, "monitor view accessible in copy");
             window.SetMonitorPage(false);

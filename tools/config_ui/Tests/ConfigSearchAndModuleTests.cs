@@ -368,10 +368,133 @@ public partial class EraWindow
                 StageContent.Children.OfType<FrameworkElement>().Count(e => e.Tag is Row) < beforeImeCount,
             "committed Chinese text filters immediately after IME composition ends");
 
+        // 10. #36: 搜索纯数字关键词（如 240、60、120）返回参数而非误判为未知指令
+        navIndex = 1;
+        detailed = false;
+        ClearCommonFilters();
+        ClearDetailFilters();
+        CmdInput.Text = "240";
+        Require(!IsCommandText("240") && !IsCommandText("60") && !IsCommandText("120"),
+            "non-command numbers are treated as search keywords");
+        Require(IsCommandText("01") && IsCommandText("100") && IsCommandText("666") && IsCommandText("903"),
+            "registered numeric commands remain recognized");
+        RunCommand();
+        UpdateLayout();
+        Require(StageContent.Children.OfType<FrameworkElement>().Any(e => e.Tag is Row r && r.Switch.Schema.Name == "240Hz.ini"),
+            "searching '240' returns 240Hz physics rows instead of error");
+        ClearCmd();
+
+        // 11. #36: 有未保存改动且 DialogOverlay 打开时，ConfirmCloseAsync 先收口弹窗再弹出放弃确认（不再死锁）
+        string tempLiveDir = System.IO.Directory.CreateTempSubdirectory("sr-close-test-").FullName;
+        var prevDraft = draft;
+        try
+        {
+            string? eng = System.Environment.GetEnvironmentVariable("SR_TEST_ENGINE");
+            if (string.IsNullOrEmpty(eng) || !System.IO.File.Exists(eng))
+            {
+                string cwd = System.Environment.CurrentDirectory;
+                string? dir = cwd;
+                while (dir != null)
+                {
+                    string cand = System.IO.Path.Combine(dir, "build", "SR_Engine.asi");
+                    if (System.IO.File.Exists(cand)) { eng = cand; break; }
+                    dir = System.IO.Directory.GetParent(dir)?.FullName;
+                }
+            }
+            Require(!string.IsNullOrEmpty(eng) && System.IO.File.Exists(eng), "SR_Engine.asi fixture required for ConfirmCloseAsync test");
+            string cfgDir = PluginTools.ConfigFixture(tempLiveDir, eng!);
+            foreach (string name in new[] { "240Hz.ini", "SR_Tweaks.ini", "SR_Coop.ini" })
+                System.IO.File.WriteAllText(System.IO.Path.Combine(cfgDir, name), "Enabled=1\r\n");
+            BindDraft(new Draft(tempLiveDir));
+            SetPluginDetected(true);
+            var closeTestRow = rows[0];
+            ToggleRow(closeTestRow);
+            var helpNotice = ShowNoticeAsync("测试弹窗", "验证关窗不死锁", EraDialogTone.Restore, "关闭", "⟦ TEST ⟧");
+            UpdateLayout();
+            Require(DialogOverlay.IsVisible, "precondition: dialog overlay open");
+            var closeTask = ConfirmCloseAsync();
+            UpdateLayout();
+            Require(helpNotice.IsCompleted && DialogOverlay.IsVisible && DialogTitle.Text.Contains("放弃尚未保存"),
+                "ConfirmCloseAsync closes blocking dialog and shows discard confirmation");
+            CloseDialog(false);
+            UpdateLayout();
+            Require(closeTask.IsCompleted && !allowClose && !DialogOverlay.IsVisible, "cancelling discard returns cleanly without closing");
+            DoUndo();
+        }
+        finally
+        {
+            BindDraft(prevDraft);
+            try { System.IO.Directory.Delete(tempLiveDir, true); } catch { }
+        }
+
+        // 12. #36: EraHandoffWindow 在按钮聚焦时按 Enter 执行按钮而不被窗口快捷键吞掉关窗
+        var handoff = new EraHandoffWindow("测试结果报告", "测试交接窗");
+        handoff.Show();
+        try
+        {
+            var copyBtn = FindDescendant<Button>(handoff, b => b.Content is string s && s.Contains("复制"));
+            Require(copyBtn != null, "handoff window has copy button");
+            copyBtn!.Focus();
+            var enterArgs = new System.Windows.Input.KeyEventArgs(
+                System.Windows.Input.Keyboard.PrimaryDevice,
+                PresentationSource.FromVisual(handoff)!, 0,
+                System.Windows.Input.Key.Enter)
+            {
+                RoutedEvent = UIElement.PreviewKeyDownEvent
+            };
+            handoff.RaiseEvent(enterArgs);
+            Require(!enterArgs.Handled && handoff.IsVisible, "Enter on focused copy button is not swallowed by window PreviewKeyDown");
+        }
+        finally
+        {
+            if (handoff.IsVisible) handoff.Close();
+        }
+
+        // 13. #40: 持有 SettingsMaintenance 写租约时普通 Close() 仍受保护，BeginHandoffClose() 可放行交接关闭
+        var handoffWin = new EraWindow(inTest: true)
+        {
+            ShowInTaskbar = false,
+            ShowActivated = false,
+            WindowStartupLocation = WindowStartupLocation.Manual,
+            Left = -32000,
+            Top = -32000
+        };
+        handoffWin.Show();
+        try
+        {
+            handoffWin.StopBootTicker();
+            Require(handoffWin.coordinator.TryBeginWrite(WriteOperationKind.SettingsMaintenance, out var writeLease) && writeLease != null,
+                "handoff close test acquires SettingsMaintenance write lease");
+            using (writeLease)
+            {
+                handoffWin.Close();
+                Require(handoffWin.IsLoaded, "normal Close() stays blocked while SettingsMaintenance write lease is held");
+
+                handoffWin.BeginHandoffClose();
+                Require(!handoffWin.IsLoaded, "BeginHandoffClose() must close window even while SettingsMaintenance lease is held");
+            }
+        }
+        finally
+        {
+            if (handoffWin.IsLoaded) handoffWin.BeginHandoffClose();
+        }
+
         detailed = false;
         navIndex = 0;
         ClearCommonFilters();
         ClearDetailFilters();
         ClearCmd();
+    }
+
+    static T? FindDescendant<T>(DependencyObject root, Func<T, bool> predicate) where T : DependencyObject
+    {
+        int count = System.Windows.Media.VisualTreeHelper.GetChildrenCount(root);
+        for (int i = 0; i < count; i++)
+        {
+            var child = System.Windows.Media.VisualTreeHelper.GetChild(root, i);
+            if (child is T matched && predicate(matched)) return matched;
+            if (FindDescendant(child, predicate) is T nested) return nested;
+        }
+        return null;
     }
 }

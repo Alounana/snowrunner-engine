@@ -71,6 +71,16 @@ def check_profile(folder, switch):
         assert before == snapshot()
         blocker.unlink()
 
+    # Stale 0-byte (even ReadOnly) Backups/busy self-heals cleanly without blocking profile switch.
+    stale_busy = home / "Backups/busy"
+    stale_busy.parent.mkdir(parents=True, exist_ok=True)
+    stale_busy.write_bytes(b"")
+    stale_busy.chmod(0o444)
+    invoke(folder, switch)
+    assert not stale_busy.exists(), "stale 0-byte busy must vanish after lease release"
+    invoke(folder, "-Restore")
+    assert original == {p: p.read_bytes() for p in config.iterdir()}
+
 
 def test_deploy_lifecycle():
     (ROOT / "build/tmp").mkdir(parents=True, exist_ok=True)

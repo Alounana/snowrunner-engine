@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using System.IO;
+using System.IO.Compression;
 using System.Reflection;
 using System.Text;
 using System.Text.Json;
@@ -10,8 +11,8 @@ internal static partial class PluginTools
     {
         internal bool ManualProxy => Entry is "hid" or "iphlpapi" or "version" or "dinput8" or "AutoCoexist";
         // A proposed first install only. Never infer an existing data root from this choice.
-        internal string Data => Entry=="Universal" ? @"plugins\SR_Plugin" :
-            PluginFolders.Contains(Folder,Names) ? DefaultHome(Folder) : throw ManualHost(Folder);
+        // Custom host folders outside PluginFolders store data in root SR_Plugin while hosting the engine in Folder.
+        internal string Data => PluginFolders.Contains(Folder,Names) ? DefaultHome(Folder) : PluginLayout.Home;
         internal string Engine => Path.Combine(Entry.StartsWith("Hosted", StringComparison.Ordinal) ? Folder : Data,
             Entry is "NestedDll" or "HostedDll" ? "SR_Engine.dll" : EngineName);
     }
@@ -39,36 +40,30 @@ internal static partial class PluginTools
     {
         if (choice!=null) _=choice.Data;
         CheckExistingPlugins(bin, choice?.Folder, true);
-        NoLink(package);
-        NoLink(Path.Combine(package, "defaults"));
-        NoLink(Path.Combine(package, "candidates"));
-        foreach (string path in new[] { "_backups", @"_backups\last_deploy.json", "plugins", "scripts", "mods",
-            "240Hz.ini", "SR_Tweaks.ini", "SR_Coop.ini" }.Concat(Managed)
-            .Concat(Legacy).Concat(Legacy.Select(n => Path.Combine("plugins", n)))
-            .Concat(Legacy.Select(n => Path.Combine("scripts", n))))
-        {
-            string target = Path.Combine(bin, path);
-            if (Path.Exists(target)) NoLink(target);
-        }
     }
 
-    // The package cannot use a conflict fingerprint as proof of ownership.
+    // Validates that a release manifest has structurally valid metadata and does not ship a blocked binary.
+    // Allows installing newer releases or rolling back to older releases without requiring exact match with the current frontend's embedded build.
     internal static Catalog RequireCurrentPackage(JsonElement manifest)
     {
         var catalog = Catalog.Load();
+        if (manifest.TryGetProperty("layout_version", out var lv) && lv.ValueKind == JsonValueKind.Number && lv.GetInt32() != 2)
+            throw new IOException("发行清单 layout_version 不受支持。");
+        if (!manifest.TryGetProperty("build_id", out var bp) || bp.ValueKind != JsonValueKind.String)
+            throw new IOException("发行清单缺少 build_id。");
+        string build = bp.GetString() ?? "";
+        if (string.IsNullOrWhiteSpace(build) && !string.IsNullOrWhiteSpace(catalog.Current.Build))
+            throw new IOException("发行清单缺少 build_id。");
         var payload = manifest.GetProperty("files").EnumerateArray().ToDictionary(
-            row => row.GetProperty("arc_path").GetString()!, row => row.GetProperty("sha256").GetString(), Names);
-        bool Matches(string key, Dictionary<string, string> expected)
-        {
-            var rows = manifest.GetProperty(key).EnumerateObject().ToDictionary(p => p.Name, p => p.Value.GetString(), Names);
-            return rows.Count == expected.Count && expected.All(p => rows.GetValueOrDefault(p.Key) == p.Value);
-        }
-        if (manifest.GetProperty("build_id").GetString() != catalog.Current.Build ||
-            !Names.Equals(payload.GetValueOrDefault(EngineName), catalog.Current.Sha256) ||
-            !Names.Equals(payload.GetValueOrDefault(Proxy), catalog.ProxyHash) ||
-            catalog.Alternatives.Any(p => !Names.Equals(payload.GetValueOrDefault(p.Key),p.Value)) ||
-            !Matches("standalone_hashes", catalog.Standalone) || !Matches("blocked_binaries", catalog.Blocked))
-            throw new IOException("发行包与当前引擎、入口或冲突指纹不匹配，请保留原件。");
+            row => row.GetProperty("arc_path").GetString()!, row => row.GetProperty("sha256").GetString() ?? "", Names);
+        if (!payload.TryGetValue(EngineName, out string? engineHash))
+            throw new IOException("发行清单缺少引擎文件条目。");
+        if (!string.IsNullOrEmpty(engineHash) && catalog.Blocked.ContainsKey(engineHash) &&
+            !Names.Equals(engineHash, catalog.Current.Sha256))
+            throw new IOException("发行包包含已知冲突/已封禁引擎二进制，请保留原件。");
+        if (!string.IsNullOrWhiteSpace(catalog.Current.Sha256) &&
+            (engineHash.Length != 64 || !engineHash.All(char.IsAsciiHexDigit)))
+            throw new IOException("发行清单缺少有效的引擎文件摘要。");
         return catalog;
     }
 
@@ -100,11 +95,11 @@ internal static partial class PluginTools
             throw new IOException("请将发行包解压到游戏目录外。");
         CheckInstallPaths(bin, package, choice);
         string manifest = Path.Combine(package, "RELEASE_MANIFEST.json");
-        NoLink(manifest);
         string hash = Digest(manifest);
         using var manifestStream = OpenReadShared(manifest);
         using var doc = JsonDocument.Parse(manifestStream);
-        string build = RequireCurrentPackage(doc.RootElement).Current.Build;
+        RequireCurrentPackage(doc.RootElement);
+        string build = doc.RootElement.GetProperty("build_id").GetString()!;
         choice ??= new();
         if (!choice.ManualProxy && LayoutItem(Path.Combine(bin, PowerProxy), false) &&
             PowerOnly(InstallInventory(bin, PluginLayout.Home))) {
@@ -126,11 +121,36 @@ internal static partial class PluginTools
     internal static async Task<string> Install(InstallPlan plan)
     {
         string bin = Bin(plan.Folder);
-        GameClosed();
+        GameClosed(bin);
         CheckInstallPaths(bin, plan.Package, plan.Choice);
         if (Digest(Path.Combine(plan.Package, "RELEASE_MANIFEST.json")) != plan.Manifest)
             throw new IOException("发行清单已改变，请重新预演。");
         var execution = await RunToolStructured(bin, plan.Package, false, null, plan.Choice, plan.Snapshot).ConfigureAwait(false);
+        return execution.Output;
+    }
+
+    internal static async Task<string> RunManagedInstall(
+        string folder,
+        string package,
+        InstallChoice choice,
+        string? snapshot = null,
+        string recoverTestProfile = "",
+        bool recoverInstall = false)
+    {
+        string bin = Bin(folder);
+        package = Path.TrimEndingDirectorySeparator(Path.GetFullPath(package));
+        bool preview = string.IsNullOrEmpty(snapshot);
+        if (!recoverInstall && choice.Entry == "Auto" && choice.Folder.Length == 0 && UpdateHome(bin) != null)
+        {
+            var result = UpdatePrograms(bin, package, "Update", snapshot);
+            return result.Report + (preview ? "\n[SNAPSHOT] " + result.Token : "");
+        }
+        var execution = await RunToolStructured(
+            bin, package, preview, null,
+            choice: recoverInstall ? null : choice,
+            snapshot: snapshot,
+            recoverTestProfile: recoverTestProfile,
+            recoverInstall: recoverInstall).ConfigureAwait(false);
         return execution.Output;
     }
 
@@ -190,8 +210,111 @@ internal static partial class PluginTools
         return execution.Output;
     }
 
+    internal static string TryResolveLogSourceDirectory(string path)
+    {
+        try { return ResolveUserSelectedBin(path); }
+        catch (IOException) { return Path.TrimEndingDirectorySeparator(Path.GetFullPath(path)); }
+    }
+
+    static CollectLogsResult CollectDirectoryLogs(string folder, string output, CancellationToken cancel)
+    {
+        string src = Path.TrimEndingDirectorySeparator(Path.GetFullPath(folder));
+        if (!Directory.Exists(src)) throw new DirectoryNotFoundException(src);
+        var outDir = new DirectoryInfo(output);
+        if (!outDir.Exists) outDir.Create();
+
+        string zipName = $"SR_Logs_{DateTime.Now:yyyyMMdd_HHmmss}.zip";
+        string zipPath = Path.Combine(outDir.FullName, zipName);
+        for (int suffix = 1; File.Exists(zipPath); suffix++)
+            zipPath = Path.Combine(outDir.FullName, $"SR_Logs_{DateTime.Now:yyyyMMdd_HHmmss}_{suffix}.zip");
+
+        var warnings = new List<string>();
+        var collected = new List<string>();
+        string[] subDirs = ["SR_Plugin\\Logs", "SR_Plugin\\Config", "SR_Plugin\\Diagnostics", "plugins\\SR_Plugin\\Logs", "plugins\\SR_Plugin\\Config", "plugins\\SR_Plugin\\Diagnostics"];
+        string[] directExts = [".log", ".jsonl", ".ini", ".txt", ".json", ".csv"];
+        var seen = new HashSet<string>(Names);
+
+        using (var archive = System.IO.Compression.ZipFile.Open(zipPath, System.IO.Compression.ZipArchiveMode.Create))
+        {
+            void AddFile(string filePath)
+            {
+                cancel.ThrowIfCancellationRequested();
+                if (!seen.Add(filePath)) return;
+                if (Names.Equals(filePath, zipPath)) return;
+                try
+                {
+                    if (!LayoutItem(filePath, false)) return;
+                    var info = new FileInfo(filePath);
+                    if (info.Length > 64L * 1024 * 1024)
+                    {
+                        warnings.Add($"跳过超大文件（>64 MiB）：{Path.GetRelativePath(src, filePath)}");
+                        return;
+                    }
+                    string entryName = Path.GetRelativePath(src, filePath).Replace('\\', '/');
+                    var entry = archive.CreateEntry(entryName, System.IO.Compression.CompressionLevel.Optimal);
+                    using var input = OpenReadShared(filePath);
+                    using var dest = entry.Open();
+                    input.CopyTo(dest);
+                    collected.Add(entryName);
+                }
+                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+                {
+                    warnings.Add($"未能读取 {Path.GetRelativePath(src, filePath)}：{ex.Message}");
+                }
+            }
+
+            foreach (string rel in subDirs)
+            {
+                string dir = Path.Combine(src, rel);
+                if (!LayoutItem(dir, true)) continue;
+                try
+                {
+                    foreach (string file in Directory.EnumerateFiles(dir, "*", SearchOption.AllDirectories))
+                        AddFile(file);
+                }
+                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+                {
+                    warnings.Add($"未能枚举 {rel}：{ex.Message}");
+                }
+            }
+
+            foreach (string file in Directory.EnumerateFiles(src, "*", SearchOption.TopDirectoryOnly))
+            {
+                if (directExts.Contains(Path.GetExtension(file), Names))
+                    AddFile(file);
+            }
+            if (collected.Count == 0)
+            {
+                foreach (string file in Directory.EnumerateFiles(src, "*", SearchOption.AllDirectories).Take(256))
+                {
+                    if (directExts.Contains(Path.GetExtension(file), Names))
+                        AddFile(file);
+                }
+            }
+        }
+
+        if (collected.Count == 0)
+            warnings.Add("所选目录中未发现 .log / .jsonl / .ini / .txt 等诊断或配置文件。");
+
+        var sb = new StringBuilder();
+        sb.AppendLine($"已从目录打包（无需 SnowRunner.exe）：{src}");
+        sb.AppendLine($"输出 ZIP：{zipPath}");
+        sb.AppendLine($"共收录 {collected.Count} 份文件。");
+        if (warnings.Count > 0)
+        {
+            sb.AppendLine();
+            sb.AppendLine("提示与警告：");
+            foreach (string w in warnings) sb.AppendLine("- " + w);
+        }
+        return new CollectLogsResult(sb.ToString().TrimEnd(), warnings.Count > 0, zipPath, warnings.ToArray(), false);
+    }
+
     internal static async Task<CollectLogsResult> CollectStructured(string folder, string output, CancellationToken cancel = default)
     {
+        ArgumentException.ThrowIfNullOrWhiteSpace(folder);
+        string fullFolder = Path.TrimEndingDirectorySeparator(Path.GetFullPath(folder));
+        if (!File.Exists(Path.Combine(fullFolder, "SnowRunner.exe")))
+            return CollectDirectoryLogs(fullFolder, output, cancel);
         string bin = Bin(folder);
         var dir = new DirectoryInfo(output);
         if (!dir.Exists) throw new DirectoryNotFoundException(output);
@@ -224,7 +347,7 @@ internal static partial class PluginTools
         };
         var extraEnv = new Dictionary<string, string?>
         {
-            ["SR_INSTALL_BAT"] = Path.Combine(package, "安装升级_Install.bat")
+            ["SR_PKG_DIR"] = package
         };
         var execution = await ExternalToolProtocol.RunPowerShellScriptAsync(script, parameters, extraEnv).ConfigureAwait(false);
         if (execution.ExitCode != 0) throw new IOException($"安装预演失败，请核对目录与发行包。\n{execution.Output}");
@@ -254,6 +377,28 @@ internal static partial class PluginTools
         return string.Join("\n", lines);
     }
 
+    static string BuildEmbeddedDefaultsPreamble()
+    {
+        var asm = Assembly.GetExecutingAssembly();
+        var sb = new StringBuilder();
+        sb.AppendLine("$script:EmbeddedDefaults = @{}");
+        foreach (string resName in new[] { "240Hz.default.ini", "SR_Tweaks.default.ini", "SR_Coop.default.ini" })
+        {
+            using var stream = asm.GetManifestResourceStream(resName)
+                ?? throw new IOException("内置默认配置缺失：" + resName);
+            using var ms = new MemoryStream();
+            using (var gz = new GZipStream(ms, CompressionLevel.Optimal, leaveOpen: true))
+                stream.CopyTo(gz);
+            string b64 = Convert.ToBase64String(ms.ToArray());
+            sb.Append("$script:EmbeddedDefaults['").Append(resName).Append("'] = & { ");
+            sb.Append("$ms=[IO.MemoryStream]::new([Convert]::FromBase64String('").Append(b64).Append("')); ");
+            sb.Append("$gz=[IO.Compression.GZipStream]::new($ms,[IO.Compression.CompressionMode]::Decompress); ");
+            sb.Append("$out=[IO.MemoryStream]::new(); try { $gz.CopyTo($out); return $out.ToArray() } finally { $gz.Dispose(); $ms.Dispose(); $out.Dispose() } ");
+            sb.AppendLine("}");
+        }
+        return sb.ToString();
+    }
+
     // Use only the PowerShell payload compiled into this executable via stdin pipeline
     // (no temporary .ps1 file staging on disk). The package supplies the manifest and
     // files verified by the release installer.
@@ -268,10 +413,20 @@ internal static partial class PluginTools
         bool withNotes = false,
         bool withEvidence = false,
         string? expectedRescue = null,
+        string recoverTestProfile = "",
+        bool recoverInstall = false,
         CancellationToken cancel = default)
     {
         bool install = package != null;
         string script = ExternalToolProtocol.ExtractEmbeddedPowerShell(install ? "install.bat" : "collect.bat");
+        if (install)
+        {
+            string preamble = BuildEmbeddedDefaultsPreamble();
+            const string anchor = "$ErrorActionPreference = 'Stop'";
+            int pos = script.IndexOf(anchor, StringComparison.Ordinal);
+            if (pos >= 0)
+                script = script.Insert(pos + anchor.Length, "\n" + preamble);
+        }
         var parameters = new Dictionary<string, object?>
         {
             ["GameBin"] = bin,
@@ -281,12 +436,21 @@ internal static partial class PluginTools
 
         if (install)
         {
-            extraEnv["SR_INSTALL_BAT"] = Path.Combine(package!, "安装升级_Install.bat");
-            parameters["Entry"] = choice!.Entry;
-            if (choice.Folder.Length > 0)
+            extraEnv["SR_PKG_DIR"] = Path.TrimEndingDirectorySeparator(Path.GetFullPath(package!));
+            if (recoverInstall)
             {
-                if (!preview) ValidateHost(bin, choice.Folder);
-                parameters["HostFolder"] = choice.Folder;
+                parameters["LayoutAction"] = "RecoverInstall";
+            }
+            else
+            {
+                parameters["Entry"] = choice!.Entry;
+                if (choice.Folder.Length > 0)
+                {
+                    if (!preview) ValidateHost(bin, choice.Folder);
+                    parameters["HostFolder"] = choice.Folder;
+                }
+                if (!string.IsNullOrEmpty(recoverTestProfile))
+                    parameters["RecoverTestProfile"] = recoverTestProfile;
             }
             if (preview)
             {

@@ -39,7 +39,20 @@ public partial class EraWindow
         MagiState state, MagiMode mode)
     {
         if (mode == MagiMode.Standby)
-            return ("监测已暂停", "#8E96A4", "#8E96A4", "#7C8492");
+        {
+            if (state == MagiState.Offline)
+                return ("监测待机 · 等待游戏", "#8E96A4", "#8E96A4", "#7C8492");
+            return state switch
+            {
+                MagiState.Crash => ("检测到异常退出（未定位配套插件）", "#FF5C5C", "#8E96A4", "#FF5C5C"),
+                MagiState.Normal => ("游戏运行中 · 实时遥测有效", "#70D088", "#68C8E8", "#70D088"),
+                MagiState.Loading => ("游戏加载中 · 实时遥测有效", "#68D8D8", "#70D088", "#68D8D8"),
+                MagiState.Stalled => ("窗口阻塞 · 持续监测中", "#F0A048", "#8E96A4", "#F0A048"),
+                MagiState.BothStalled => ("窗口与通道均无响应", "#E87424", "#E87424", "#FFD760"),
+                MagiState.EngineLost => ("游戏运行中 · 插件未接入", "#70D088", "#F0A048", "#F0A048"),
+                _ => ("正在观测游戏进程", "#74B8F0", "#8E96A4", "#74B8F0")
+            };
+        }
         if (mode == MagiMode.Override)
         {
             string link = OverrideLinkLabel(state);
@@ -185,11 +198,12 @@ public partial class EraWindow
             perf = perfMode;
             bool isStandby = mode == MagiMode.Standby;
             bool isOverride = mode == MagiMode.Override;
-            var effNext = isStandby ? MagiState.Offline : next;
+            bool hasRealSignal = obs.Running || obs.Alert || obs.Game is not ("等待检测" or "未定位");
+            var effNext = isStandby && !hasRealSignal ? MagiState.Offline : next;
 
-            gameSub = isStandby ? "未识别" : obs.Game;
-            engSub = isStandby ? "插件缺失" : obs.Engine;
-            linkSub = isStandby ? "监测休眠 · 等待定位插件" : DescribeMonitorState(next, mode).LinkLabel;
+            gameSub = isStandby && !hasRealSignal ? "未识别" : obs.Game;
+            engSub = isStandby && !hasRealSignal ? "插件缺失" : obs.Engine;
+            linkSub = isStandby && !hasRealSignal ? "监测休眠 · 等待定位插件" : DescribeMonitorState(next, mode).LinkLabel;
 
             var pal = MagiPalette.For(mode);
             var (gLv, eLv, lLv) = LevelsFor(effNext);

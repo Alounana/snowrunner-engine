@@ -80,7 +80,7 @@ internal static partial class PluginTools
                 lines.Add(GameNotice(bin));
             }
         }
-        bool shared=false,partial=false,blocked=false;
+        bool shared=false,partial=false;
         foreach (var candidate in UninstallCandidates(bin,home).OrderBy(p=>p,Names)) {
             if (Names.Equals(candidate,engine) || Names.Equals(candidate,entry)) continue;
             var identity=FileIdentity(At(candidate));
@@ -99,7 +99,7 @@ internal static partial class PluginTools
             var now=ProgramStamp(live);
             var isolated=recover?ProgramStamp(stored):null;
             if (recover && (moves.Count>=state.Items.Length || state.Items[moves.Count]!=saved || (now==null)==(isolated==null) ||
-                (now??isolated)!=saved!.Original)) throw new IOException("恢复目标占用、缺失或原件变化 "+live);
+                !Names.Equals((now??isolated)!.Hash, saved!.Original.Hash))) throw new IOException("恢复目标占用、缺失或原件变化 "+live);
             var stamp=now??isolated;
             if (stamp==null) { lines.Add("[SKIP] 已缺失 "+target); return; }
             string path=isolated!=null?stored:live;
@@ -111,29 +111,24 @@ internal static partial class PluginTools
                     "bundled"=>stamp.Hash=="BADC560E509EB3DC416B9C0AA9D17541AB297FB38D2FDFAE52D9699D8C8AED1B",
                     _=>ProgramRole(path,role,stamp.Hash)
                 });
-            if ((role=="bundled" || IsProxyPayload(role)) && row.ValueKind==JsonValueKind.Object &&
-                (!row.TryGetProperty("file_id",out var idField) || idField.GetString()!=stamp.Id)) known=false;
+            bool idMigrated = known && (role=="bundled" || IsProxyPayload(role)) && row.ValueKind==JsonValueKind.Object &&
+                (!row.TryGetProperty("file_id",out var idField) || idField.GetString()!=stamp.Id);
             if (keep || !known) {
                 if (recover) throw new IOException("无法确认隔离原件 "+target);
                 partial|=!known;
-                blocked|=target==engine;
-                lines.Add($"[KEEP] {target} · {(known?"默认保留入口":"已改写或来源不明")} · {stamp}");
+                lines.Add($"[KEEP] {target} · {(known?"默认保留入口":"已改写或来源不明，保留原件")} · {stamp}");
                 return;
             }
             items.Add(new(target,stamp));
             moves.Add(new(live,stored,stamp.Id,stamp.Hash));
-            lines.Add($"[{(recover?isolated==null?"原位":"恢复":"WOULD-MOVE")}] {target} · {stamp}");
+            string note = idMigrated ? " · 文件身份已迁移，已按内容哈希核对" : "";
+            lines.Add($"[{(recover?isolated==null?"原位":"恢复":"WOULD-MOVE")}] {target}{note} · {stamp}");
         }
         Item(engine,state.Active?engine:park,EngineName);
         Item(Local("SRConfig.exe"),Local("SRConfig.exe"),"SRConfig.exe");
         Item(Local("README.txt"),Local("README.txt"),"README.txt");
         if (origin!="existing") Item(entry,entry,origin=="own"?ProxyPayload(entry):"bundled",!state.Entry);
         if (recover && (items.Count!=state.Items.Length || state.Entry!=items.Any(i=>i.Target==entry))) throw new IOException("未知恢复项 "+marker);
-        if (blocked) {
-            lines.RemoveAll(line=>line.StartsWith("[WOULD-MOVE]"));
-            lines.Add("保留改写或未识别的活动引擎，请先停用并核对 "+engine);
-            moves.Clear();
-        }
         if (!recover) state=state with {Items=items.ToArray(),Partial=partial,Entry=items.Any(i=>i.Target==entry)};
         lines.Add(origin=="existing"?"[EXISTING] 外部宿主保留":shared?"[SHARED] 共享入口保留":"[CONFIRM] 专用入口需另行确认");
         if (moves.Count==0) lines.Add("无可操作文件");

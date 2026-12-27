@@ -158,8 +158,10 @@ internal static partial class PluginTools
                     var ini=new IniSnapshot(path,schema);
                     if (ini.State!="Present" || FileIdentity(path).Hash!=ini.Fingerprint) throw new IOException(ini.Error ?? "读取时变化");
                     files.Add(name,ini);
-                    if (opening?.GetValueOrDefault(name)!=ini.Fingerprint || File.GetLastWriteTimeUtc(path).ToFileTimeUtc()>=start && start!=0)
-                        report.Stop.Add(name+" · 未确认草稿、磁盘与启动时一致，先处理草稿并以个人配置重新启动。");
+                    if (opening?.GetValueOrDefault(name) != ini.Fingerprint)
+                        report.Stop.Add(name + " · 未确认草稿与磁盘配置一致，请先保存或放弃草稿后再登记。");
+                    else if (start != 0 && File.GetLastWriteTimeUtc(path).ToFileTimeUtc() >= start)
+                        report.Info.Add(name + " · 本局启动后曾热重载/修改过该文件（若热重载验证正常可直接登记基准）。");
                     var refs=new List<(string,IniSnapshot)>();
                     void Add(string label,Proof[]? proofs) {
                         if (proofs==null) return;

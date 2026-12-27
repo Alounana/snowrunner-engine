@@ -8,22 +8,35 @@ public partial class EraWindow
 {
     async Task PackageLogs(bool automatic)
     {
-        string? bin = EditingCopy
-            ? PickFolder("当前为独立副本；请选择游戏根目录或含 SnowRunner.exe 的 Sources\\Bin（部分版本在 en_us\\Sources\\Bin）")
-            : await GetBinAsync();
-        if (bin == null) return;
-        if (EditingCopy) bin = PluginTools.ResolveUserSelectedBin(bin);
+        string? sourceDir = EditingCopy
+            ? copy!.Root
+            : gameBin;
+        if (sourceDir == null)
+        {
+            string? picked = PickFolder("选择游戏根目录、Sources\\Bin、配置副本或任意含日志的目录");
+            if (picked == null) return;
+            sourceDir = PluginTools.TryResolveLogSourceDirectory(picked);
+        }
         string? AutomaticDestination()
         {
-            try { return Path.Combine(bin, PluginTools.ResolveLayout(bin).Feedback); }
-            catch (IOException) { return PickFolder("无法确认登记位置，选择游戏目录外的反馈包保存位置"); }
+            try
+            {
+                if (EditingCopy && copy != null)
+                    return Path.Combine(copy.Root, PluginTools.ResolveLayout(copy.Root, copy).Feedback);
+                if (File.Exists(Path.Combine(sourceDir, "SnowRunner.exe")))
+                    return Path.Combine(sourceDir, PluginTools.ResolveLayout(sourceDir).Feedback);
+                string srFeedback = Path.Combine(sourceDir, "SR_Plugin", "Feedback");
+                Directory.CreateDirectory(srFeedback);
+                return srFeedback;
+            }
+            catch (IOException) { return PickFolder("选择日志 ZIP 保存位置（可能包含本机路径、配置与联机信息）"); }
         }
         string? output = automatic ? AutomaticDestination()
             : PickFolder("选择日志 ZIP 保存位置（可能包含本机路径、配置与联机信息）");
         if (output == null) return;
         StartSettingsBusyVisual("正在收集本地日志与配置并生成 ZIP…");
         Report("正在打包，本地保存…", output);
-        var collected = await Task.Run(() => PluginTools.CollectStructured(bin, output));
+        var collected = await Task.Run(() => PluginTools.CollectStructured(sourceDir, output));
         StopSettingsBusyVisual();
         bool partial = collected.Partial;
         string title = automatic && partial

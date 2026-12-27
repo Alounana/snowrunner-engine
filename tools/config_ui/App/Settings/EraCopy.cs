@@ -31,14 +31,7 @@ public partial class EraWindow
         coordinator.AdvanceEpoch();
         coordinator.InvalidateReadDomain(ReadDomain.Rescue);
         coordinator.InvalidateReadDomain(ReadDomain.Evidence);
-        monitorTimer.Stop();
-        await coordinator.DrainChannelAsync(RuntimeChannel.MonitorPoll, coordinator.ShutdownToken);
-        if (stopped) return;
         copy = source;
-        gameBin = null;
-        host.ResetMonitorSession();
-        ResetMonitorHistory();
-        reading = new("独立副本", "未绑定真实游戏进程", "仅测试与预览，不关联真实游戏");
         previewStandby = false;
         var rescue = host.UseInMemoryFallback
             ? host.InspectRescue(source.Root, source)
@@ -53,8 +46,8 @@ public partial class EraWindow
         BinLabel.ToolTip = source.Root;
         UpdateBinBadge("◇ ", CBlue, "副本  ", CBlue);
         Report("已打开配置副本 · 仅作用于当前副本，不影响真实游戏",
-            $"{source.Root}\n\n[903] 保存、导入/导出/备份/恢复、环境诊断、前端预览、运行监测视图与 [666] 救援演练均可继续使用，结果仅写入副本目录。\n" +
-            "插件安装/修复/卸载/停用及实时进程抓拍需点右上角「选择目录」切回真实游戏目录。\n\n" +
+            $"{source.Root}\n\n[903] 保存、导入/导出/备份/恢复、环境诊断、前端预览、日志打包与 [666] 救援演练均可继续使用，结果仅写入副本目录。\n" +
+            "后台游戏监测、抓拍与重载保持独立可用；插件安装/修复/卸载/停用需点右上角「选择目录」切回真实游戏目录。\n\n" +
             string.Join("\n", next.Version!.Layout.Ini.Values.Select(v => v.Display)));
         LogOp("副本", source.Root, CBlue);
     }
@@ -217,10 +210,5 @@ public partial class EraWindow
         Refresh();
     }
 
-    bool RequireGame(string action)
-    {
-        if (!EditingCopy) return true;
-        ShowCmdEcho($"当前处于独立副本（未绑定真实游戏进程），{action}仅作用于真实游戏目录；可在设置终端点「选择目录」切回。", COrange);
-        return false;
-    }
+    bool RequireGame(string action) => true;
 }

@@ -9,6 +9,8 @@ public partial class EraWindow
     StackPanel? editor;
     TextBox? numberInput;
     Action? finishNumber;
+    Func<bool, bool>? dismissInlineEditor;
+    bool inlineEditorDeferredRefresh;
 
     static void MarkChoice(Button button, bool selected) =>
         System.Windows.Automation.AutomationProperties.SetItemStatus(button, selected ? "已选" : "");
@@ -37,12 +39,39 @@ public partial class EraWindow
     void CloseEditor()
     {
         if (editor == null) return;
-        MarkEditor(editOrigin!, false);
+        if (editOrigin != null) MarkEditor(editOrigin, false);
         StageContent.Children.Remove(editor);
         editor = null;
         editOrigin = null;
         numberInput = null;
         finishNumber = null;
+        dismissInlineEditor = null;
+    }
+
+    internal bool DismissInlineEditor(bool commit = true, bool refresh = true)
+    {
+        if (editor == null) return false;
+        var handler = dismissInlineEditor;
+        bool changed = handler != null && handler(commit);
+        if (editor != null) CloseEditor();
+        if (changed)
+        {
+            if (refresh)
+            {
+                inlineEditorDeferredRefresh = false;
+                Refresh();
+            }
+            else if (!inlineEditorDeferredRefresh)
+            {
+                inlineEditorDeferredRefresh = true;
+                Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.Input, () => {
+                    if (!inlineEditorDeferredRefresh || stopped) return;
+                    inlineEditorDeferredRefresh = false;
+                    if (ActiveScope == null) Refresh();
+                });
+            }
+        }
+        return changed;
     }
 
     void EditNumber(Row row, Value v, Button origin)
@@ -57,7 +86,18 @@ public partial class EraWindow
             finishNumber?.Invoke();
             return;
         }
-        CloseEditor();
+        if (DismissInlineEditor(commit: true, refresh: false))
+        {
+            Refresh();
+            var freshOrigin = StageContent.Children.OfType<FrameworkElement>()
+                .SelectMany(RowButtons)
+                .FirstOrDefault(b => ReferenceEquals(b.Tag, v));
+            if (freshOrigin != null) origin = freshOrigin;
+        }
+        else
+        {
+            CloseEditor();
+        }
         decimal opening = v.Current;
         string initialText = NumberText(opening);
         var f = v.F;
@@ -77,18 +117,30 @@ public partial class EraWindow
             CloseEditor();
             origin.Focus();
         }
+        bool rangeConfirmed = false;
+        decimal lastConfirmedOutOfRange = 0;
         void Apply()
         {
-            if (!IniEntry.Number(box.Text.Trim(), out decimal n) || !f.CanWrite(n))
+            if (!IniEntry.Number(box.Text.Trim(), out decimal n) || !f.CanWriteRaw(n))
             {
                 error.Visibility = Visibility.Visible;
-                error.Text = "请按范围输入有效数值，小数用点分隔，整数项不能带小数。";
+                error.Text = "请输入有效有限数值，小数用点分隔，整数项不能带小数。";
                 box.Focus();
                 box.SelectAll();
                 return;
             }
+            if (f.IsOutOfRecommendedRange(n) && (!rangeConfirmed || lastConfirmedOutOfRange != n))
+            {
+                rangeConfirmed = true;
+                lastConfirmedOutOfRange = n;
+                error.Visibility = Visibility.Visible;
+                error.Text = $"⚠ {f.RangeWarning(n)}。再次点击 [确定] 或按 Enter 确认写入此值。";
+                box.Focus();
+                return;
+            }
             if (!TryChange(v, n)) return;
-            LogOp("自定义", $"{row.Title} · {f.Key} → {NumberText(n)} {f.Unit}", CGold);
+            string note = f.IsOutOfRecommendedRange(n) ? "（超出推荐范围）" : "";
+            LogOp("自定义", $"{row.Title} · {f.Key} → {NumberText(n)} {f.Unit}{note}", f.IsOutOfRecommendedRange(n) ? COrange : CGold);
             Refresh();
             ShowInfo(row, v);
         }
@@ -114,12 +166,13 @@ public partial class EraWindow
         if (geek) host.Children.Add(new Border { Height = 1, Background = Ink("#3B4C73") });
         void PreviewNumber()
         {
-            string body = IniEntry.Number(box.Text.Trim(), out decimal n) && f.CanWrite(n)
-                ? DetailsFor(v, "待确认", n) : DetailsFor(v, "输入无效");
+            string body = IniEntry.Number(box.Text.Trim(), out decimal n) && f.CanWriteRaw(n)
+                ? DetailsFor(v, f.IsOutOfRecommendedRange(n) ? "超推荐范围 · 待确认" : "待确认", n)
+                : DetailsFor(v, "输入无效");
             apply.ToolTip = body;
             ShowInfo(row, v, body);
         }
-        box.TextChanged += (_, _) => { error.Visibility = Visibility.Collapsed; PreviewNumber(); };
+        box.TextChanged += (_, _) => { rangeConfirmed = false; error.Visibility = Visibility.Collapsed; PreviewNumber(); };
         box.GotKeyboardFocus += (_, _) => PreviewNumber();
         apply.MouseEnter += (_, _) => PreviewNumber();
         box.PreviewKeyDown += (_, e) => {
@@ -136,6 +189,30 @@ public partial class EraWindow
                 Cancel();
             else
                 Apply();
+        };
+        dismissInlineEditor = commit => {
+            string input = box.Text.Trim();
+            if (!commit || input == initialText || !IniEntry.Number(input, out decimal n) || !f.CanWriteRaw(n) || n == opening)
+            {
+                CloseEditor();
+                return false;
+            }
+            if (f.IsOutOfRecommendedRange(n) && (!rangeConfirmed || lastConfirmedOutOfRange != n))
+            {
+                LogOp("提示", $"{row.Title} · {f.Key} 输入 {NumberText(n)} 超出推荐范围未二次确认，已保留原值", COrange);
+                CloseEditor();
+                return false;
+            }
+            if (!TryChange(v, n))
+            {
+                CloseEditor();
+                return false;
+            }
+            string note = f.IsOutOfRecommendedRange(n) ? "（超出推荐范围）" : (!row.On ? "（本组当前关闭，开启后生效）" : "");
+            LogOp("自定义", $"{row.Title} · {f.Key} → {NumberText(n)} {f.Unit}{note}", f.IsOutOfRecommendedRange(n) ? COrange : CGold);
+            CloseEditor();
+            ShowInfo(row, v);
+            return true;
         };
         editOrigin = origin;
         MarkEditor(origin, true);

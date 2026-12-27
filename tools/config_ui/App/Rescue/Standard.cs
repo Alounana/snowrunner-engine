@@ -20,7 +20,7 @@ public partial class EraWindow
 
     async Task EndSceneAsync()
     {
-        if (RescueBusy || coordinator.HasActiveWrite || !Live || draft.Version == null || rescueState == null) return;
+        if (coordinator.HasActiveWrite || !Live || draft.Version == null || rescueState == null) return;
         string bin = draft.Version.DirectoryPath, token = rescueState.Token;
         var expected = sceneId;
         var activeCopy = copy;
@@ -41,7 +41,7 @@ public partial class EraWindow
 
     async Task ExportSceneGapsAsync()
     {
-        if (RescueBusy || coordinator.HasActiveWrite || !Live || draft.Version == null || rescueState == null) return;
+        if (coordinator.HasActiveWrite || !Live || draft.Version == null || rescueState == null) return;
         string bin = draft.Version.DirectoryPath, token = rescueState.Token, detail = RedModalLead.Text;
         var activeCopy = copy;
         try
@@ -58,11 +58,11 @@ public partial class EraWindow
 
     async Task SaveSceneAsync()
     {
-        if (RescueBusy || coordinator.HasActiveWrite || draft.Version == null || rescueState == null || requesting) return;
+        if (coordinator.HasActiveWrite || draft.Version == null || rescueState == null || requesting) return;
         string bin = draft.Version.DirectoryPath, token = rescueState.Token;
+        bool wasLocked = rescueState.Locked;
         var activeCopy = copy;
-        int page = scenePage;
-        var expected = sceneId;
+        var expected = wasLocked ? Guid.Empty : sceneId;
         sceneError = "";
         try
         {
@@ -72,7 +72,7 @@ public partial class EraWindow
             RefreshRescue();
             await pending;
         }
-        catch (Exception ex) { if (page == scenePage) sceneError = "保全未完成 · " + ex.Message; }
+        catch (Exception ex) { sceneError = "保全未完成 · " + ex.Message; }
         if (!stopped && RedOverlay.IsVisible && copy == activeCopy && draft.Version?.DirectoryPath == bin &&
             rescueState?.Token == token)
         {
@@ -87,12 +87,15 @@ public partial class EraWindow
             }
             else
             {
-                string doneText = activeCopy != null
-                    ? "副本现场已保存 · 可继续点击 [1] 确认启用标准救援（仅作用于当前副本）"
-                    : "现场已保存 · 可继续点击 [1] 确认启用标准救援";
+                string doneText = wasLocked
+                    ? "已在救援中保存当前新现场快照，可继续导出反馈包或切换模式。"
+                    : (activeCopy != null
+                        ? "副本现场已保存 · 可继续点击 [1] 确认启用救援（仅作用于当前副本）"
+                        : "现场已保存 · 可继续点击 [1] 确认启用救援");
+                if (wasLocked) RescueResult(doneText);
                 LogOp("救援", doneText, CGold);
                 ShowCmdEcho(doneText, CGold);
-                if (RedConfirmBtn.IsVisible)
+                if (!wasLocked && RedConfirmBtn.IsVisible)
                 {
                     RedConfirmBtn.BringIntoView();
                     RedConfirmBtn.Focus();
@@ -101,12 +104,13 @@ public partial class EraWindow
         }
     }
     string? exitToken;
+    bool forceClearRescue;
 
     void SwitchRescue() => coordinator.FireAndForget(SwitchRescueAsync);
 
     async Task SwitchRescueAsync()
     {
-        if (RescueBusy || coordinator.HasActiveWrite || !RedOverlay.IsVisible || draft.Version == null || rescueState == null || RescueHardBlock() != "") return;
+        if (coordinator.HasActiveWrite || !RedOverlay.IsVisible || draft.Version == null || rescueState == null || RescueHardBlock() != "") return;
         var choice = RedMode.SelectedItem as PluginTools.ModeOption;
         if (!rescueState.Interrupted && choice == null) { RedModalLead.Text = "请先选择要切换的救援模式。"; return; }
         string bin = draft.Version.DirectoryPath;
@@ -222,7 +226,8 @@ public partial class EraWindow
 
     void OpenRedModal()
     {
-        if (ActiveScope != null || coordinator.HasActiveWrite || RescueBusy) return;
+        if (ActiveScope != null || coordinator.HasActiveWrite) return;
+        DismissInlineEditor(commit: true, refresh: false);
         CloseTerminalNav();
         coordinator.InvalidateReadDomain(ReadDomain.Rescue);
         sceneError = "";
@@ -277,7 +282,7 @@ public partial class EraWindow
 
     async Task CheckHealthAsync(bool save)
     {
-        if (RescueBusy || coordinator.HasActiveWrite || requesting || !host.EnableLiveDiskWorkflow) return;
+        if (coordinator.HasActiveWrite || requesting || !host.EnableLiveDiskWorkflow) return;
         var activeCopy = copy;
         string? folder = EditingCopy ? activeCopy!.Root : gameBin ?? draft.Version?.DirectoryPath;
         string? token = save ? normalCandidate : null;
@@ -325,7 +330,7 @@ public partial class EraWindow
         string block = RescueHardBlock(page);
         var advisories = RescueAdvisories(page);
         RedVisit.Visibility = Live && !StandbyLocked &&
-            rescueState is { Release: true, Interrupted: false, Conflict: "" } ? Visibility.Visible : Visibility.Collapsed;
+            rescueState is { Interrupted: false, Conflict: "", Last: not null } ? Visibility.Visible : Visibility.Collapsed;
         RedSwitch.IsEnabled = false;
         bool eligible = host.EnableLiveDiskWorkflow && Live && !StandbyLocked && draft.Version != null &&
             !savingLive && !settingsBusy && rescueState is { Conflict: "" };
@@ -347,13 +352,39 @@ public partial class EraWindow
         }
         UpdateRescueLine();
         needScene = eligible && !rescueState!.Locked && !ready;
-        RedDetail.Visibility = eligible && ready && !rescueState!.Locked && block == "" ? Visibility.Visible : Visibility.Collapsed;
+        forceClearRescue = host.EnableLiveDiskWorkflow && Live && !StandbyLocked && draft.Version != null &&
+            !savingLive && !settingsBusy && !savingScene && rescueState is { Conflict.Length: > 0 };
+        RedDetail.Visibility = eligible && !rescueState!.Locked && block == "" ? Visibility.Visible : Visibility.Collapsed;
         RedEndScene.Visibility = eligible && !savingScene && !rescueState!.Locked && info != "" ? Visibility.Visible : Visibility.Collapsed;
         RedGaps.Visibility = eligible && !savingScene && (info != "" || sceneError != "") ? Visibility.Visible : Visibility.Collapsed;
-        RedConfirmBtn.Visibility = !savingScene && (needScene ? !requesting : block.Length == 0 && (eligible || host.UseInMemoryFallback)) ? Visibility.Visible : Visibility.Collapsed;
-        bool release = rescueState?.Release ?? OverrideLocked;
-        string rawConfirm = needScene ? (info=="" ? "[1] 保存现场并开始救援" : "[1] 补齐现场") : rescueState is { Interrupted:true } ? "[1] " + rescueState.Last!.Next :
-            release ? "[1] 结束救援 · 恢复个人设置" : "[1] 确认启用标准救援";
+        RedSaveNewSceneBtn.Visibility = eligible && !savingScene && rescueState!.Locked && !rescueState.Interrupted ? Visibility.Visible : Visibility.Collapsed;
+        bool canStartRescue = eligible && !rescueState!.Locked && block == "" && !forceClearRescue;
+        if (canStartRescue)
+        {
+            var initialModes = PluginTools.PreviewInitialModes(draft.Version!.DirectoryPath, copy);
+            var prevPolicy = (RedStartMode.SelectedItem as PluginTools.ModeOption)?.Policy;
+            RedStartMode.ItemsSource = initialModes;
+            int idx = prevPolicy != null ? Array.FindIndex(initialModes, m => m.Policy == prevPolicy) : 0;
+            RedStartMode.SelectedIndex = idx >= 0 ? idx : 0;
+            RedStartModes.Visibility = Visibility.Visible;
+        }
+        else
+        {
+            RedStartModes.Visibility = Visibility.Collapsed;
+        }
+        RedConfirmBtn.Visibility = !savingScene && (forceClearRescue || (needScene ? !requesting : block.Length == 0 && (eligible || host.UseInMemoryFallback))) ? Visibility.Visible : Visibility.Collapsed;
+        RedSkipSceneBtn.Visibility = !savingScene && needScene && !forceClearRescue && block.Length == 0 ? Visibility.Visible : Visibility.Collapsed;
+        bool release = forceClearRescue || (rescueState?.Release ?? OverrideLocked);
+        string selectedStartLabel = (RedStartMode.SelectedItem as PluginTools.ModeOption)?.Policy switch
+        {
+            "cautious" => "保守救援",
+            "normal" => "正常配置试用",
+            _ => "标准救援"
+        };
+        string rawConfirm = forceClearRescue ? "[1] 强制解除救援并清理异常残件"
+            : needScene ? (info=="" ? "[1] 保存现场并开始救援" : "[1] 补齐现场")
+            : rescueState is { Interrupted:true } ? "[1] " + rescueState.Last!.Next
+            : release ? "[1] 结束救援 · 恢复个人设置" : $"[1] 确认启用{selectedStartLabel}";
         bool tokyoRed = !StandbyLocked && detailed;
         RedConfirmBtn.Content = tokyoRed
             ? (release ? $"✦ ★  {rawConfirm}  ★ ✦" : $"◈ ◆  {rawConfirm}  ◆ ◈")
@@ -441,8 +472,11 @@ public partial class EraWindow
                 }
                 return;
             } catch(Exception e) {
-                RedModalLead.Text+="\n退出核对失败 · "+e.Message;
-                RedConfirmBtn.Visibility=Visibility.Collapsed;
+                RedModalLead.Text+="\n退出核对失败 · "+e.Message+"\n可点击下方按钮在备份残件后强制解除救援锁定。";
+                forceClearRescue = true;
+                string forceRaw = "[1] 强制解除救援并清理异常残件";
+                RedConfirmBtn.Content = tokyoRed ? $"✦ ★  {forceRaw}  ★ ✦" : $"░▒▓  {forceRaw}  ▓▒░";
+                RedConfirmBtn.Visibility=Visibility.Visible;
             }
         }
         RedSection2Note.Text = (release
@@ -480,12 +514,15 @@ public partial class EraWindow
         rescueOrigin = null;
     }
 
-    void ApplyRedConfirm()
+    void ApplyRedConfirm(bool skipScene = false)
     {
-        if (RedOverlay.Visibility != Visibility.Visible || RedConfirmBtn.Visibility != Visibility.Visible ||
+        if (RedOverlay.Visibility != Visibility.Visible ||
+            (!skipScene && RedConfirmBtn.Visibility != Visibility.Visible) ||
+            (skipScene && RedSkipSceneBtn.Visibility != Visibility.Visible) ||
             DialogOverlay.IsVisible) return;
-        if (RescueBusy || coordinator.HasActiveWrite || requesting) return;
-        if (needScene) { SaveScene(); return; }
+        if (coordinator.HasActiveWrite || requesting) return;
+        if (needScene && !skipScene) { SaveScene(); return; }
+        if (forceClearRescue) { coordinator.FireAndForget(ForceClearRescueAsync); return; }
         if (host.UseInMemoryFallback)
         {
             if (RescueHardBlock().Length != 0) { RefreshRescue(); return; }
@@ -495,10 +532,10 @@ public partial class EraWindow
             FinishRedConfirm(rescueState?.Locked ?? !forceDefaultOverride, ending);
             return;
         }
-        coordinator.FireAndForget(ApplyRedConfirmAsync);
+        coordinator.FireAndForget(() => ApplyRedConfirmAsync(skipScene));
     }
 
-    async Task ApplyRedConfirmAsync()
+    async Task ApplyRedConfirmAsync(bool skipScene = false)
     {
         if (!Live || draft.Version == null || rescueState == null) return;
         if (rescueState.Stage == RescueStage.Switching) { await SwitchRescueAsync(); return; }
@@ -506,6 +543,10 @@ public partial class EraWindow
         Guid expectedScene = sceneId;
         string? expectedExit = exitToken;
         bool detail = RedDetail.IsVisible && RedDetail.IsChecked == true;
+        var startChoice = !ending && RedStartModes.IsVisible ? RedStartMode.SelectedItem as PluginTools.ModeOption : null;
+        string initialPolicy = startChoice?.Policy ?? "standard";
+        string initialProofs = startChoice?.Proofs ?? "";
+        string initialScope = startChoice?.Scope ?? "";
         RescueConfirmOutcome outcome;
         try
         {
@@ -513,13 +554,13 @@ public partial class EraWindow
                 RescueStep.Text = (ending ? "核对并解除救援" : "核对并启用救援") + " · 正在写入，请等待完成，不能取消";
                 StopRescueRead.Visibility = Visibility.Collapsed;
                 RescueProgress.Visibility = Visibility.Visible;
-                RedBody.IsEnabled = false;
-            });
+                SetRescueWriteControlsEnabled(false);
+            }, skipScene: skipScene, initialPolicy: initialPolicy, initialProofs: initialProofs, initialScope: initialScope);
         }
         finally
         {
             RescueProgress.Visibility = Visibility.Collapsed;
-            RedBody.IsEnabled = true;
+            SetRescueWriteControlsEnabled(true);
             if (RedOverlay.IsVisible && !stopped) RedCancelBtn.Focus();
         }
         if (!outcome.Executed || outcome.Stale || stopped) return;
@@ -532,6 +573,44 @@ public partial class EraWindow
         }
         lastView = null;
         FinishRedConfirm(outcome.LockedAfter, outcome.Ending, outcome.Sync);
+    }
+
+    async Task ForceClearRescueAsync()
+    {
+        if (!Live || draft.Version == null) return;
+        if (!await ConfirmAsync("强制解除救援并清理异常残件",
+            "检测到救援状态冲突或退出核对失败。\n\n继续将先完整备份残留的救援标记与异常历史记录至 Backups 目录，然后强制解除救援锁定并恢复个人配置编辑。个人 INI 不会被修改。\n\n确认执行强制解除？",
+            EraDialogTone.Danger, "确认强制解除", "取消保留", "⟦ 强制解除 ⟧")) return;
+        if (stopped || !Live || draft.Version == null) return;
+        RescueConfirmOutcome outcome;
+        string clearReport;
+        try
+        {
+            (outcome, clearReport) = await workspace.ForceClearRescueAsync(_ => {
+                RescueStep.Text = "正在备份并强制清理异常救援残件 · 请等待完成";
+                StopRescueRead.Visibility = Visibility.Collapsed;
+                RescueProgress.Visibility = Visibility.Visible;
+                SetRescueWriteControlsEnabled(false);
+            });
+        }
+        finally
+        {
+            RescueProgress.Visibility = Visibility.Collapsed;
+            SetRescueWriteControlsEnabled(true);
+            if (RedOverlay.IsVisible && !stopped) RedCancelBtn.Focus();
+        }
+        if (!outcome.Executed || outcome.Stale || stopped) return;
+        if (outcome.Error != null)
+        {
+            Refresh();
+            RefreshRescue();
+            await ShowNoticeAsync("强制解除失败", outcome.Error.Message, EraDialogTone.Danger, "我知道了", "⟦ 覆盖异常 ⟧");
+            return;
+        }
+        if (!string.IsNullOrWhiteSpace(clearReport))
+            LogOp("救援", clearReport, CGold);
+        lastView = null;
+        FinishRedConfirm(outcome.LockedAfter, ending: true, outcome.Sync);
     }
 
     void FinishRedConfirm(bool lockedNow, bool ending, PluginTools.LiveRescueSyncResult? sync = null)

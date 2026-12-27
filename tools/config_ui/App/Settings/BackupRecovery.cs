@@ -101,7 +101,7 @@ public partial class EraWindow
             {
                 bool isAll = file == null;
                 var button = MakeBtn($"[{file ?? "全部"}]", isAll ? allBtnFg : fileBtnFg,
-                    () => RunSettings(() => PreviewBackup(bin, row.Directory, file)),
+                    () => RunSettingsRead(() => PreviewBackup(bin, row.Directory, file)),
                     isAll ? allBtnBg : fileBtnBg,
                     new Thickness(7, 3, 7, 3));
                 button.FontSize = 12.5;
@@ -144,7 +144,6 @@ public partial class EraWindow
 
     async Task PreviewBackup(string bin, string source, string? only)
     {
-        if (OverrideLocked) throw new IOException("请先解除 [666] 覆盖锁定。");
         var activeCopy = copy;
         StartSettingsBusyVisual("正在核对备份清单与文件校验…");
         Report("正在核对备份…", source);
@@ -152,14 +151,19 @@ public partial class EraWindow
         StopSettingsBusyVisual();
         if (plan == null)
         {
+            string rescueNote = OverrideLocked ? "▲ 当前处于 [666] 救援模式：个人 INI 改动将于解除救援后生效。\n\n" : "";
             ShowImport(await Task.Run(() => PluginTools.PreviewIni(bin, source, only == null ? null : [only], activeCopy)),
-                "备份缺少校验清单，仅按导入方式合并兼容的配置值，保留当前注释和其他键。\n\n");
+                rescueNote + "备份缺少校验清单，仅按导入方式合并兼容的配置值，保留当前注释和其他键。\n\n");
             BackToBackups.Visibility = Visibility.Visible;
             return;
         }
         string scopeNote = activeCopy != null ? "\n◇ 目标为独立副本，恢复仅作用于当前副本，不影响真实游戏。" : "";
+        string noticeBlock = string.IsNullOrWhiteSpace(plan.Notice) ? "" : "\n\n" + plan.Notice;
         string details = $"备份 {source}\n目标 {bin}{scopeNote}\n\n" +
-            string.Join("\n", plan.Files.Select(f => $"{f.Target}    {f.Before.Length} → {f.After.Length} 字节"));
+            string.Join("\n", plan.Files.Select(f => f.Missing
+                ? $"{f.Target}    缺失 → {f.After.Length} 字节（将从备份补回）"
+                : $"{f.Target}    {f.Before.Length} → {f.After.Length} 字节")) +
+            noticeBlock;
         if (plan.Files.Length == 0)
         {
             Report("所选配置与备份一致", details);
@@ -168,7 +172,7 @@ public partial class EraWindow
             BackToBackups.Visibility = Visibility.Visible;
             return;
         }
-        Report("恢复预览 · 尚未写入", details + "\n\n将整份替换以上文件，包括注释。其他 INI 保持不变。");
+        Report("恢复预览 · 尚未写入", details + "\n\n确认后将先自动备份当前现场再恢复以上文件，其他 INI 保持不变。");
         ShowSettingsDecor(SettingsDecorKind.ImportPreview, $"准备恢复 {plan.Files.Length} 份配置，确认后先备份当前文件再替换。",
             lockBanner: true, pillText: "◄◄ 恢复预览", pillColor: "#7CD0CC");
         SetSettingsFlavor($"恢复预览就绪：将替换 {plan.Files.Length} 份 INI（尚未写入）", "#7CD0CC");

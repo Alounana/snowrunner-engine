@@ -96,6 +96,17 @@ internal static class EngineIpcClient
     internal static EngineIpcCallResult RescueSync(int pid, int timeoutMs = 3000, string? pipeShortNameOverride = null) =>
         Send(pid, "rescue_sync", timeoutMs, pipeShortNameOverride);
 
+    internal static bool MatchesProcessSession(
+        EngineIpcResponse resp,
+        string? expectedSession,
+        int expectedPid)
+    {
+        if (resp.Pid != expectedPid) return false;
+        if (!string.IsNullOrEmpty(expectedSession) && !string.Equals(resp.Session, expectedSession, StringComparison.Ordinal))
+            return false;
+        return true;
+    }
+
     internal static bool MatchesSession(
         EngineIpcResponse resp,
         string? expectedSession,
@@ -103,9 +114,7 @@ internal static class EngineIpcClient
         string? expectedBuild,
         string? expectedEnginePath)
     {
-        if (resp.Pid != expectedPid) return false;
-        if (!string.IsNullOrEmpty(expectedSession) && !string.Equals(resp.Session, expectedSession, StringComparison.Ordinal))
-            return false;
+        if (!MatchesProcessSession(resp, expectedSession, expectedPid)) return false;
         if (!string.IsNullOrEmpty(expectedBuild) && !Names.Equals(resp.Build, expectedBuild))
             return false;
         if (!string.IsNullOrEmpty(expectedEnginePath))
@@ -201,7 +210,7 @@ internal static class EngineIpcClient
             var r = doc.RootElement;
             if (r.ValueKind != JsonValueKind.Object) return null;
             int version = GetInt(r, "v");
-            if (version != 1) return null;
+            if (version < 1) return null;
 
             bool ok = GetBool(r, "ok");
             string cmd = GetString(r, "cmd");

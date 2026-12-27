@@ -1,5 +1,6 @@
 using System.IO;
 using System.Runtime.InteropServices;
+using System.Text;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 
 [TestClass]
@@ -683,23 +684,45 @@ public sealed class CoreContractMstest
         var temp = Directory.CreateTempSubdirectory("SR-p0-");
         try
         {
-            // 1) Busy lease self-heal vs active lock vs non-empty guard
+            // 1) Busy lease self-heal (including ReadOnly 0-byte) vs active lock diagnostics vs non-empty guard
             string backups = Path.Combine(temp.FullName, "Backups");
             Directory.CreateDirectory(backups);
             string busy = Path.Combine(backups, "busy");
             File.WriteAllBytes(busy, []);
-            Assert.IsFalse(PluginTools.IsBusyLeaseHeld(backups), "stale 0-byte busy must self-heal");
-            Assert.IsFalse(File.Exists(busy), "stale busy must be deleted after probe");
+            File.SetAttributes(busy, FileAttributes.ReadOnly);
+            Assert.IsFalse(PluginTools.IsBusyLeaseHeld(backups), "stale 0-byte ReadOnly busy must self-heal");
+            Assert.IsFalse(File.Exists(busy), "stale ReadOnly busy must be deleted after probe");
             File.WriteAllBytes(busy, []);
+            File.SetAttributes(busy, FileAttributes.ReadOnly | FileAttributes.Hidden);
             using (PluginTools.AcquireBusyLease(backups))
             {
                 Assert.IsTrue(PluginTools.IsBusyLeaseHeld(backups), "active lease must report held");
-                Assert.ThrowsException<IOException>(() => PluginTools.AcquireBusyLease(backups));
+                var busyEx = Assert.ThrowsException<IOException>(() => PluginTools.AcquireBusyLease(backups));
+                StringAssert.Contains(busyEx.Message, "获取目录独占锁", "failure must include stage");
+                StringAssert.Contains(busyEx.Message, $"PID {Environment.ProcessId}", "failure must identify actual lock holder");
             }
             Assert.IsFalse(File.Exists(busy), "lease file must vanish on dispose");
             File.WriteAllBytes(busy, [42]);
             Assert.ThrowsException<IOException>(() => PluginTools.AcquireBusyLease(backups));
             File.Delete(busy);
+
+            // 1b) Integrity level query and MIC mismatch diagnostic formatting
+            var curIl = FileAccessBoundary.GetCurrentProcessIntegrityLevel();
+            var dirIl = FileAccessBoundary.GetObjectIntegrityLevel(backups);
+            Assert.IsTrue(curIl.IsKnown, "current process integrity level must be queryable");
+            Assert.IsTrue(dirIl.IsKnown, "target directory integrity level must be queryable");
+            string micDiag = FileAccessBoundary.FormatAccessFailureCore(
+                "获取目录独占锁 (Backups\\busy)",
+                busy,
+                5,
+                "Access to the path is denied.",
+                procOverride: FileAccessBoundary.IntegrityLevel.FromRid(0x1000u),
+                targetOverride: FileAccessBoundary.IntegrityLevel.FromRid(0x2000u),
+                holdersOverride: []);
+            StringAssert.Contains(micDiag, "获取目录独占锁", "MIC diagnostic must include stage");
+            StringAssert.Contains(micDiag, "S-1-16-4096", "MIC diagnostic must identify Low IL");
+            StringAssert.Contains(micDiag, "S-1-16-8192", "MIC diagnostic must identify target Medium IL");
+            StringAssert.Contains(micDiag, "未检测到其他进程占用", "MIC diagnostic must note no lock holder");
 
             // 2) Ancestor junction above Bin works, while junction inside Bin is still rejected
             string realBase = Directory.CreateDirectory(Path.Combine(temp.FullName, "real_lib")).FullName;
@@ -736,7 +759,8 @@ public sealed class CoreContractMstest
                 var rescue = PluginTools.InspectRescue(linkedBin);
                 Assert.AreEqual("", rescue.Conflict);
 
-                // Inner junction inside SR_Plugin must still be strictly rejected
+                // Inner junction inside SR_Plugin must still be strictly rejected on write boundary checks,
+                // while read-only LayoutItem remains non-blocking.
                 string outside = Directory.CreateDirectory(Path.Combine(temp.FullName, "outside")).FullName;
                 string innerLink = Path.Combine(pluginRoot, "Logs", "redirect");
                 using (var mk2 = System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("cmd.exe")
@@ -747,7 +771,8 @@ public sealed class CoreContractMstest
                 {
                     Assert.IsTrue(mk2.WaitForExit(5000) && mk2.ExitCode == 0, "create inner junction");
                 }
-                Assert.ThrowsException<IOException>(() => PluginTools.LayoutItem(innerLink, true));
+                Assert.IsTrue(PluginTools.LayoutItem(innerLink, true), "read-only LayoutItem should not block junction");
+                Assert.ThrowsException<IOException>(() => FileAccessBoundary.NoLinkWithin(innerLink, realBin));
             }
         }
         finally
@@ -977,5 +1002,614 @@ public sealed class UnattendedGuardMstest
             recovered = true;
         });
         Assert.IsTrue(recovered, "Shared STA dispatcher must stay usable after a timeout unwind");
+    }
+}
+
+[TestClass]
+public sealed class Layer2GateGovernanceMstest
+{
+    [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
+    static extern bool CreateHardLinkW(string lpFileName, string lpExistingFileName, IntPtr lpSecurityAttributes);
+
+    static string ResolveEngineFixture()
+    {
+        if (Environment.GetEnvironmentVariable("SR_TEST_ENGINE") is string env && File.Exists(env))
+            return env;
+        string? cur = AppContext.BaseDirectory;
+        for (int i = 0; i < 8 && !string.IsNullOrEmpty(cur); i++)
+        {
+            string candidate = Path.Combine(cur, "build", "SR_Engine.asi");
+            if (File.Exists(candidate)) return candidate;
+            cur = Path.GetDirectoryName(cur);
+        }
+        throw new FileNotFoundException("Could not locate build/SR_Engine.asi for Layer-2 tests.");
+    }
+
+    static void CreateJunction(string link, string target)
+    {
+        using var proc = System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("cmd.exe")
+        {
+            UseShellExecute = false,
+            CreateNoWindow = true,
+            ArgumentList = { "/c", "mklink", "/J", link, target }
+        })!;
+        Assert.IsTrue(proc.WaitForExit(5000) && proc.ExitCode == 0, $"mklink /J failed: {link} -> {target}");
+    }
+
+    [TestMethod]
+    [TestCategory("Core")]
+    [TestCategory("Layer2")]
+    [Timeout(30_000)]
+    public void JunctionAndHardLinkReadWriteWorkflowCheck()
+    {
+        var temp = Directory.CreateTempSubdirectory("sr-l2-links-");
+        string junctionRoot = Path.Combine(temp.FullName, "Mods", "LinkedGame");
+        try
+        {
+            Directory.CreateDirectory(Path.Combine(temp.FullName, "Mods"));
+            string realGame = Directory.CreateDirectory(Path.Combine(temp.FullName, "RealGame")).FullName;
+            string realBin = Directory.CreateDirectory(Path.Combine(realGame, "Sources", "Bin")).FullName;
+            string engineSrc = ResolveEngineFixture();
+            string realCfg = PluginTools.ConfigFixture(realBin, engineSrc);
+
+            // Hard-link 240Hz.ini from a separate backing file (simulating Vortex hard-link deployment)
+            string backingIni = Path.Combine(temp.FullName, "vortex_240hz.ini");
+            File.WriteAllText(backingIni, "[240Hz]\r\nEnabled=1\r\nDrive=1\r\nDriveTorque=1.5\r\n", new UTF8Encoding(false));
+            string linkedIni = Path.Combine(realCfg, "240Hz.ini");
+            Assert.IsTrue(CreateHardLinkW(linkedIni, backingIni, IntPtr.Zero), "create hardlink INI");
+            File.WriteAllText(Path.Combine(realCfg, "SR_Tweaks.ini"), "[SR_Tweaks]\r\nEnabled=1\r\nFuelMultiplier=1.0\r\n", new UTF8Encoding(false));
+            File.WriteAllText(Path.Combine(realCfg, "SR_Coop.ini"), "[SR_Coop]\r\nEnabled=1\r\n", new UTF8Encoding(false));
+
+            CreateJunction(junctionRoot, realGame);
+            string resolvedBin = PluginTools.ResolveUserSelectedBin(junctionRoot);
+            Assert.IsTrue(resolvedBin.EndsWith(@"Sources\Bin", StringComparison.OrdinalIgnoreCase));
+
+            var layout = PluginTools.ResolveLayout(resolvedBin);
+            Assert.AreEqual("启用", layout.Status);
+
+            // Export, ListBackups, Diagnose, and Edit/Save all succeed across junction + hardlink + Mods ancestor name
+            string manualBackup = PluginTools.ExportIni(resolvedBin);
+            string manualDir = manualBackup.Split('\n')[0].Trim();
+            Assert.IsTrue(Directory.Exists(manualDir), "manual backup via junction failed");
+
+            var backups = PluginTools.ListBackups(resolvedBin);
+            Assert.IsTrue(backups.Length >= 1, "ListBackups should list backup across junction");
+
+            var diag = PluginTools.Diagnose(resolvedBin);
+            StringAssert.Contains(diag.Detail, "SR_Plugin");
+
+            var draft = new Draft(resolvedBin);
+            draft.Set(draft.Values[("240Hz", "DriveTorque")], 2.5m);
+            string savedDir = PluginTools.ApplyConfig(SavePlan.Create(draft));
+            Assert.IsTrue(Directory.Exists(savedDir));
+            Assert.AreEqual(2.5m, new Draft(resolvedBin).Values[("240Hz", "DriveTorque")].Opening);
+
+            var restorePlan = PluginTools.PreviewRestore(resolvedBin, manualDir, "240Hz.ini");
+            Assert.IsNotNull(restorePlan);
+            Assert.AreEqual(1, restorePlan!.Files.Length);
+        }
+        finally
+        {
+            if (Directory.Exists(junctionRoot)) Directory.Delete(junctionRoot, false);
+            temp.Delete(true);
+        }
+    }
+
+    [TestMethod]
+    [TestCategory("Core")]
+    [TestCategory("Layer2")]
+    [Timeout(30_000)]
+    public void IniToleranceAndOutOfRangeEditCheck()
+    {
+        var temp = Directory.CreateTempSubdirectory("sr-l2-ini-");
+        try
+        {
+            string bin = temp.FullName;
+            string cfg = PluginTools.ConfigFixture(bin, ResolveEngineFixture());
+            string hzPath = Path.Combine(cfg, "240Hz.ini");
+            string twPath = Path.Combine(cfg, "SR_Tweaks.ini");
+            string coPath = Path.Combine(cfg, "SR_Coop.ini");
+
+            // 1) 0-byte INI is Present with notice, editable, and auto-inserts [Section] on save.
+            File.WriteAllBytes(hzPath, []);
+            // 2) GBK/ANSI Chinese comments + cross-section same-name key (should NOT trigger duplicate) + bad value
+            byte[] gbkComment = [0x3B, 0x20, 0xD6, 0xD0, 0xCE, 0xC4, 0xD7, 0xA2, 0xCA, 0xCD]; // "; 中文注释" in GBK
+            using (var ms = new MemoryStream())
+            {
+                ms.Write(gbkComment);
+                ms.Write(Encoding.ASCII.GetBytes("\r\n[SR_Tweaks]\r\nEnabled=1\r\nFuelMultiplier=NaN\r\n[OtherSection]\r\nEnabled=0\r\n"));
+                File.WriteAllBytes(twPath, ms.ToArray());
+            }
+            // 3) UTF-16 LE INI with genuine same-section duplicates + out-of-range value
+            string utf16Text = "[SR_Coop]\r\n; 中文注释\r\nEnabled=0\r\nEnabled=1\r\nCoopSendRateHz=10\r\n";
+            File.WriteAllBytes(coPath, [.. Encoding.Unicode.GetPreamble(), .. Encoding.Unicode.GetBytes(utf16Text)]);
+
+            var draft = new Draft(bin);
+            Assert.AreEqual("Present", draft.Files["240Hz.ini"].State);
+            Assert.IsNotNull(draft.Files["240Hz.ini"].Notice);
+            Assert.AreEqual("GBK/ANSI", draft.Files["SR_Tweaks.ini"].EncodingLabel);
+            Assert.AreEqual("UTF-16 LE", draft.Files["SR_Coop.ini"].EncodingLabel);
+
+            // Cross-section Enabled in [OtherSection] does not create duplicate in [SR_Tweaks]
+            var twEnabled = draft.Values[("SR_Tweaks", "Enabled")];
+            Assert.AreEqual(1, twEnabled.Rows.Length);
+            Assert.IsFalse(twEnabled.HasDuplicates);
+
+            // Bad value FuelMultiplier=NaN is editable with warning
+            var fuelMult = draft.Values[("SR_Tweaks", "FuelMultiplier")];
+            Assert.IsTrue(fuelMult.Available && fuelMult.NeedsRepair && fuelMult.Warning != null);
+
+            // Duplicate Enabled & out-of-range CoopSendRateHz=10 in UTF-16 LE are editable with warnings
+            var coEnabled = draft.Values[("SR_Coop", "Enabled")];
+            Assert.IsTrue(coEnabled.Available && coEnabled.HasDuplicates && coEnabled.Warning != null);
+            var sendRate = draft.Values[("SR_Coop", "CoopSendRateHz")];
+            Assert.AreEqual(10m, sendRate.Opening);
+            Assert.IsTrue(sendRate.Available && sendRate.OutOfRange && sendRate.Warning != null);
+
+            // Out-of-range write on 0-byte 240Hz.ini (DriveTorque=50 > Max) succeeds with notice
+            var torque = draft.Values[("240Hz", "DriveTorque")];
+            draft.Set(torque, 50m, append: true);
+            Assert.IsTrue(torque.OutOfRange);
+            Assert.IsNotNull(torque.F.RangeWarning(50m));
+
+            // Repair bad FuelMultiplier & clean duplicate Enabled
+            draft.Set(fuelMult, fuelMult.F.Default);
+            draft.Set(coEnabled, 1m);
+
+            var plan = SavePlan.Create(draft);
+            Assert.AreEqual(3, plan.Files.Length);
+            StringAssert.Contains(plan.Notice ?? "", "DriveTorque=50");
+            PluginTools.ApplyConfig(plan);
+
+            // Re-read and verify: 0-byte got [240Hz] + DriveTorque=50; GBK preserved; UTF-16 preserved & deduplicated
+            var after = new Draft(bin);
+            Assert.AreEqual(50m, after.Values[("240Hz", "DriveTorque")].Opening);
+            StringAssert.Contains(File.ReadAllText(hzPath), "[240Hz]");
+            Assert.AreEqual(fuelMult.F.Default, after.Values[("SR_Tweaks", "FuelMultiplier")].Opening);
+            Assert.AreEqual("GBK/ANSI", after.Files["SR_Tweaks.ini"].EncodingLabel);
+            Assert.IsTrue(File.ReadAllBytes(twPath).AsSpan().StartsWith(gbkComment), "GBK Chinese comment preserved");
+            Assert.AreEqual("UTF-16 LE", after.Files["SR_Coop.ini"].EncodingLabel);
+            Assert.AreEqual(1, after.Values[("SR_Coop", "Enabled")].Rows.Length, "Duplicate lines cleaned");
+            StringAssert.Contains(Encoding.Unicode.GetString(File.ReadAllBytes(coPath)[2..]), "中文注释");
+
+            // 4) Arbitrary *.ini import + per-key skip of bad entry without aborting good keys
+            string customIni = Path.Combine(temp.FullName, "my_custom_preset.ini");
+            File.WriteAllText(customIni, "[240Hz]\r\nDriveTorque=2.25\r\nDriveOverspeed=not_a_number\r\n", new UTF8Encoding(false));
+            var importPlan = PluginTools.PreviewIni(bin, temp.FullName, ["my_custom_preset.ini"]);
+            Assert.AreEqual(1, importPlan.Count, "Good key should still import");
+            Assert.IsTrue(importPlan.Skipped >= 1, "Bad key should be skipped individually");
+            StringAssert.Contains(importPlan.Details, "DriveOverspeed");
+        }
+        finally
+        {
+            temp.Delete(true);
+        }
+    }
+
+    [TestMethod]
+    [TestCategory("Core")]
+    [TestCategory("Layer2")]
+    [Timeout(30_000)]
+    public void RescueAndWithdrawnEditingAndMonitorTelemetryCheck()
+    {
+        var temp = Directory.CreateTempSubdirectory("sr-l2-rescue-");
+        try
+        {
+            string bin = temp.FullName;
+            string cfg = PluginTools.ConfigFixture(bin, ResolveEngineFixture());
+            File.WriteAllText(Path.Combine(cfg, "240Hz.ini"), "[240Hz]\r\nEnabled=1\r\nDriveTorque=1.0\r\nHistoryLimitMiB=256\r\n", new UTF8Encoding(false));
+            File.WriteAllText(Path.Combine(cfg, "SR_Tweaks.ini"), "[SR_Tweaks]\r\nEnabled=1\r\n", new UTF8Encoding(false));
+            File.WriteAllText(Path.Combine(cfg, "SR_Coop.ini"), "[SR_Coop]\r\nEnabled=1\r\nCoopDiagLevel=1\r\n", new UTF8Encoding(false));
+
+            // Enter [666] rescue
+            PluginTools.PreserveScene(bin, PluginTools.InspectRescue(bin).Token);
+            PluginTools.ChangeOverride(bin, false);
+            Assert.IsTrue(PluginTools.ReadOverride(bin));
+
+            using var ctrl = new WorkspaceController();
+            var loaded = ctrl.LoadLiveSync(bin);
+            Assert.AreEqual(LiveLoadStatus.Loaded, loaded.Status);
+            Assert.IsTrue(ctrl.Session.OverrideLocked, "OverrideLocked reflects active rescue");
+            Assert.IsFalse(ctrl.Session.ConfigLocked, "ConfigLocked must be decoupled from OverrideLocked");
+
+            // Edit personal INI & blackbox/diag settings during rescue and commit
+            ctrl.Session.Draft.Set(ctrl.Session.Draft.Values[("240Hz", "DriveTorque")], 1.75m);
+            ctrl.Session.Draft.Set(ctrl.Session.Draft.Values[("240Hz", "HistoryLimitMiB")], 512m);
+            ctrl.Session.Draft.Set(ctrl.Session.Draft.Values[("SR_Coop", "CoopDiagLevel")], 2m);
+            string bak = PluginTools.ApplyConfig(SavePlan.Create(ctrl.Session.Draft));
+            Assert.IsTrue(Directory.Exists(bak));
+            Assert.IsTrue(PluginTools.ReadOverride(bin), "Saving personal INI must keep rescue active");
+            Assert.AreEqual(512m, new Draft(bin).Values[("240Hz", "HistoryLimitMiB")].Opening);
+
+            // GuardManagement allows withdrawal even during active rescue
+            string withdrawPreview = PluginTools.ToggleEngine(bin, restore: false, expected: null);
+            StringAssert.Contains(withdrawPreview, "[SNAPSHOT] ");
+            string token = withdrawPreview.Split("[SNAPSHOT] ")[^1].Trim();
+            string withdrew = PluginTools.ToggleEngine(bin, restore: false, expected: token);
+            StringAssert.Contains(withdrew, "[OK]");
+
+            // Withdrawn state keeps Draft editable instead of dropping to StandbyLocked
+            var withdrawnLoad = ctrl.LoadLiveSync(bin);
+            Assert.AreEqual(LiveLoadStatus.Withdrawn, withdrawnLoad.Status);
+            Assert.IsFalse(ctrl.Session.StandbyLocked, "Withdrawn state should not force StandbyLocked");
+            Assert.IsTrue(ctrl.Session.Live, "Withdrawn state should still allow editing/saving personal INI");
+            Assert.IsFalse(string.IsNullOrEmpty(ctrl.Session.EngineNotice));
+            ctrl.Session.Draft.Set(ctrl.Session.Draft.Values[("240Hz", "DriveTorque")], 2.0m);
+            PluginTools.ApplyConfig(SavePlan.Create(ctrl.Session.Draft));
+            Assert.AreEqual(2.0m, new Draft(bin).Values[("240Hz", "DriveTorque")].Opening);
+
+            // Monitor state in Standby mode does not mask real running/crash telemetry
+            var (normalLink, _, _, _) = EraWindow.DescribeMonitorState(EraWindow.MagiState.Normal, EraWindow.MagiMode.Standby);
+            var (crashLink, _, _, _) = EraWindow.DescribeMonitorState(EraWindow.MagiState.Crash, EraWindow.MagiMode.Standby);
+            Assert.IsFalse(normalLink.Contains("暂停"), "Standby monitor must not mask live Normal telemetry");
+            StringAssert.Contains(crashLink, "异常退出");
+        }
+        finally
+        {
+            temp.Delete(true);
+        }
+    }
+
+    [TestMethod]
+    [TestCategory("Core")]
+    [TestCategory("Layer2")]
+    [Timeout(30_000)]
+    public void LayoutDegradationHostRiskAndIpcBuildDriftCheck()
+    {
+        var temp = Directory.CreateTempSubdirectory("sr-l2-diag-");
+        try
+        {
+            string bin = temp.FullName;
+            string cfg = PluginTools.ConfigFixture(bin, ResolveEngineFixture());
+            File.WriteAllText(Path.Combine(cfg, "240Hz.ini"), "[240Hz]\r\nEnabled=1\r\n", new UTF8Encoding(false));
+            File.WriteAllText(Path.Combine(cfg, "SR_Tweaks.ini"), "[SR_Tweaks]\r\nEnabled=1\r\n", new UTF8Encoding(false));
+            File.WriteAllText(Path.Combine(cfg, "SR_Coop.ini"), "[SR_Coop]\r\nEnabled=1\r\n", new UTF8Encoding(false));
+
+            // 1) Residual _backups/last_deploy.json, damaged layout.json, stray *.pending, extra SR_Plugin -> degrade with warnings instead of throwing
+            Directory.CreateDirectory(Path.Combine(bin, "_backups"));
+            File.WriteAllText(Path.Combine(bin, "_backups", "last_deploy.json"), "{}");
+            File.WriteAllText(Path.Combine(bin, "SR_Plugin", "Runtime", "layout.json"), "{corrupted");
+            File.WriteAllText(Path.Combine(bin, "SR_Plugin", "Runtime", "stale.pending"), "x");
+            Directory.CreateDirectory(Path.Combine(bin, "plugins", "SR_Plugin"));
+
+            var degradedLayout = PluginTools.ResolveLayout(bin);
+            StringAssert.Contains(degradedLayout.RecordWarning, "last_deploy.json");
+            StringAssert.Contains(degradedLayout.RecordWarning, "损坏");
+            StringAssert.Contains(degradedLayout.RecordWarning, "pending");
+            StringAssert.Contains(degradedLayout.RecordWarning, "多个插件数据目录");
+
+            var diag = PluginTools.Diagnose(bin);
+            StringAssert.Contains(diag.Detail, "last_deploy.json");
+            Assert.IsFalse(diag.Summary.Contains("暂停运行状态判断"), "Read-only diagnosis should degrade instead of aborting");
+
+            // 2) HostRisk excludes ReShade (dxgi.dll/d3d11.dll) and non-ASI subfolder files
+            string cleanBin = Directory.CreateDirectory(Path.Combine(temp.FullName, "reshade_bin")).FullName;
+            File.WriteAllText(Path.Combine(cleanBin, "SnowRunner.exe"), "mock");
+            File.WriteAllText(Path.Combine(cleanBin, "dxgi.dll"), "reshade");
+            File.WriteAllText(Path.Combine(cleanBin, "d3d11.dll"), "reshade");
+            Directory.CreateDirectory(Path.Combine(cleanBin, "plugins"));
+            File.WriteAllText(Path.Combine(cleanBin, "plugins", "notes.txt"), "doc");
+            Assert.IsFalse(PluginTools.NeedsHostChoice(cleanBin), "ReShade DLLs and non-ASI files must not trigger HostRisk");
+            File.WriteAllText(Path.Combine(cleanBin, "dinput8.dll"), "asi-loader");
+            Assert.IsTrue(PluginTools.NeedsHostChoice(cleanBin), "Real ASI proxy dinput8.dll should trigger HostRisk");
+
+            // 3) Forward-compatible EngineContract & IPC v2 + build-drift tolerance on Usage & CrashEvidence
+            var forwardContract = EngineContract.Parse("{\"Format\":2,\"Interface\":2,\"Build\":\"v1.2.0-rc.1\",\"Ipc\":2,\"Files\":{}}"u8);
+            Assert.IsNotNull(forwardContract);
+            Assert.IsTrue(forwardContract!.SupportsIpc);
+
+            var ipcV2 = EngineIpcClient.ParseResponse("{\"v\":2,\"ok\":true,\"cmd\":\"status\",\"pid\":4242,\"session\":\"4242-0000000000000001\",\"build\":\"OLD12345\",\"engine_path\":\"SR_Plugin\\\\SR_Engine.asi\",\"phase\":\"ready\"}"u8);
+            Assert.IsNotNull(ipcV2);
+            Assert.IsTrue(EngineIpcClient.MatchesProcessSession(ipcV2!, "4242-0000000000000001", 4242));
+
+            // Usage succeeds even when disk engine build differs from running session log build
+            string latest = Directory.CreateDirectory(Path.Combine(bin, "SR_Plugin", "Logs", "latest")).FullName;
+            string jsonl = Path.Combine(latest, "plugin_conflicts.jsonl");
+            File.WriteAllText(jsonl,
+                "{\"event\":\"start\",\"session\":\"4242-0000000000000001\",\"pid\":4242,\"build\":\"OLD12345\",\"detail\":\"\",\"value\":0}\n" +
+                "{\"event\":\"engine_path\",\"session\":\"4242-0000000000000001\",\"pid\":4242,\"build\":\"OLD12345\",\"detail\":\"SR_Plugin\\\\SR_Engine.asi\",\"value\":0}\n" +
+                "{\"event\":\"log_limit\",\"session\":\"4242-0000000000000001\",\"pid\":4242,\"build\":\"OLD12345\",\"detail\":\"boot.log\",\"value\":2097152}\n",
+                new UTF8Encoding(false));
+            File.WriteAllText(Path.Combine(latest, "boot.log"), "ok\n", new UTF8Encoding(false));
+            string usage = PluginTools.Usage(bin, "4242-0000000000000001");
+            StringAssert.Contains(usage, "boot.log");
+            StringAssert.Contains(usage, "OLD12345");
+
+            // Scoped EnsureGameClosed on a non-running bin succeeds cleanly
+            GameProcessLocator.EnsureGameClosed(bin);
+        }
+        finally
+        {
+            temp.Delete(true);
+        }
+    }
+}
+
+[TestClass]
+public sealed class Layer3UiRelaxationMstest
+{
+    static string ResolveEngineFixture()
+    {
+        string? env = Environment.GetEnvironmentVariable("SR_TEST_ENGINE");
+        if (!string.IsNullOrWhiteSpace(env) && File.Exists(env)) return env;
+        string? dir = Environment.CurrentDirectory;
+        while (dir != null)
+        {
+            string candidate = Path.Combine(dir, "build", "SR_Engine.asi");
+            if (File.Exists(candidate)) return candidate;
+            dir = Directory.GetParent(dir)?.FullName;
+        }
+        throw new FileNotFoundException("SR_Engine.asi fixture not found");
+    }
+
+    [TestMethod]
+    [TestCategory("Core")]
+    [TestCategory("ConfigUI")]
+    [TestCategory("Layer3")]
+    [Timeout(60_000)]
+    public void Layer3InlineEditorSimpleBrowseAndNavigationRelaxationCheck()
+    {
+        UnattendedGuard.RunWpf("Layer3InlineEditorSimpleBrowseAndNavigationRelaxationCheck", TimeSpan.FromSeconds(45), win =>
+        {
+            win.VerifyLayer3UiRelaxation();
+        });
+    }
+
+    [TestMethod]
+    [TestCategory("Core")]
+    [TestCategory("Contract")]
+    [TestCategory("ConfigUI")]
+    [TestCategory("Layer3")]
+    [Timeout(60_000)]
+    public async Task Layer3RescuePipelineSkipAndDirectoryLogPackageCheck()
+    {
+        var temp = Directory.CreateTempSubdirectory("sr-l3-rescue-");
+        try
+        {
+            string bin = temp.FullName;
+            string cfg = PluginTools.ConfigFixture(bin, ResolveEngineFixture(), true);
+            var catalog = Catalog.Load();
+            var opening = new Dictionary<string, string?>();
+            foreach (var schema in catalog.Files.Values)
+            {
+                using var stream = typeof(PluginTools).Assembly.GetManifestResourceStream(
+                    Path.GetFileNameWithoutExtension(schema.Name) + ".default.ini")!;
+                string path = Path.Combine(cfg, schema.Name);
+                using (var f = File.Create(path)) stream.CopyTo(f);
+                opening[schema.Name] = new IniSnapshot(path, schema).Fingerprint;
+            }
+
+            // 1) #38 Baseline: hot-reloaded INI (mtime >= start) is allowed with advisory note, not blocked in Stop
+            long start = DateTime.UtcNow.AddMinutes(-2).ToFileTimeUtc();
+            var layout = PluginTools.ResolveLayout(bin);
+            File.WriteAllBytes(Path.Combine(bin, layout.Runtime, $"launch-{start:X16}-0000002A.attempt"), []);
+            string session = PluginTools.LaunchKey(42, start);
+            string latestDir = Directory.CreateDirectory(Path.Combine(bin, layout.Logs, "latest")).FullName;
+            string logPath = Path.Combine(latestDir, "plugin_conflicts.jsonl");
+            var (build, identity) = PluginTools.ReadEngineBuildAndIdentityForTest(bin);
+            string Row(string kind, string detail, int value = 0) => System.Text.Json.JsonSerializer.Serialize(new
+            {
+                session, build, pid = 42, @event = kind, detail, value
+            });
+            File.WriteAllLines(logPath, [
+                Row("start", ""), Row("engine_path", layout.Engine!), Row("engine_identity", identity),
+                ..catalog.Files.Keys.Select(x => Row("initialized", x)),
+                Row("policy", "personal"), Row("settings", "personal", 7), Row("ready", "", catalog.Files.Count)
+            ]);
+            // Set INI mtime newer than launch start to simulate hot-reloaded config
+            foreach (var schema in catalog.Files.Values)
+                File.SetLastWriteTimeUtc(Path.Combine(cfg, schema.Name), DateTime.UtcNow);
+            var health = PluginTools.Health(bin, opening);
+            Assert.IsNotNull(health.Candidate, "Hot-reloaded INI (mtime >= start) must still yield a valid baseline candidate: " + health.Report);
+            StringAssert.Contains(health.Report, "热重载");
+            var registered = PluginTools.Health(bin, opening, health.Candidate, "单机驾驶");
+            StringAssert.Contains(registered.Report, "已保存");
+
+            // 2) #38 Rescue skip scene + direct cautious start (no prior PreserveScene required)
+            PluginTools.ChangeOverride(bin, false, allowRunning: true, skipScene: true, initialPolicy: "cautious");
+            var afterSkip = PluginTools.InspectRescue(bin);
+            Assert.IsTrue(afterSkip.Locked && afterSkip.Last!.Case.Policy == "cautious",
+                "Rescue should enter cautious mode directly when skipping scene preservation");
+
+            // 3) #38 PreserveScene works while rescue is locked (active rescue new scene snapshot)
+            var activeScene = PluginTools.PreserveScene(bin, afterSkip.Token, allowRunning: true);
+            Assert.IsTrue(activeScene.Ready, "PreserveScene must succeed during active rescue instead of failing on view.Locked");
+
+            // 4) #38 Modes.SwitchMode is not blocked after personal INI is edited during rescue
+            File.AppendAllText(Path.Combine(cfg, "240Hz.ini"), "\r\n; personal edit during rescue\r\n");
+            var opts = PluginTools.PreviewModes(bin, afterSkip, out _);
+            var toStd = opts.Single(o => o.Policy == "standard");
+            PluginTools.SwitchMode(bin, afterSkip.Token, toStd, allowRunning: true);
+            var afterSwitch = PluginTools.InspectRescue(bin);
+            Assert.AreEqual("standard", afterSwitch.Last!.Case.Policy);
+
+            // 5) #38 FollowUp works after exiting rescue, allows long notes (>400 chars), and correction can change symptom
+            PluginTools.ChangeOverride(bin, true, allowRunning: true);
+            var afterExit = PluginTools.InspectRescue(bin);
+            Assert.IsFalse(afterExit.Locked);
+            var postInterview = PluginTools.InterviewFor(bin);
+            string longNote = new string('测', 600);
+            string savedVisit = PluginTools.SaveVisit(bin, postInterview, "画面", "没变化", "长场景描述", "单人", 2, 1, longNote, false);
+            StringAssert.Contains(savedVisit, "长场景描述");
+            var withHistory = PluginTools.InterviewFor(bin);
+            Assert.AreEqual(1, withHistory.History.Length);
+            Assert.AreEqual("画面", withHistory.History[0].Result.Action);
+            Assert.AreEqual(longNote, withHistory.History[0].Result.Actual);
+            string corrected = PluginTools.SaveVisit(bin, withHistory, "操控", "正常了", "修改后的场景", "单人", 2, 0, longNote, false, correction: withHistory.History[0]);
+            StringAssert.Contains(corrected, "修改后的场景");
+            StringAssert.Contains(corrected, "正常了");
+            var afterCorrect = PluginTools.InterviewFor(bin);
+            Assert.AreEqual("操控", afterCorrect.History[^1].Result.Action);
+
+            // 6) #38 Log packaging works on any directory containing logs without SnowRunner.exe
+            string looseDir = Directory.CreateDirectory(Path.Combine(temp.FullName, "loose_logs")).FullName;
+            string looseLogs = Directory.CreateDirectory(Path.Combine(looseDir, "SR_Plugin", "Logs", "latest")).FullName;
+            File.WriteAllText(Path.Combine(looseLogs, "boot.log"), "loose boot log\n");
+            File.WriteAllText(Path.Combine(looseDir, "custom.log"), "root custom log\n");
+            string zipOut = Directory.CreateDirectory(Path.Combine(temp.FullName, "zip_out")).FullName;
+            var collected = await PluginTools.CollectStructured(looseDir, zipOut);
+            Assert.IsNotNull(collected.ArchivePath);
+            Assert.IsTrue(File.Exists(collected.ArchivePath!));
+            using var zip = System.IO.Compression.ZipFile.OpenRead(collected.ArchivePath!);
+            Assert.IsTrue(zip.Entries.Any(e => e.FullName.EndsWith("boot.log", StringComparison.OrdinalIgnoreCase)));
+            Assert.IsTrue(zip.Entries.Any(e => e.FullName.EndsWith("custom.log", StringComparison.OrdinalIgnoreCase)));
+        }
+        finally
+        {
+            try { temp.Delete(true); } catch { }
+        }
+    }
+}
+
+public partial class EraWindow
+{
+    internal void VerifyLayer3UiRelaxation()
+    {
+        static void Require(bool ok, string msg)
+        {
+            if (!ok) throw new InvalidOperationException("Layer3 check failed: " + msg);
+        }
+        void Click(System.Windows.Controls.Button b)
+        {
+            Require(b.IsVisible && b.IsEnabled, "button not clickable: " + b.Content);
+            b.RaiseEvent(new System.Windows.RoutedEventArgs(System.Windows.Controls.Button.ClickEvent));
+            UpdateLayout();
+        }
+
+        // 1) Window MinWidth/MinHeight relaxed & per-monitor DPI scaling
+        Require(MinWidth == 760 && MinHeight == 520, $"MinWidth/MinHeight should be 760x520, got {MinWidth}x{MinHeight}");
+        var dpi150 = ScaleMonitorWorkArea(0, 0, 3840, 2100, 144, 144);
+        var dpi100 = ScaleMonitorWorkArea(3840, 0, 5760, 1040, 96, 96);
+        Require(Math.Abs(dpi150.Width - 2560) < 0.1 && Math.Abs(dpi100.Width - 1920) < 0.1,
+            "ScaleMonitorWorkArea computes per-monitor DPI independently");
+
+        // 2) Domain 1: Inline NumberEditor does not hijack ActiveScope; external action commits & does not swallow clicks
+        navIndex = 2; // [101]
+        detailed = false;
+        ClearCommonFilters();
+        ClearDetailFilters();
+        Refresh();
+        UpdateLayout();
+        var quickRow = rows.First(r => r.Page == 0 && r.Quick != null);
+        var rowBorder = StageContent.Children.OfType<System.Windows.Controls.Border>().Single(b => ReferenceEquals(b.Tag, quickRow));
+        var customBtn = RowButtons(rowBorder).Single(b => ReferenceEquals(b.Tag, quickRow.Quick));
+        Click(customBtn);
+        Require(editor != null && numberInput != null && ActiveScope == null,
+            "NumberEditor opens without locking ActiveScope");
+        decimal originalQuick = quickRow.Quick!.Current;
+        decimal newQuick = quickRow.Quick.F.Options.Values.First(v => v != originalQuick);
+        numberInput!.Text = NumberText(newQuick);
+        // Click another row's switch directly without closing editor first
+        var otherRow = rows.First(r => r.Page == 0 && r != quickRow);
+        bool otherBefore = otherRow.On;
+        var otherBorder = StageContent.Children.OfType<System.Windows.Controls.Border>().Single(b => ReferenceEquals(b.Tag, otherRow));
+        var otherSwitchBtn = RowButtons(otherBorder).Single(b => ReferenceEquals(b.Tag, otherRow.Switch));
+        Click(otherSwitchBtn);
+        Require(editor == null && quickRow.Quick.Current == newQuick && otherRow.On != otherBefore,
+            "External click auto-commits NumberEditor and executes target button without swallowing click");
+        DoReset();
+
+        // 3) Domain 2: Simple view allows tuning presets & custom when switch is OFF
+        if (quickRow.On) ToggleRow(quickRow);
+        Refresh();
+        UpdateLayout();
+        Require(!quickRow.On, "quickRow turned OFF");
+        rowBorder = StageContent.Children.OfType<System.Windows.Controls.Border>().Single(b => ReferenceEquals(b.Tag, quickRow));
+        var presetBtn = RowButtons(rowBorder).First(b => b.Tag is decimal d && d != quickRow.Quick!.Current);
+        decimal targetPreset = (decimal)presetBtn.Tag;
+        Require(presetBtn.IsEnabled, "Simple view preset button stays enabled when switch is OFF");
+        Click(presetBtn);
+        Require(quickRow.Quick!.Current == targetPreset && !quickRow.On,
+            "Simple view preset updates value while switch remains OFF");
+        DoReset();
+
+        // 4) Domain 2: Top ViewModeSwitch toggles Simple <-> Detailed directly without opening Settings
+        Require(!SettingsPanel.IsVisible && !detailed, "start in simple config view");
+        Click(ViewModeSwitch);
+        Require(detailed && !SettingsPanel.IsVisible && ViewModeSwitch.Content.ToString()!.Contains("详细"),
+            "Top ViewModeSwitch switches to detailed view directly");
+        Click(ViewModeSwitch);
+        Require(!detailed && !SettingsPanel.IsVisible && ViewModeSwitch.Content.ToString()!.Contains("简洁"),
+            "Top ViewModeSwitch switches back to simple view directly");
+
+        // 5) Domain 2: Filters combine without clearing search or kicking out of category, and fold button stays available
+        navIndex = 2;
+        Refresh();
+        UpdateLayout();
+        Click(FilterBar.Children.OfType<System.Windows.Controls.Button>().Single(b => Equals(b.Tag, "quick")));
+        Click(FilterBar.Children.OfType<System.Windows.Controls.Button>().Single(b => Equals(b.Tag, "changed")));
+        Require(quickOnly && onlyChanged && navIndex == 2, "quickOnly and onlyChanged combine and keep current category");
+        Click(FilterBar.Children.OfType<System.Windows.Controls.Button>().Single(b => Equals(b.Tag, "clear")));
+        Require(!quickOnly && !onlyChanged, "clear chip resets combined filters");
+
+        // Detailed view keeps fold button while filtering
+        Click(ViewModeSwitch);
+        CmdInput.Text = "动力";
+        ApplyLiveFilterNow();
+        UpdateLayout();
+        Require(FilterBar.Children.OfType<System.Windows.Controls.Button>().Any(b => Equals(b.Tag, "fold")),
+            "Detailed view retains fold chip during filtering");
+        ClearCmd();
+        Click(ViewModeSwitch);
+
+        // 6) Domain 2: Home [000] live search switches to [100] & decimal shortcut command works
+        navIndex = 0;
+        Refresh();
+        UpdateLayout();
+        CmdInput.Text = "无敌";
+        ApplyLiveFilterNow();
+        UpdateLayout();
+        Require(navIndex == 1 && StageContent.Children.OfType<System.Windows.FrameworkElement>().Any(e => e.Tag is Row { Switch.F.Key: "Damage" }),
+            "Typing search keyword on Home [000] filters live");
+        ClearCmd();
+        var torqueVal = draft.Values[("240Hz", "DriveTorque")];
+        CmdInput.Text = "01 1.75";
+        Require(IsCommandText("01 1.75"), "Decimal shortcut command recognized");
+        RunCommand();
+        Require(torqueVal.Current == 1.75m, "Decimal shortcut command applies exact value");
+        DoReset();
+
+        // 7) Domain 2: [恢复原配置] stays visible after manually re-enabling 1 item; sidebar shows <5 extra items & keeps openCategories on fold
+        navIndex = 0;
+        Refresh();
+        UpdateLayout();
+        Click(FindHomeSubButton("mod-feat-off:240Hz")!);
+        var oneHzRow = ModuleFeatureRows("240Hz").First();
+        ToggleRow(oneHzRow);
+        Refresh();
+        UpdateLayout();
+        Require(FindHomeSubButton("mod-feat-restore:240Hz") != null,
+            "[恢复原配置] remains visible even after manually turning 1 item back ON");
+        DoReset();
+
+        openCategories.Add(0);
+        Refresh();
+        UpdateLayout();
+        var smallRow = rows.First(r => r.Page == 0 && !r.HasBranch);
+        Require(RowButtons(NavList).Any(b => ReferenceEquals(b.Tag, smallRow)),
+            "Simple sidebar includes rows with fewer than 5 extra parameters");
+        Click(FoldDirectory);
+        Click(FoldDirectory);
+        Require(openCategories.Contains(0), "Folding and unfolding directory preserves openCategories");
+
+        // 8) Domain 3: Direct Settings <-> Monitor switching keeps both switches visible
+        ToggleSettings();
+        UpdateLayout();
+        Require(SettingsPanel.IsVisible && MonitorSwitch.IsVisible, "MonitorSwitch stays visible in Settings");
+        Click(MonitorSwitch);
+        Require(Monitoring && !SettingsPanel.IsVisible && SettingsSwitch.IsVisible,
+            "Clicking MonitorSwitch in Settings jumps directly to Monitor and keeps SettingsSwitch visible");
+        Click(SettingsSwitch);
+        Require(SettingsPanel.IsVisible && !Monitoring,
+            "Clicking SettingsSwitch in Monitor jumps directly back to Settings");
+        ToggleSettings();
+
+        // 9) Domain 5: EraHandoffWindow is resizable and log history retains >60 entries with exportable text
+        var handoff = new EraHandoffWindow("长报告内容", "缩放测试");
+        Require(handoff.ResizeMode == System.Windows.ResizeMode.CanResizeWithGrip && handoff.SizeToContent == System.Windows.SizeToContent.Manual,
+            "EraHandoffWindow allows free resizing");
+        for (int i = 0; i < 80; i++) LogOp("测试", $"记录 #{i}", CBlue);
+        Require(OpLog.Children.Count >= 80 && FormatOpLogsText().Contains("记录 #0") && FormatOpLogsText().Contains("记录 #79"),
+            "OpLog keeps more than 60 entries and formats text for copy/export");
     }
 }

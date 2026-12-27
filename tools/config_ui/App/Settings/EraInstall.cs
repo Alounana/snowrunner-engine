@@ -42,16 +42,6 @@ public partial class EraWindow
         Add(DialogBody, "iphlpapi", "自研 IPHLPAPI · iphlpapi.dll");
         Add(extra, "version", "自有 · version.dll");
         Add(extra, "dinput8", "自有 · dinput8.dll");
-        Add(extra, "Universal", "通用 · Ultimate ASI Loader（dinput8.dll）");
-        extra.Children.Add(new Border
-        {
-            Background = Ink(DetailTokyoFrame ? "#231A26" : "#201006"),
-            BorderBrush = Ink(DetailTokyoFrame ? "#8E6454" : "#7A4818"),
-            BorderThickness = new Thickness(1),
-            Padding = new Thickness(8, 5, 8, 5),
-            Margin = new Thickness(4, 6, 0, 2),
-            Child = Txt("⚠ 通用入口还可能加载其他 ASI、脚本和 update 覆盖。", p.WarnCol, 12, false, true)
-        });
         DialogBody.Children.Add(advanced);
     }
 
@@ -64,13 +54,56 @@ public partial class EraWindow
         return accepted ? selected : null;
     }
 
+    async Task<PluginTools.InstallChoice?> ChooseSkipTrialChoiceAsync(string bin, PluginTools.InstallChoice initial)
+    {
+        string[] freeSlots = await Task.Run(() => PluginTools.FreeCoexistProxies(bin));
+        var options = new List<(string Label, PluginTools.InstallChoice Choice)>();
+        foreach (string slot in freeSlots)
+            options.Add(($"独立共存 · 自有 {slot}.dll（推荐，保留现有第三方文件）", new(slot)));
+        options.Add(("已有宿主 · plugins\\SR_Plugin\\SR_Engine.asi（常见 ASI 宿主）", new("NestedAsi", "plugins")));
+        options.Add(("已有宿主 · plugins\\SR_Engine.asi（扁平 ASI 宿主）", new("HostedAsi", "plugins")));
+        options.Add(("已有宿主 · scripts\\SR_Engine.asi", new("HostedAsi", "scripts")));
+        options.Add(("已有宿主 · mods\\SR_Engine.dll", new("HostedDll", "mods")));
+        options.Add(("已有宿主 · 根目录 SR_Engine.asi", new("HostedRoot")));
+        if (initial.Entry != "Auto")
+            options.Add(($"按已选方案继续（{initial.Entry}）", initial));
+
+        var picked = options[0].Choice;
+        bool ok = await OpenDialogAsync("跳过试加载 · 直接选择安装方案", EraDialogTone.Confirm, () => {
+            var p = RescueFormPalette();
+            BuildPlainDialogBody("你选择了跳过试加载探针流程，直接指定安装方案。\n如目录已有第三方 DLL（如 ReShade），优先选择空闲自有入口独立共存，保留现有文件原样不动。", EraDialogTone.Confirm);
+            var sec = Txt("■ 请选择安装方案", p.TitleCol, 12.5, true);
+            sec.Margin = new Thickness(0, 8, 0, 4);
+            DialogBody.Children.Add(sec);
+            for (int i = 0; i < options.Count; i++)
+            {
+                var (label, choice) = options[i];
+                var rb = new RadioButton { Content = label, GroupName = "SkipTrialChoice", Margin = new Thickness(4, 3, 0, 3), IsChecked = i == 0 };
+                rb.Checked += (_, _) => picked = choice;
+                DialogBody.Children.Add(rb);
+            }
+        }, true, "直接预演", "取消返回", "⟦ 跳过试加载 ⟧");
+        return ok ? picked : null;
+    }
+
     async Task<PluginTools.InstallPlan?> ReviewInstallAsync(string bin, string package)
     {
         if (PluginTools.LoadTrial.Pending(bin))
         {
-            if (!await ConfirmAsync("发现未完成的试加载", "请完全退出游戏。只清理上轮登记、身份和内容均未变化的探针，不沿用上轮结果。",
+            if (!await ConfirmAsync("发现未完成的试加载", "请完全退出游戏。将按内容校验清理上轮探针与空专属目录，不沿用上轮结果。",
                 EraDialogTone.Confirm, "清理并重新检查", "保留现场", "⟦ 试加载 ⟧")) return null;
-            await Task.Run(() => PluginTools.LoadTrial.Cleanup(bin));
+            try
+            {
+                await Task.Run(() => PluginTools.LoadTrial.Cleanup(bin));
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.Text.Json.JsonException)
+            {
+                if (!await ConfirmAsync("常规清理未通过 · 是否强制清理残件？",
+                    $"常规清理未能自动收口：{ex.Message}\n\n强制清理仅删除 .sr-trial.json、本套探针文件（SR_Probe_*）及空的专属目录，保留你的其他文件与非空目录。",
+                    EraDialogTone.Danger, "强制清理残件", "取消保留", "⟦ 试加载 ⟧")) return null;
+                string forced = await Task.Run(() => PluginTools.LoadTrial.ForceCleanup(bin));
+                Report("试加载残件已清理", forced);
+            }
         }
 
         Task<PluginTools.InstallPlan> Preview(PluginTools.InstallChoice choice) =>
@@ -97,16 +130,34 @@ public partial class EraWindow
                     EraDialogTone.Confirm, $"使用 {recommended}.dll 共存", "取消返回", "⟦ 独立共存 ⟧")) return null;
                 return await Preview(new(recommended));
             }
-            throw new IOException(PluginTools.PowerWarning);
+            if (await ChooseSkipTrialChoiceAsync(bin, selected) is { } manualPick)
+                return await Preview(manualPick);
+            return null;
         }
 
         var inspect = new PluginTools.InstallChoice("HostedRoot");
         var initial = await Preview(inspect);
         PluginTools.LoadTrial.EnvironmentKey(initial);
-        if (!await ConfirmAsync("试加载 · 请先退出游戏",
-            $"{bin}\n\n在 Bin、plugins、scripts 和 mods 及各自的 SR_Plugin 放入空白探针。退出后仅移除本轮新建且仍为空的专属目录。缺少的三个子目录会创建并保留。" +
-            "不安装引擎，不修改已有插件。需要正常启动游戏一次，停在主菜单，无需进入存档。\n\n中途取消后，请退出游戏再点「安装插件」清理。",
-            EraDialogTone.Confirm, "布置探针", "取消返回", "⟦ 试加载 ⟧")) return null;
+        bool skipTrial = false;
+        bool proceedTrial = await OpenDialogAsync("检测到其他插件/DLL · 可选试加载或直接跳过", EraDialogTone.Confirm, () => {
+            var p = RescueFormPalette();
+            BuildPlainDialogBody(
+                $"{bin}\n\n目录中已有第三方 DLL/插件。你可以：\n" +
+                "• 推荐：运行一次试加载（在 Bin/plugins/scripts/mods 放空白探针，启动到主菜单后退出，自动识别现有宿主）；\n" +
+                "• 直接跳过：不启动游戏，直接手选独立共存入口或已有宿主目录进行预演。", EraDialogTone.Confirm);
+            var rbTrial = new RadioButton { Content = "运行试加载（推荐 · 需启动并退出游戏一次）", GroupName = "TrialOrSkip", Margin = new Thickness(4, 8, 0, 4), IsChecked = true };
+            var rbSkip = new RadioButton { Content = "跳过试加载，直接选择安装方案（无需启动游戏）", GroupName = "TrialOrSkip", Margin = new Thickness(4, 2, 0, 4) };
+            rbTrial.Checked += (_, _) => skipTrial = false;
+            rbSkip.Checked += (_, _) => skipTrial = true;
+            DialogBody.Children.Add(rbTrial);
+            DialogBody.Children.Add(rbSkip);
+        }, true, "继续", "取消返回", "⟦ 试加载 / 跳过 ⟧");
+        if (!proceedTrial) return null;
+        if (skipTrial)
+        {
+            var directChoice = await ChooseSkipTrialChoiceAsync(bin, selected);
+            return directChoice == null ? null : await Preview(directChoice);
+        }
 
         await Task.Run(() => PluginTools.LoadTrial.PrepareFolders(bin));
         var before = await Preview(inspect);
@@ -119,6 +170,8 @@ public partial class EraWindow
         if (!await ConfirmAsync("请从主菜单退出游戏", trial.Observation + "\n\n请完全退出游戏，再清理探针并核对现场。尚未安装引擎。",
             EraDialogTone.Confirm, "已退出游戏", "取消并保留现场", "⟦ 试加载 ⟧")) return null;
         var choice = await Task.Run(trial.Finish);
+        if (!string.IsNullOrEmpty(trial.ExitCodeNotice))
+            LogOp("试加载", trial.ExitCodeNotice, COrange);
         if (choice.Entry == "Auto")
         {
             var fallback = await Task.Run(() => PluginTools.ResolveTrialNoHitChoice(bin, selected));
@@ -129,35 +182,79 @@ public partial class EraWindow
                     $"现有目录中的第三方文件未加载本套探针（常见于 ReShade 等非 ASI 代理）。\n" +
                     $"检测到空闲自有入口：{string.Join(" / ", freeSlots)}。\n" +
                     $"可保留现有文件不动，改用空闲自有入口 {fallback.Entry}.dll 独立共存预演。",
-                    EraDialogTone.Confirm, $"使用 {fallback.Entry}.dll 共存", "暂停安装", "⟦ 独立共存 ⟧")) return null;
-                choice = fallback;
+                    EraDialogTone.Confirm, $"使用 {fallback.Entry}.dll 共存", "手动选其他方案", "⟦ 独立共存 ⟧"))
+                {
+                    var manual = await ChooseSkipTrialChoiceAsync(bin, selected);
+                    if (manual == null) return null;
+                    choice = manual;
+                }
+                else choice = fallback;
             }
             else
             {
-                if (!await ConfirmAsync("未观察到已加载的探针", "请核实没有其他可用宿主。确认后将按所选方式预演。检测到占用或其他插件时仍会暂停。",
-                    EraDialogTone.Confirm, "确认无宿主", "暂停安装", "⟦ 试加载 ⟧")) return null;
-                choice = selected;
+                if (!await ConfirmAsync("未观察到已加载的探针", "请核实没有其他可用宿主。确认后将按所选方式预演，或返回手动指定方案。",
+                    EraDialogTone.Confirm, "按原选方案继续", "手动选其他方案", "⟦ 试加载 ⟧"))
+                {
+                    var manual = await ChooseSkipTrialChoiceAsync(bin, selected);
+                    if (manual == null) return null;
+                    choice = manual;
+                }
+                else choice = selected;
             }
         }
         else if (selected.Entry != "Auto")
         {
             if (!await ConfirmAsync("已有可用宿主",
-                $"试加载确认了已有宿主，不能再安装通用加载器。是否改用已有宿主？\n引擎位置 · {choice.Engine}",
+                $"试加载确认了已有宿主，推荐复用已有宿主以减少冲突。是否改用已有宿主？\n引擎位置 · {choice.Engine}",
                 EraDialogTone.Confirm, "复用并预演", "取消安装", "⟦ 加载入口 ⟧")) return null;
         }
         var plan = await Preview(choice);
+        if (before.Manifest != plan.Manifest)
+            throw new IOException("试加载期间发行包已变化，请重新检查");
         if (PluginTools.LoadTrial.EnvironmentKey(before) != PluginTools.LoadTrial.EnvironmentKey(plan))
-            throw new IOException("试加载期间游戏、插件或发行包已变化，请重新检查");
+        {
+            if (!await ConfirmAsync("试加载期间目录文件有轻微变动",
+                "检测到游戏启动退出后目录环境摘要有变化（常见于游戏日志、缓存或第三方配置文件更新）。\n\n已保留本轮试加载观察到的宿主结论，是否继续按当前预演安装？",
+                EraDialogTone.Warning, "继续预演安装", "取消重新检查", "⟦ 环境变动提示 ⟧"))
+                return null;
+        }
         return plan;
     }
 
     async Task InstallRelease(bool automatic)
     {
-        if (!pluginDetected && gameBin!=null && !EditingCopy) {
-            switch (PluginTools.PrimaryMaintenance(gameBin)) {
-                case "RecoverUninstall": await RemoveRelease(); return;
-                case "Restore": await RemoveRelease(true); return;
-                case "RepairPrograms": await RepairRelease(); return;
+        if (!pluginDetected && gameBin != null && !EditingCopy)
+        {
+            string maintenance = PluginTools.PrimaryMaintenance(gameBin);
+            if (maintenance is "RecoverUninstall" or "Restore" or "RepairPrograms")
+            {
+                string maintLabel = maintenance switch
+                {
+                    "RecoverUninstall" => "恢复上次未完成的卸载",
+                    "Restore" => "恢复已停用的引擎",
+                    _ => "一键修复缺失组件"
+                };
+                bool runMaint = false;
+                bool ok = await OpenDialogAsync("检测到已有维护状态 · 选择操作", EraDialogTone.Confirm, () => {
+                    BuildPlainDialogBody($"当前目录处于「{maintLabel}」建议状态。你可以直接执行建议维护，也可以继续按所选发行包执行安装/更新。", EraDialogTone.Confirm);
+                    var rbMaint = new RadioButton { Content = $"执行建议维护：{maintLabel}", GroupName = "InstallVsMaint", Margin = new Thickness(4, 8, 0, 4), IsChecked = true };
+                    var rbInstall = new RadioButton { Content = "继续走安装 / 更新流程（不转去维护）", GroupName = "InstallVsMaint", Margin = new Thickness(4, 2, 0, 4) };
+                    rbMaint.Checked += (_, _) => runMaint = true;
+                    rbInstall.Checked += (_, _) => runMaint = false;
+                    runMaint = true;
+                    DialogBody.Children.Add(rbMaint);
+                    DialogBody.Children.Add(rbInstall);
+                }, true, "继续", "取消返回", "⟦ 操作选择 ⟧");
+                if (!ok) return;
+                if (runMaint)
+                {
+                    switch (maintenance)
+                    {
+                        case "RecoverUninstall": await RemoveRelease(); return;
+                        case "Restore": await RemoveRelease(true); return;
+                        case "RepairPrograms": await RepairRelease(); return;
+                    }
+                }
             }
         }
         if (!await AllowDiscardAsync()) return;
@@ -280,19 +377,49 @@ public partial class EraWindow
             preview.Report+(preview.ReplaceSelf ? "\n确认后关闭此窗口，由包内终端接手。" : ""),
             EraDialogTone.Confirm,"确认执行","取消返回","⟦ 程序变更 ⟧")) return;
         if (preview.ReplaceSelf) {
-            string helper=Path.Combine(package,"SRConfig.exe");
-            using var pin=FileAccessBoundary.OpenPinnedForCommit(helper);
-            if (PluginTools.Digest(helper)!=preview.HelperHash) throw new IOException("包内终端变化，请重新预演");
-            var info=new ProcessStartInfo(helper) { UseShellExecute=false,WorkingDirectory=package };
-            foreach (var arg in new[]{"--finish-update",bin,preview.Token,Environment.ProcessId.ToString(),hosted}.Concat(selected))
-                info.ArgumentList.Add(arg);
-            using var process=Process.Start(info) ?? throw new IOException("无法启动包内终端");
-            Close();
+            try {
+                string helper=Path.Combine(package,"SRConfig.exe");
+                using var pin=FileAccessBoundary.OpenPinnedForCommit(helper);
+                if (PluginTools.Digest(helper)!=preview.HelperHash) throw new IOException("包内终端变化，请重新预演");
+                var info=new ProcessStartInfo(helper) { UseShellExecute=false,WorkingDirectory=package };
+                foreach (var arg in new[]{"--finish-update",bin,preview.Token,Environment.ProcessId.ToString(),hosted}.Concat(selected))
+                    info.ArgumentList.Add(arg);
+                using var process=Process.Start(info) ?? throw new IOException("无法启动包内终端");
+            } catch (Exception ex) {
+                string detail = $"阶段：启动包内交接终端\n原因：{ex.Message}";
+                Report("程序变更未完成", detail);
+                LogOp("更新失败", "启动包内交接终端失败 · " + ex.Message, CRed, detail);
+                ShowSettingsDecor(SettingsDecorKind.Error, "程序变更未完成", lockBanner: true);
+                SetSettingsFlavor("程序变更未完成 · " + ex.Message, CRed);
+                if (!stopped)
+                    await ShowNoticeAsync("程序变更未完成", detail, EraDialogTone.Danger, "我知道了", "⟦ 更新失败 ⟧");
+                return;
+            }
+            BeginHandoffClose();
             return;
         }
-        var result=await Task.Run(()=>PluginTools.UpdatePrograms(bin,package,action,preview.Token,selected,hosted));
+        StartSettingsBusyVisual("正在提交程序变更，请勿启动游戏…");
+        PluginTools.ProgramPlan result;
+        try {
+            result=await Task.Run(()=>PluginTools.UpdatePrograms(bin,package,action,preview.Token,selected,hosted));
+        } catch (Exception ex) {
+            StopSettingsBusyVisual();
+            string detail = $"阶段：提交程序变更\n原因：{ex.Message}";
+            Report("程序变更未完成", detail);
+            LogOp("更新失败", "提交程序变更失败 · " + ex.Message, CRed, detail);
+            ShowSettingsDecor(SettingsDecorKind.Error, "程序变更未完成", lockBanner: true);
+            SetSettingsFlavor("程序变更未完成 · " + ex.Message, CRed);
+            if (!stopped)
+                await ShowNoticeAsync("程序变更未完成", detail, EraDialogTone.Danger, "我知道了", "⟦ 更新失败 ⟧");
+            return;
+        }
+        StopSettingsBusyVisual();
         RefreshPluginStatusFromBin(bin);
+        SyncSettingsChrome();
         Report("程序变更结果",result.Report);
+        string firstLine = result.Report.Split('\n', StringSplitOptions.RemoveEmptyEntries).FirstOrDefault() ?? "程序变更已完成";
+        LogOp(result.Partial ? "部分更新" : "程序更新", firstLine, result.Partial ? COrange : CGreen, result.Report);
+        SetSettingsFlavor(firstLine, result.Partial ? COrange : CGreen);
     }
 
     async Task RemoveRelease(bool toggle=false)
@@ -312,22 +439,49 @@ public partial class EraWindow
         if (!await ConfirmAsync(title,preview+(handoff?"\n将关闭窗口，在临时目录保留一份可用于恢复的独立终端。":""),
             EraDialogTone.Confirm,"确认"+title,"取消返回","⟦ 保留个人数据 ⟧")) return;
         if (handoff) {
-            if (!PluginTools.SingleFile) throw new IOException("请使用独立发行终端执行自卸载");
             string dir=Directory.CreateTempSubdirectory("SR-Recovery-").FullName;
-            string helper=Path.Combine(dir,"SRConfig.exe");
-            using var source=FileAccessBoundary.OpenPinnedForCommit(self);
-            File.Copy(self,helper,false);
-            using var pin=FileAccessBoundary.OpenPinnedForCommit(helper);
-            if (PluginTools.Digest(helper)!=PluginTools.Digest(self)) throw new IOException("临时终端校验失败");
+            string helper=Path.Combine(dir,Path.GetFileName(self));
+            if (PluginTools.SingleFile)
+            {
+                using var source=FileAccessBoundary.OpenPinnedForCommit(self);
+                File.Copy(self,helper,false);
+                using var pin=FileAccessBoundary.OpenPinnedForCommit(helper);
+                if (PluginTools.Digest(helper)!=PluginTools.Digest(self)) throw new IOException("临时终端校验失败");
+            }
+            else
+            {
+                string appDir = Path.GetDirectoryName(self)!;
+                string stem = Path.GetFileNameWithoutExtension(self);
+                foreach (string file in Directory.EnumerateFiles(appDir, "*", SearchOption.TopDirectoryOnly))
+                {
+                    string name = Path.GetFileName(file);
+                    if (name.StartsWith(stem, StringComparison.OrdinalIgnoreCase) ||
+                        name.EndsWith(".deps.json", StringComparison.OrdinalIgnoreCase) ||
+                        name.EndsWith(".runtimeconfig.json", StringComparison.OrdinalIgnoreCase) ||
+                        name.EndsWith(".dll", StringComparison.OrdinalIgnoreCase))
+                    {
+                        if (name.Equals("winmm.dll", StringComparison.OrdinalIgnoreCase) ||
+                            name.Equals("version.dll", StringComparison.OrdinalIgnoreCase) ||
+                            name.Equals("dinput8.dll", StringComparison.OrdinalIgnoreCase) ||
+                            name.Equals("hid.dll", StringComparison.OrdinalIgnoreCase) ||
+                            name.Equals("iphlpapi.dll", StringComparison.OrdinalIgnoreCase))
+                            continue;
+                        File.Copy(file, Path.Combine(dir, name), overwrite: true);
+                    }
+                }
+                if (!File.Exists(helper)) throw new IOException("无法复制临时终端进行自卸载");
+            }
             var info=new ProcessStartInfo(helper){UseShellExecute=false,WorkingDirectory=dir};
             foreach (string arg in new[]{"--finish-uninstall",bin,snapshot,Environment.ProcessId.ToString()})
                 info.ArgumentList.Add(arg);
             using var process=Process.Start(info) ?? throw new IOException("无法启动临时终端");
-            Close();
+            BeginHandoffClose();
             return;
         }
         string result=await Task.Run(()=>Run(snapshot));
         RefreshPluginStatusFromBin(bin);
         Report(title+"结果",result);
+        string summaryLine = result.Split('\n', StringSplitOptions.RemoveEmptyEntries).FirstOrDefault() ?? (title + "已完成");
+        LogOp(title, summaryLine, CGreen, result);
     }
 }

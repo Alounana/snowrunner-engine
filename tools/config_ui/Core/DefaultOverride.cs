@@ -54,7 +54,8 @@ internal static partial class PluginTools
 
     internal static void ChangeOverride(string folder, bool expected, ConfigLayout? preview = null,
         string? token = null, Action<string>? probe = null, Func<GamePhase>? observe = null, bool detail = false, Guid? sceneId = null, string? exitPreview = null,
-        ConfigCopy? copy = null, bool allowRunning = false)
+        ConfigCopy? copy = null, bool allowRunning = false, bool skipScene = false,
+        string initialPolicy = "standard", string initialProofs = "", string initialScope = "")
     {
         string bin = TargetRoot(folder, copy);
         var store = new SaveStore(bin, copy);
@@ -95,17 +96,37 @@ internal static partial class PluginTools
         RescueCase item;
         if (!view.Locked)
         {
-            Guid id = PendingScene(journal,view.Token)?.Id ?? throw new IOException("请先保存现场");
-            if (sceneId.HasValue && sceneId!=id) throw new IOException("现场已变化，请重新核对。");
-            RequireOriginals(journal,id,view.Token);
+            var pending = PendingScene(journal, view.Token);
+            Guid id;
+            if (skipScene)
+            {
+                id = pending?.Id ?? Guid.NewGuid();
+            }
+            else
+            {
+                id = pending?.Id ?? throw new IOException("请先保存现场");
+                if (sceneId.HasValue && sceneId != id) throw new IOException("现场已变化，请重新核对。");
+                RequireOriginals(journal, id, view.Token);
+            }
+            string policy = string.IsNullOrWhiteSpace(initialPolicy) ? "standard" : initialPolicy;
+            string proofs = initialProofs ?? "";
+            string scope = initialScope ?? "";
+            if (policy == "normal" && string.IsNullOrEmpty(proofs))
+            {
+                var normal = LastNormal(journal) ?? throw new IOException("尚未登记正常基准配置，请先在 [666] 仅检查后登记。");
+                var normalFiles = NormalFiles(journal, normal);
+                proofs = string.Concat(TrialOrder.Select(x => RescueHash(normalFiles[x])));
+                scope = normal.Scope;
+            }
             journal.EnsureDirectory(journal.Paths.Runtime);
-            long until = detail ? DateTime.UtcNow.AddHours(1).ToFileTimeUtc() : 0;
+            long until = detail && policy == "standard" ? DateTime.UtcNow.AddHours(1).ToFileTimeUtc() : 0;
             var attempt = Guid.NewGuid();
-            string stage = journal.Backup(id,$"stage-{attempt:N}");
-            byte[] wire = MarkerBytes(id,1,attempt,until,"standard","","");
+            string stage = journal.Backup(id, $"stage-{attempt:N}");
+            byte[] wire = MarkerBytes(id, 1, attempt, until, policy, proofs, journal.Schema);
             PublishRescue(stage, wire);
             var staged = FileIdentity(stage);
-            item = journal.New(id, staged.Id,view.Token,until,attempt);
+            item = journal.New(id, staged.Id, view.Token, until, attempt,
+                round: 1, policy: policy, proofs: proofs, scope: scope, tried: policy == "cautious");
             if (staged.Hash != item.MarkerHash) throw new IOException("救援标记暂存失败");
             probe?.Invoke("stage");
         }
@@ -135,10 +156,14 @@ internal static partial class PluginTools
             var before = Check(view.Token);
             if (before.Marker != view.Marker || !LayoutItem(baseline, false)) throw new IOException("救援原件或标记变化");
             VerifyExit(before);
-            if (!expected) RequireOriginals(journal,item.Id,item.Source);
+            if (!expected && !skipScene && PendingScene(journal, item.Source)?.Id == item.Id)
+                RequireOriginals(journal, item.Id, item.Source);
             if (!Closed())
                 throw new IOException("启动竞争，请核对实际生效局次。");
-            MoveChecked(new(source, target, item.MarkerId, item.MarkerHash), false);
+            var srcId = FileIdentity(source);
+            if (!Names.Equals(srcId.Hash, item.MarkerHash))
+                throw new IOException("救援标记内容与记录不符");
+            MoveChecked(new(source, target, srcId.Id, srcId.Hash), false);
             probe?.Invoke("moved");
         }
         var after = Check(view.Token);
@@ -148,5 +173,57 @@ internal static partial class PluginTools
         var final = Check();
         if (final.Last?.Case != item || final.Interrupted || final.Locked == expected)
             throw new IOException("救援完成记录不一致，请重新检查。");
+    }
+
+    internal static string ForceClearRescue(string folder, ConfigCopy? copy = null)
+    {
+        string bin = TargetRoot(folder, copy);
+        var paths = Writable(bin, copy);
+        var store = new SaveStore(bin, copy);
+        using var lease = store.Enter();
+        string runtime = Path.Combine(bin, paths.Runtime);
+        string diagnostics = Path.Combine(bin, paths.Diagnostics);
+        string backupDir = Path.Combine(bin, paths.Backups, $"Rescue-ForceClear-{DateTime.UtcNow:yyyyMMdd-HHmmss}-{Guid.NewGuid():N}");
+        var cleared = new List<string>();
+        bool backupCreated = false;
+        void EnsureBackup()
+        {
+            if (backupCreated) return;
+            Directory.CreateDirectory(backupDir);
+            backupCreated = true;
+        }
+        void MoveAway(string file, string label)
+        {
+            if (!LayoutItem(file, false)) return;
+            NoLink(file);
+            EnsureBackup();
+            string dest = Path.Combine(backupDir, Path.GetFileName(file));
+            if (File.Exists(dest)) dest = Path.Combine(backupDir, Guid.NewGuid().ToString("N") + "-" + Path.GetFileName(file));
+            var id = FileIdentity(file);
+            MoveChecked(new(file, dest, id.Id, id.Hash), false, bin);
+            cleared.Add(label);
+        }
+
+        MoveAway(Path.Combine(runtime, Marker), "救援标记 SR_Defaults.v2");
+        MoveAway(Path.Combine(runtime, "SR_Switch.v2"), "切换暂存标记 SR_Switch.v2");
+
+        // If the rescue history chain is still locked or conflicted, archive Rescue-*.json and
+        // pending scene-*.json out of Diagnostics so the directory cleanly returns to unlocked
+        // personal-config mode and subsequent new rescues will never collide with old scene IDs.
+        var afterMarker = InspectRescue(bin, copy);
+        if ((afterMarker.Locked || afterMarker.Conflict != "") && LayoutItem(diagnostics, true))
+        {
+            foreach (string file in Directory.EnumerateFiles(diagnostics, "Rescue-*.json").Order(StringComparer.Ordinal))
+            {
+                MoveAway(file, Path.GetFileName(file));
+            }
+            foreach (string file in Directory.EnumerateFiles(diagnostics, "scene-*.json").Order(StringComparer.Ordinal))
+            {
+                MoveAway(file, Path.GetFileName(file));
+            }
+        }
+        return cleared.Count == 0
+            ? "未发现需要强制清理的救援残件。"
+            : $"已强制解除救援锁定并归档 {cleared.Count} 项残件至 {backupDir}（{string.Join("、", cleared.Take(6))}{(cleared.Count > 6 ? "…" : "")}）。";
     }
 }

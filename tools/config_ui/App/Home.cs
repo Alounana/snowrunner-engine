@@ -14,7 +14,7 @@ public partial class EraWindow
     bool modCoop => draft.Values[("SR_Coop", "Enabled")].Current == 1;
 
     Row[] ModuleFeatureRows(string section) =>
-        rows.Where(r => r.Switch.Schema.Section == section && r.Page is >= 0 and <= 6).ToArray();
+        rows.Where(r => r.Switch.Schema.Section == section && r.Page is >= 0 and <= 8 && r.Switch.F.Key != "Enabled").ToArray();
 
     (int On, int Total, int Editable) ModuleFeatureStats(string section)
     {
@@ -666,7 +666,7 @@ public partial class EraWindow
         offBtn.GotKeyboardFocus += (_, _) => SetInfo(infoTitle, infoMeta, infoBody, infoWarn);
         actions.Children.Add(offBtn);
 
-        if (!sb && pausedCount > 0 && editableOn == 0)
+        if (!sb && pausedCount > 0)
         {
             var restoreBtn = MakeBtn("[恢复原配置]", geek ? "#7DCFFF" : CGold,
                 () => RestoreModulePausedFeatures(id, section, name, subRow),

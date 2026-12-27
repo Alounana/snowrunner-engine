@@ -32,7 +32,7 @@ internal record RescueEvent(int Sequence, string Previous, DateTimeOffset Time, 
     };
 }
 
-internal record RescueView(RescueEvent? Last, string Token, MarkerState Marker, string Conflict = "")
+internal record RescueView(RescueEvent? Last, string Token, MarkerState Marker, string Conflict = "", string Notice = "")
 {
     internal RescueStage Stage => Last?.Stage ?? RescueStage.Ended;
     internal bool Interrupted => Stage is RescueStage.Starting or RescueStage.Switching or RescueStage.Ending;
@@ -42,7 +42,8 @@ internal record RescueView(RescueEvent? Last, string Token, MarkerState Marker, 
         MarkerState.Valid => "有效", MarkerState.Missing => "无", MarkerState.Damaged => "损坏",
         MarkerState.Unreadable => "不可读", _ => "身份不明" }}" +
         (Last == null ? "" : $" · 救援 {Last.Case.Id:N} · 第 {Last.Case.Round} 轮 · {Last.Next}") +
-        (Conflict == "" ? "" : " · " + Conflict + "。请保留现场，禁止覆盖。");
+        (Notice == "" ? "" : " · " + Notice) +
+        (Conflict == "" ? "" : " · " + Conflict + "。可保留现场核对，或在 [666] 提示确认后强制解除救援。");
 
     internal bool Allows(RescueAction action, GamePhase phase) => action switch {
         RescueAction.Inspect => true,
@@ -142,7 +143,8 @@ internal static partial class PluginTools
         static bool Follows(RescueEvent? prior, RescueEvent next) =>
             next.Sequence == (prior?.Sequence ?? 0) + 1 &&
             ((prior?.Stage ?? RescueStage.Ended) switch {
-                RescueStage.Ended => next.Stage == RescueStage.Starting && next.Case.Id != prior?.Case.Id && next.Case.Round==1 && next.Case.Policy=="standard" && !next.Case.Tried,
+                RescueStage.Ended => next.Stage == RescueStage.Starting && next.Case.Id != prior?.Case.Id && next.Case.Round==1 &&
+                    next.Case.Policy is "standard" or "cautious" or "normal" && next.Case.Tried == (next.Case.Policy == "cautious"),
                 RescueStage.Starting => next.Stage == RescueStage.Scheduled && next.Case == prior!.Case,
                 RescueStage.Switching => next.Stage==RescueStage.Scheduled && (next.Case==prior!.Case ||
                     next.Case.Id==prior.Case.Id && next.Case.Round+1==prior.Case.Round &&
@@ -167,7 +169,7 @@ internal static partial class PluginTools
         {
             var intent=view.Last!;
             var previous=ReadProof<RescueEvent>(EventPath(intent.Sequence-1,intent.Previous),intent.Previous);
-            if (FileIdentity(Live)!=(previous.Case.MarkerId,previous.Case.MarkerHash))
+            if (!Names.Equals(FileIdentity(Live).Hash, previous.Case.MarkerHash))
                 throw new IOException("上一轮标记无法核对");
             Append(view,previous.Case,RescueStage.Scheduled);
         }
@@ -185,40 +187,64 @@ internal static partial class PluginTools
             PublishRescue(EventPath(next.Sequence, RescueHash(data)), data);
         }
 
-        (RescueEvent? Last, string Token) History(HashSet<string>? launches)
+        (RescueEvent? Last, string Token, List<string> Corrupted) History(HashSet<string>? launches)
         {
             RescueEvent? last = null;
             string token = Start;
-            if (!LayoutItem(Index,true)) return (last,token);
+            var corrupted = new List<string>();
+            if (!LayoutItem(Index,true)) return (last,token,corrupted);
             foreach (string file in Directory.EnumerateFileSystemEntries(Index, "Rescue-*.json").Order(StringComparer.Ordinal))
             {
-                NoLink(file);
-                using var pin = FileAccessBoundary.OpenPinnedForCommit(file);
-                CheckSingle(pin);
-                if (pin.Length > 4 * 1024 * 1024) throw new IOException("救援记录过大 " + file);
-                var hash = FileIdentity(pin).Hash;
-                pin.Position = 0;
-                var entry = JsonSerializer.Deserialize<RescueEvent>(pin);
-                if (entry?.Case is not { } item || item.Id == Guid.Empty || string.IsNullOrEmpty(item.MarkerId) ||
-                    file != EventPath(entry.Sequence, hash) || entry.Previous != token || !Follows(last, entry) ||
-                    string.IsNullOrEmpty(item.Source) || entry.Stage == RescueStage.Starting && item.Source != token ||
-                    string.IsNullOrEmpty(item.Build) || item.EngineHash is not {Length:64} ||
-                    item != (this with { Build=item.Build, EngineHash=item.EngineHash, Schema=item.TrialSchema }).New(item.Id, item.MarkerId,item.Source,item.DetailUntil,item.Attempt,item.Round,item.Policy,item.Proofs,item.Scope,item.PreviousId,item.PreviousHash,item.Tried,item.DisableMask))
-                    throw new IOException("救援记录或轮次不匹配 " + file);
-                if (entry.Stage is RescueStage.Starting or RescueStage.Switching) launches?.Clear();
-                if (entry.Launch != null) launches?.Add(entry.Launch);
-                last = entry;
-                token = hash;
+                try
+                {
+                    NoLink(file);
+                    using var pin = FileAccessBoundary.OpenPinnedForCommit(file);
+                    CheckSingle(pin);
+                    if (pin.Length > 4 * 1024 * 1024) throw new IOException("救援记录过大 " + file);
+                    var hash = FileIdentity(pin).Hash;
+                    pin.Position = 0;
+                    var entry = JsonSerializer.Deserialize<RescueEvent>(pin);
+                    if (entry?.Case is not { } item || item.Id == Guid.Empty || string.IsNullOrEmpty(item.MarkerId) ||
+                        file != EventPath(entry.Sequence, hash) ||
+                        string.IsNullOrEmpty(item.Source) ||
+                        string.IsNullOrEmpty(item.Build) || item.EngineHash is not {Length:64} ||
+                        item != (this with { Build=item.Build, EngineHash=item.EngineHash, Schema=item.TrialSchema }).New(item.Id, item.MarkerId,item.Source,item.DetailUntil,item.Attempt,item.Round,item.Policy,item.Proofs,item.Scope,item.PreviousId,item.PreviousHash,item.Tried,item.DisableMask))
+                    {
+                        corrupted.Add(Path.GetFileName(file));
+                        continue;
+                    }
+                    bool chainOk = entry.Previous == token && Follows(last, entry) &&
+                        (entry.Stage != RescueStage.Starting || item.Source == token);
+                    if (!chainOk)
+                    {
+                        if (corrupted.Count == 0)
+                        {
+                            corrupted.Add(Path.GetFileName(file));
+                            continue;
+                        }
+                        // An earlier historical file was damaged and skipped; resync on valid later entries
+                        // so damaged history never bricks directory loading.
+                        launches?.Clear();
+                    }
+                    if (entry.Stage is RescueStage.Starting or RescueStage.Switching) launches?.Clear();
+                    if (entry.Launch != null) launches?.Add(entry.Launch);
+                    last = entry;
+                    token = hash;
+                }
+                catch (Exception e) when (e is IOException or UnauthorizedAccessException or JsonException)
+                {
+                    corrupted.Add(Path.GetFileName(file));
+                }
             }
-            return (last, token);
+            return (last, token, corrupted);
         }
 
         internal RescueView Inspect(HashSet<string>? launches = null)
         {
-            RescueEvent? last;
-            string token;
-            try { (last, token) = History(launches); }
-            catch (JsonException e) { throw new IOException("救援记录损坏，请保留现场。", e); }
+            var (last, token, corrupted) = History(launches);
+            var notices = new List<string>();
+            if (corrupted.Count > 0)
+                notices.Add($"已跳过 {corrupted.Count} 份损坏的历史救援记录（{string.Join("、", corrupted.Take(3))}{(corrupted.Count > 3 ? "…" : "")}）");
             MarkerState state;
             (string Id,string Hash)? live = null;
             try
@@ -227,23 +253,24 @@ internal static partial class PluginTools
                 using var file = OpenReadShared(Live);
                 if (file.Length != 361 || (live = FileIdentity(file)).Value.Hash != last?.Case.MarkerHash &&
                     !(last?.Stage==RescueStage.Switching && live.Value.Hash==last.Case.PreviousHash))
-                    return new(last, token, MarkerState.Damaged, "标记格式异常");
+                    return new(last, token, MarkerState.Damaged, "标记格式异常", string.Join("；", notices));
                 state = MarkerState.Valid;
             }
             catch (DirectoryNotFoundException) { state = MarkerState.Missing; }
             catch (FileNotFoundException) { state = MarkerState.Missing; }
             catch (Exception e) when (e is IOException or UnauthorizedAccessException)
             {
-                return new(last, token, MarkerState.Unreadable, e.Message);
+                return new(last, token, MarkerState.Unreadable, e.Message, string.Join("；", notices));
             }
-            var view = new RescueView(last, token, state);
+            var view = new RescueView(last, token, state, Notice: string.Join("；", notices));
             bool parking=LayoutItem(Parking,false);
             if (parking && last?.Stage!=RescueStage.Switching) return view with {Conflict="存在未核对的切换原件"};
             bool ok = live == null;
             if (last != null && last.Stage != RescueStage.Ended)
             {
                 var item = last.Case;
-                var owned = (item.MarkerId, item.MarkerHash);
+                static bool MatchHash((string Id, string Hash)? actual, string expectedHash) =>
+                    actual != null && Names.Equals(actual.Value.Hash, expectedHash);
                 string baseline = OriginalPath(item);
                 bool saved = LayoutItem(baseline, false);
                 bool baselineMatches = !saved;
@@ -268,21 +295,28 @@ internal static partial class PluginTools
                     return view with { Conflict = "救援原件变化" };
                 string other = Backup(item.Id, last.Stage == RescueStage.Ending ? "released" : $"stage-{item.Attempt:N}");
                 bool moved = LayoutItem(other, false);
+                (string Id, string Hash)? otherId = moved ? FileIdentity(other) : null;
                 if (last.Stage==RescueStage.Switching) {
-                    var old=(item.PreviousId,item.PreviousHash);
                     string prior=PriorPath(item);
                     bool archived=LayoutItem(prior,false);
-                    bool priorValid = archived && FileIdentity(prior).Hash == item.PreviousHash;
-                    ok=saved && (archived ? !parking && priorValid && ((live==owned && !moved) || (live==old && moved)) :
-                        !parking ? live==old && moved : FileIdentity(Parking)==old &&
-                        (live==null && moved || live==owned && !moved)) && (!moved || FileIdentity(other)==owned);
-                    return ok ? view : view with { Conflict="切换原件或目标已变化" };
+                    bool priorValid = archived && Names.Equals(FileIdentity(prior).Hash, item.PreviousHash);
+                    (string Id, string Hash)? parkId = parking ? FileIdentity(Parking) : null;
+                    ok=saved && (archived ? !parking && priorValid && ((MatchHash(live, item.MarkerHash) && !moved) || (MatchHash(live, item.PreviousHash) && moved)) :
+                        !parking ? MatchHash(live, item.PreviousHash) && moved : MatchHash(parkId, item.PreviousHash) &&
+                        (live==null && moved || MatchHash(live, item.MarkerHash) && !moved)) && (!moved || MatchHash(otherId, item.MarkerHash));
+                    if (ok && live != null &&
+                        ((MatchHash(live, item.MarkerHash) && live.Value.Id != item.MarkerId) ||
+                         (MatchHash(live, item.PreviousHash) && live.Value.Id != item.PreviousId)))
+                        notices.Add("标记文件身份已随目录迁移变化，已按内容哈希核对");
+                    return ok ? view with { Notice = string.Join("；", notices) } : view with { Conflict="切换原件或目标已变化" };
                 }
-                ok = live == owned && saved && !moved ||
+                ok = MatchHash(live, item.MarkerHash) && saved && !moved ||
                     live == null && view.Interrupted && (saved || last.Stage == RescueStage.Starting) &&
-                    moved && FileIdentity(other) == owned;
+                    moved && MatchHash(otherId, item.MarkerHash);
+                if (ok && live != null && live.Value.Id != item.MarkerId)
+                    notices.Add("标记文件身份已随目录迁移变化，已按内容哈希核对");
             }
-            return ok ? view : view with { Conflict = "标记与本次救援不符或缺少原件" };
+            return ok ? view with { Notice = string.Join("；", notices) } : view with { Conflict = "标记与本次救援不符或缺少原件" };
         }
     }
 }
