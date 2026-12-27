@@ -1,0 +1,1187 @@
+{
+  "groups": [
+    {
+      "enum": "G_SUSP_DYN",
+      "ini": "SuspDynamic",
+      "default": 1
+    }
+  ],
+  "fields": [
+    {
+      "key": "SuspForce",
+      "field": "susp_force",
+      "macro": "g_susp_force",
+      "type": "int",
+      "kind": "bool",
+      "default": 1,
+      "min": 0.0,
+      "max": 1.0,
+      "topology": false,
+      "ini_default": "1"
+    },
+    {
+      "key": "SuspCompCurve",
+      "field": "susp_comp_curve",
+      "macro": "g_susp_comp_curve",
+      "type": "int",
+      "kind": "int_lt",
+      "default": 1,
+      "min": 0.0,
+      "max": 2.5,
+      "topology": false,
+      "ini_default": "1"
+    },
+    {
+      "key": "SuspRebCurve",
+      "field": "susp_reb_curve",
+      "macro": "g_susp_reb_curve",
+      "type": "int",
+      "kind": "int_lt",
+      "default": 1,
+      "min": 0.0,
+      "max": 2.5,
+      "topology": false,
+      "ini_default": "1"
+    },
+    {
+      "key": "SuspCompLow",
+      "field": "susp_comp_low",
+      "macro": "g_susp_comp_low",
+      "type": "float",
+      "kind": "float",
+      "default": 1.15,
+      "min": 0.05,
+      "max": 10.0,
+      "topology": false,
+      "ini_default": "1.15"
+    },
+    {
+      "key": "SuspCompHigh",
+      "field": "susp_comp_high",
+      "macro": "g_susp_comp_high",
+      "type": "float",
+      "kind": "float",
+      "default": 0.5,
+      "min": 0.05,
+      "max": 10.0,
+      "topology": false,
+      "ini_default": "0.50"
+    },
+    {
+      "key": "SuspRebLow",
+      "field": "susp_reb_low",
+      "macro": "g_susp_reb_low",
+      "type": "float",
+      "kind": "float",
+      "default": 1.35,
+      "min": 0.05,
+      "max": 10.0,
+      "topology": false,
+      "ini_default": "1.35"
+    },
+    {
+      "key": "SuspRebHigh",
+      "field": "susp_reb_high",
+      "macro": "g_susp_reb_high",
+      "type": "float",
+      "kind": "float",
+      "default": 0.95,
+      "min": 0.05,
+      "max": 10.0,
+      "topology": false,
+      "ini_default": "0.95"
+    },
+    {
+      "key": "SuspDamperKnee",
+      "field": "susp_damper_knee",
+      "macro": "g_susp_damper_knee",
+      "type": "float",
+      "kind": "float",
+      "default": 0.08,
+      "min": 0.02,
+      "max": 1.0,
+      "topology": false,
+      "ini_default": "0.08"
+    },
+    {
+      "key": "SuspSpringCurve",
+      "field": "susp_spring_curve",
+      "macro": "g_susp_spring_curve",
+      "type": "int",
+      "kind": "int_lt",
+      "default": 1,
+      "min": 0.0,
+      "max": 2.5,
+      "topology": false,
+      "ini_default": "1"
+    },
+    {
+      "key": "SuspSpringInitial",
+      "field": "susp_spring_init",
+      "macro": "g_susp_spring_init",
+      "type": "float",
+      "kind": "float",
+      "default": 0.62,
+      "min": 0.25,
+      "max": 1.5,
+      "topology": false,
+      "ini_default": "0.62"
+    },
+    {
+      "key": "SuspSpringRise",
+      "field": "susp_spring_rise",
+      "macro": "g_susp_spring_rise",
+      "type": "float",
+      "kind": "float",
+      "default": 1.8,
+      "min": 1.0,
+      "max": 4.0,
+      "topology": false,
+      "ini_default": "1.80"
+    },
+    {
+      "key": "SuspSpringCross",
+      "field": "susp_spring_cross",
+      "macro": "g_susp_spring_cross",
+      "type": "float",
+      "kind": "float",
+      "default": 0.5,
+      "min": 0.2,
+      "max": 0.8,
+      "topology": false,
+      "ini_default": "0.50"
+    },
+    {
+      "key": "SuspSpringHysteresis",
+      "field": "susp_spring_hyst",
+      "macro": "g_susp_spring_hyst",
+      "type": "float",
+      "kind": "float",
+      "default": 0.92,
+      "min": 0.0,
+      "max": 1.0,
+      "topology": false,
+      "ini_default": "0.92"
+    },
+    {
+      "key": "SuspPreload",
+      "field": "susp_preload",
+      "macro": "g_susp_preload",
+      "type": "float",
+      "kind": "float",
+      "default": 1.2,
+      "min": 0.0,
+      "max": 1.5,
+      "topology": false,
+      "ini_default": "1.20"
+    },
+    {
+      "key": "SuspZener",
+      "field": "susp_zener",
+      "macro": "g_susp_zener",
+      "type": "int",
+      "kind": "bool",
+      "default": 1,
+      "min": 0.0,
+      "max": 1.0,
+      "topology": false,
+      "ini_default": "1"
+    },
+    {
+      "key": "SuspZenerGain",
+      "field": "susp_zener_gain",
+      "macro": "g_susp_zener_gain",
+      "type": "float",
+      "kind": "float",
+      "default": 0.55,
+      "min": 0.0,
+      "max": 2.0,
+      "topology": false,
+      "ini_default": "0.55"
+    },
+    {
+      "key": "SuspZenerCompTau",
+      "field": "susp_zener_comp_tau",
+      "macro": "g_susp_zener_comp_tau",
+      "type": "float",
+      "kind": "float",
+      "default": 0.06,
+      "min": 0.01,
+      "max": 0.5,
+      "topology": false,
+      "ini_default": "0.06"
+    },
+    {
+      "key": "SuspZenerRebTau",
+      "field": "susp_zener_reb_tau",
+      "macro": "g_susp_zener_reb_tau",
+      "type": "float",
+      "kind": "float",
+      "default": 0.2,
+      "min": 0.02,
+      "max": 1.0,
+      "topology": false,
+      "ini_default": "0.20"
+    },
+    {
+      "key": "SuspZenerMaxYield",
+      "field": "susp_zener_max_yield",
+      "macro": "g_susp_zener_max_yield",
+      "type": "float",
+      "kind": "float",
+      "default": 0.25,
+      "min": 0.05,
+      "max": 0.5,
+      "topology": false,
+      "ini_default": "0.25"
+    },
+    {
+      "key": "SuspTravelBrake",
+      "field": "susp_travel_brake",
+      "macro": "g_susp_travel_brake",
+      "type": "int",
+      "kind": "bool",
+      "default": 1,
+      "min": 0.0,
+      "max": 1.0,
+      "topology": false,
+      "ini_default": "1"
+    },
+    {
+      "key": "SuspFastCompression",
+      "field": "susp_fast_compression",
+      "macro": "g_susp_fast_compression",
+      "type": "int",
+      "kind": "bool",
+      "default": 1,
+      "min": 0.0,
+      "max": 1.0,
+      "topology": false,
+      "ini_default": "1"
+    },
+    {
+      "key": "SuspStockReturn",
+      "field": "susp_stock_return",
+      "macro": "g_susp_stock_return",
+      "type": "int",
+      "kind": "bool",
+      "default": 1,
+      "min": 0.0,
+      "max": 1.0,
+      "topology": false,
+      "ini_default": "1"
+    },
+    {
+      "key": "SuspLoadCurve",
+      "field": "susp_load_curve",
+      "macro": "g_susp_load_curve",
+      "type": "int",
+      "kind": "bool",
+      "default": 1,
+      "min": 0.0,
+      "max": 1.0,
+      "topology": false,
+      "ini_default": "1"
+    },
+    {
+      "key": "SuspSplitDamping",
+      "field": "susp_split_damping",
+      "macro": "g_susp_split_damping",
+      "type": "int",
+      "kind": "bool",
+      "default": 1,
+      "min": 0.0,
+      "max": 1.0,
+      "topology": false,
+      "ini_default": "1"
+    },
+    {
+      "key": "SuspEnergyStop",
+      "field": "susp_energy_stop",
+      "macro": "g_susp_energy_stop",
+      "type": "int",
+      "kind": "bool",
+      "default": 1,
+      "min": 0.0,
+      "max": 1.0,
+      "topology": false,
+      "ini_default": "1"
+    },
+    {
+      "key": "ImpactFrameRelease",
+      "field": "impact_frame_release",
+      "macro": "g_impact_frame_release",
+      "type": "int",
+      "kind": "bool",
+      "default": 1,
+      "min": 0.0,
+      "max": 1.0,
+      "topology": false,
+      "ini_default": "1"
+    },
+    {
+      "key": "TerrainSeamGuard",
+      "field": "terrain_seam_guard",
+      "macro": "g_terrain_seam_guard",
+      "type": "int",
+      "kind": "bool",
+      "default": 0,
+      "min": 0.0,
+      "max": 1.0,
+      "topology": false,
+      "ini_default": "0"
+    },
+    {
+      "key": "SoilRutLimit",
+      "field": "soil_rut_limit",
+      "macro": "g_soil_rut_limit",
+      "type": "int",
+      "kind": "bool",
+      "default": 1,
+      "min": 0.0,
+      "max": 1.0,
+      "topology": true,
+      "ini_default": "1"
+    },
+    {
+      "key": "SuspRepairSync",
+      "field": "susp_repair_sync",
+      "macro": "g_susp_repair_sync",
+      "type": "int",
+      "kind": "bool",
+      "default": 1,
+      "min": 0.0,
+      "max": 1.0,
+      "topology": false,
+      "ini_default": "1"
+    },
+    {
+      "key": "SuspBumpStops",
+      "field": "susp_bump_stops",
+      "macro": "g_susp_bump_stops",
+      "type": "int",
+      "kind": "bool",
+      "default": 1,
+      "min": 0.0,
+      "max": 1.0,
+      "topology": false,
+      "ini_default": "1"
+    },
+    {
+      "key": "SuspBumpZone",
+      "field": "susp_bump_zone",
+      "macro": "g_susp_bump_zone",
+      "type": "float",
+      "kind": "float",
+      "default": 0.1,
+      "min": 0.02,
+      "max": 0.3,
+      "topology": false,
+      "ini_default": "0.10"
+    },
+    {
+      "key": "SuspBumpForce",
+      "field": "susp_bump_force",
+      "macro": "g_susp_bump_force",
+      "type": "float",
+      "kind": "float",
+      "default": 2.0,
+      "min": 1.0,
+      "max": 10.0,
+      "topology": false,
+      "ini_default": "2.00"
+    },
+    {
+      "key": "SuspBumpDamping",
+      "field": "susp_bump_damping",
+      "macro": "g_susp_bump_damping",
+      "type": "float",
+      "kind": "float",
+      "default": 3.2,
+      "min": 1.0,
+      "max": 10.0,
+      "topology": false,
+      "ini_default": "3.20"
+    },
+    {
+      "key": "SuspDeepRebLock",
+      "field": "susp_deep_reb_lock",
+      "macro": "g_susp_deep_reb_lock",
+      "type": "float",
+      "kind": "float",
+      "default": 0.0,
+      "min": 0.0,
+      "max": 3.0,
+      "topology": false,
+      "ini_default": "0.00"
+    },
+    {
+      "key": "SuspDampingZones",
+      "field": "susp_damping_zones",
+      "macro": "g_susp_damping_zones",
+      "type": "int",
+      "kind": "bool",
+      "default": 1,
+      "min": 0.0,
+      "max": 1.0,
+      "topology": false,
+      "ini_default": "1"
+    },
+    {
+      "key": "SuspZoneSoft",
+      "field": "susp_zone_soft",
+      "macro": "g_susp_zone_soft",
+      "type": "float",
+      "kind": "float",
+      "default": 0.72,
+      "min": 0.3,
+      "max": 1.0,
+      "topology": false,
+      "ini_default": "0.72"
+    },
+    {
+      "key": "SuspZoneFirm",
+      "field": "susp_zone_firm",
+      "macro": "g_susp_zone_firm",
+      "type": "float",
+      "kind": "float",
+      "default": 1.25,
+      "min": 1.0,
+      "max": 3.0,
+      "topology": false,
+      "ini_default": "1.25"
+    },
+    {
+      "key": "SuspZoneFrom",
+      "field": "susp_zone_from",
+      "macro": "g_susp_zone_from",
+      "type": "float",
+      "kind": "float",
+      "default": 0.15,
+      "min": 0.0,
+      "max": 0.9,
+      "topology": false,
+      "ini_default": "0.15"
+    },
+    {
+      "key": "SuspZoneTo",
+      "field": "susp_zone_to",
+      "macro": "g_susp_zone_to",
+      "type": "float",
+      "kind": "float",
+      "default": 0.75,
+      "min": 0.1,
+      "max": 1.0,
+      "topology": false,
+      "ini_default": "0.75"
+    },
+    {
+      "key": "SuspSwayBar",
+      "field": "susp_sway_bar",
+      "macro": "g_susp_sway_bar",
+      "type": "float",
+      "kind": "float",
+      "default": 0.8,
+      "min": 0.0,
+      "max": 3.0,
+      "topology": false,
+      "ini_default": "0.80"
+    },
+    {
+      "key": "FrameDynamic",
+      "field": "frame_dynamic",
+      "macro": "g_frame_dynamic",
+      "type": "int",
+      "kind": "bool",
+      "default": 1,
+      "min": 0.0,
+      "max": 1.0,
+      "topology": false,
+      "ini_default": "1"
+    },
+    {
+      "key": "FrameViscoGain",
+      "field": "frame_visco_gain",
+      "macro": "g_frame_visco_gain",
+      "type": "float",
+      "kind": "float",
+      "default": 2.2,
+      "min": 0.0,
+      "max": 6.0,
+      "topology": false,
+      "ini_default": "2.20"
+    },
+    {
+      "key": "FrameHoldTime",
+      "field": "frame_hold_time",
+      "macro": "g_frame_hold_time",
+      "type": "float",
+      "kind": "float",
+      "default": 0.45,
+      "min": 0.05,
+      "max": 2.0,
+      "topology": false,
+      "ini_default": "0.45"
+    },
+    {
+      "key": "FrameTorsionDamping",
+      "field": "frame_torsion_damping",
+      "macro": "g_frame_torsion_damping",
+      "type": "float",
+      "kind": "float",
+      "default": 0.1,
+      "min": 0.0,
+      "max": 2.0,
+      "topology": false,
+      "ini_default": "0.10"
+    },
+    {
+      "key": "Skyhook",
+      "field": "skyhook_on",
+      "macro": "g_skyhook_on",
+      "type": "int",
+      "kind": "bool",
+      "default": 1,
+      "min": 0.0,
+      "max": 1.0,
+      "topology": false,
+      "ini_default": "1"
+    },
+    {
+      "key": "SkyhookRoll",
+      "field": "skyhook_roll",
+      "macro": "g_skyhook_roll",
+      "type": "float",
+      "kind": "float",
+      "default": 1.8,
+      "min": 0.0,
+      "max": 8.0,
+      "topology": false,
+      "ini_default": "1.80"
+    },
+    {
+      "key": "SkyhookPitch",
+      "field": "skyhook_pitch",
+      "macro": "g_skyhook_pitch",
+      "type": "float",
+      "kind": "float",
+      "default": 0.9,
+      "min": 0.0,
+      "max": 8.0,
+      "topology": false,
+      "ini_default": "0.90"
+    },
+    {
+      "key": "SkyhookMinSpeed",
+      "field": "skyhook_min_kmh",
+      "macro": "g_skyhook_min_kmh",
+      "type": "float",
+      "kind": "float",
+      "default": 15.0,
+      "min": 0.0,
+      "max": 80.0,
+      "topology": false,
+      "ini_default": "15.0"
+    },
+    {
+      "key": "LevelAssist",
+      "field": "level_assist_on",
+      "macro": "g_level_assist_on",
+      "type": "int",
+      "kind": "bool",
+      "default": 1,
+      "min": 0.0,
+      "max": 1.0,
+      "topology": false,
+      "ini_default": "1"
+    },
+    {
+      "key": "LevelAssistStrength",
+      "field": "level_strength",
+      "macro": "g_level_strength",
+      "type": "float",
+      "kind": "float",
+      "default": 1.8,
+      "min": 0.0,
+      "max": 6.0,
+      "topology": false,
+      "ini_default": "1.80"
+    },
+    {
+      "key": "LevelSlopeBoost",
+      "field": "level_slope_boost",
+      "macro": "g_level_slope_boost",
+      "type": "float",
+      "kind": "float",
+      "default": 0.85,
+      "min": 0.0,
+      "max": 3.0,
+      "topology": false,
+      "ini_default": "0.85"
+    },
+    {
+      "key": "LevelDeadzoneDeg",
+      "field": "level_deadzone_deg",
+      "macro": "g_level_deadzone_deg",
+      "type": "float",
+      "kind": "float",
+      "default": 6.0,
+      "min": 0.0,
+      "max": 25.0,
+      "topology": false,
+      "ini_default": "6.0"
+    },
+    {
+      "key": "LevelMaxAccel",
+      "field": "level_max_accel",
+      "macro": "g_level_max_accel",
+      "type": "float",
+      "kind": "float",
+      "default": 3.5,
+      "min": 0.5,
+      "max": 12.0,
+      "topology": false,
+      "ini_default": "3.50"
+    }
+  ],
+  "ini_blocks": {
+    "suspension_all": [
+      {
+        "kind": "comment",
+        "lines": [
+          "; 【十八、动态悬挂、粘弹大梁、天棚阻尼与摆平辅助 / SuspDynamic, FrameDynamic, Skyhook & LevelAssist】",
+          "; （动态悬挂与车架改造设计思路致谢：andizla / Next Gen Gameplay，https://github.com/andizla/snowrunner-dashboard，GPL-3.0）"
+        ]
+      },
+      {
+        "kind": "comment",
+        "lines": [
+          "",
+          "; *** 与“次世代模组 (Next Gen Gameplay)”冲突必读 ***",
+          ";   如同时安装 Next Gen Gameplay，请务必把下方 SuspDynamic=0, FrameDynamic=0, FrameTorsionDamping=0.0！",
+          "; 逐物理步动态悬挂总开关（默认 1 开启）。根据伸缩速度与行程调节阻尼、渐进弹簧和缓冲保护，换向时平滑接入附加阻尼。"
+        ]
+      },
+      {
+        "kind": "group",
+        "enum": "G_SUSP_DYN"
+      },
+      {
+        "kind": "comment",
+        "lines": [
+          "; 玩家车力驱动悬挂（默认 1，依赖 SuspDynamic）。按轮心相对速度施加成对阻尼，压缩末段液压缓冲，同轴左右轮联动。",
+          "; 设 0 恢复原动态悬挂。保留承重弹簧、车高、损伤和原机械限位，拖车和远端车辆沿用原路径。"
+        ]
+      },
+      {
+        "kind": "field",
+        "key": "SuspForce"
+      },
+      {
+        "kind": "comment",
+        "lines": [
+          "; 压缩高速阻尼曲线（默认 1：0=Linear 线性，1=Digressive 渐减[高速泄压吸震，推荐]，2=Progressive 渐进[高速越压越硬]）"
+        ]
+      },
+      {
+        "kind": "field",
+        "key": "SuspCompCurve"
+      },
+      {
+        "kind": "comment",
+        "lines": [
+          "; 回弹高速阻尼曲线（默认 1：0=Linear 线性，1=Digressive 渐减[过坑不死拽车身]，2=Progressive 渐进[更强抑余振]）"
+        ]
+      },
+      {
+        "kind": "field",
+        "key": "SuspRebCurve"
+      },
+      {
+        "kind": "comment",
+        "lines": [
+          "; 压缩低速区（<= 膝点速度）阻尼倍率（默认 1.15，范围 0.05 - 10.0）：控制缓慢压弯侧倾、刹车点头的支撑力度"
+        ]
+      },
+      {
+        "kind": "field",
+        "key": "SuspCompLow"
+      },
+      {
+        "kind": "comment",
+        "lines": [
+          "; 压缩高速区（> 膝点速度）参考阻尼倍率（默认 0.50，范围 0.05 - 10.0）：配合 Digressive 泄压吸收过坎尖峰冲击"
+        ]
+      },
+      {
+        "kind": "field",
+        "key": "SuspCompHigh"
+      },
+      {
+        "kind": "comment",
+        "lines": [
+          "; 回弹低速区（<= 膝点速度）阻尼倍率（默认 1.35，范围 0.05 - 10.0）：抑制过坑后缓慢起浮和车身左右晃荡"
+        ]
+      },
+      {
+        "kind": "field",
+        "key": "SuspRebLow"
+      },
+      {
+        "kind": "comment",
+        "lines": [
+          "; 回弹高速区（> 膝点速度）参考阻尼倍率（默认 0.95，范围 0.05 - 10.0）：车轮猛掉进坑时释放速度，防止把车拽侧倾"
+        ]
+      },
+      {
+        "kind": "field",
+        "key": "SuspRebHigh"
+      },
+      {
+        "kind": "comment",
+        "lines": [
+          "; 压缩/回弹高低速分界膝点速度（默认 0.08 m/s，范围 0.02 - 1.0）：低于该悬挂速率走 Low 段控制姿态，高于走 High 段吸震"
+        ]
+      },
+      {
+        "kind": "field",
+        "key": "SuspDamperKnee"
+      },
+      {
+        "kind": "comment",
+        "lines": [
+          "; 弹簧刚度曲线模式（默认 1：0=Linear 线性，1=Progressive 渐进[初段软吸震、后段硬撑重]，2=DualRate 双段）"
+        ]
+      },
+      {
+        "kind": "field",
+        "key": "SuspSpringCurve"
+      },
+      {
+        "kind": "comment",
+        "lines": [
+          "; 渐进/双段弹簧初段浅行程刚度下限（默认 0.62，范围 0.25 - 1.50）：越小平路细碎颠簸越绵柔，1.0 = 初段不软化"
+        ]
+      },
+      {
+        "kind": "field",
+        "key": "SuspSpringInitial"
+      },
+      {
+        "kind": "comment",
+        "lines": [
+          "; 渐进/双段弹簧深压缩支撑倍率（默认 1.80，范围 1.0 - 4.0）：压到底前的硬化倍率，1.0 = 线性，越大重货急弯越抗触底"
+        ]
+      },
+      {
+        "kind": "field",
+        "key": "SuspSpringRise"
+      },
+      {
+        "kind": "comment",
+        "lines": [
+          "; DualRate（SuspSpringCurve=2）刚度切换行程比（默认 0.50，范围 0.20 - 0.80；带 0.05 平滑过渡窗）"
+        ]
+      },
+      {
+        "kind": "field",
+        "key": "SuspSpringCross"
+      },
+      {
+        "kind": "comment",
+        "lines": [
+          "; 弹簧回弹滞回卸力比例（默认 0.92，范围 0.0 - 1.0）：回弹时 20ms 快速卸掉超额附加弹力防弹射，压入 100ms 恢复（永不低于 1.0× 原厂底力）"
+        ]
+      },
+      {
+        "kind": "field",
+        "key": "SuspSpringHysteresis"
+      },
+      {
+        "kind": "comment",
+        "lines": [
+          "; 悬挂预设静态预载补偿增益（编译默认 1.20，范围 0.0 - 1.50；0 = 关闭）：空/轻车还原原厂静置车高，防止初段软化后塌腰"
+        ]
+      },
+      {
+        "kind": "field",
+        "key": "SuspPreload"
+      },
+      {
+        "kind": "comment",
+        "lines": [
+          "; 真·Zener 粘弹性悬挂支路开关（默认 1 开启）：滑移悬挂平衡点并自动避让主动悬挂与 hard/leaf 硬轴，吸收连续高频震荡"
+        ]
+      },
+      {
+        "kind": "field",
+        "key": "SuspZener"
+      },
+      {
+        "kind": "comment",
+        "lines": [
+          "; Zener 粘弹附加支路刚度比 K1/K0（默认 0.55，范围 0.05 - 1.50）：越大过坎瞬态支撑越足、松弛后仍不板结"
+        ]
+      },
+      {
+        "kind": "field",
+        "key": "SuspZenerGain"
+      },
+      {
+        "kind": "comment",
+        "lines": [
+          "; Zener 压缩松弛时间常数（默认 0.06 秒，范围 0.01 - 0.50）：过坎压入后支路快泄速度，调小更快贴合地面起伏"
+        ]
+      },
+      {
+        "kind": "field",
+        "key": "SuspZenerCompTau"
+      },
+      {
+        "kind": "comment",
+        "lines": [
+          "; Zener 回弹保持时间常数（默认 0.20 秒，范围 0.02 - 1.00）：弯中外倾与起伏间拉住反弹节奏，防反复弹跳"
+        ]
+      },
+      {
+        "kind": "field",
+        "key": "SuspZenerRebTau"
+      },
+      {
+        "kind": "comment",
+        "lines": [
+          "; Zener 平衡点最大让位行程占比（默认 0.25，范围 0.05 - 0.50）：限制粘弹滑移上限，避免长下坡悬挂漂移走偏"
+        ]
+      },
+      {
+        "kind": "field",
+        "key": "SuspZenerMaxYield"
+      },
+      {
+        "kind": "comment",
+        "lines": [
+          "; 末端预测油压缓冲块开关（默认 1 开启）：压缩末端 1 步前瞻 + s^3 柔性顶柱 + 双向油压阻尼，防止硬砸限位器弹飞"
+        ]
+      },
+      {
+        "kind": "field",
+        "key": "SuspBumpStops"
+      },
+      {
+        "kind": "comment",
+        "lines": [
+          "; 高速压缩时按实测剩余行程提前分配油压缓冲。依赖 SuspForce 和 SuspBumpStops，0 恢复原缓冲。"
+        ]
+      },
+      {
+        "kind": "field",
+        "key": "SuspTravelBrake"
+      },
+      {
+        "kind": "comment",
+        "lines": [
+          "; 高速过坎时按剩余时间提前加强快速压缩缓冲，慢压和回弹不变。依赖 SuspTravelBrake，0 恢复 R4.8。"
+        ]
+      },
+      {
+        "kind": "field",
+        "key": "SuspFastCompression"
+      },
+      {
+        "kind": "comment",
+        "lines": [
+          "; 默认开启。仅伸展上限回到原值时保留 SuspForce，几何仍停写。0 保持原行为。"
+        ]
+      },
+      {
+        "kind": "field",
+        "key": "SuspStockReturn"
+      },
+      {
+        "kind": "comment",
+        "lines": [
+          "; 默认开启。玩家力驱动悬挂渐进载荷与预载，适用渐进曲线。"
+        ]
+      },
+      {
+        "kind": "field",
+        "key": "SuspLoadCurve"
+      },
+      {
+        "kind": "comment",
+        "lines": [
+          "; 默认开启。按相对速度分配压缩、伸展阻尼，依赖 SuspForce。"
+        ]
+      },
+      {
+        "kind": "field",
+        "key": "SuspSplitDamping"
+      },
+      {
+        "kind": "comment",
+        "lines": [
+          "; 默认开启。按可用距离分配触底油压，依赖 SuspForce、SuspTravelBrake。"
+        ]
+      },
+      {
+        "kind": "field",
+        "key": "SuspEnergyStop"
+      },
+      {
+        "kind": "comment",
+        "lines": [
+          "; 默认开启。仅让确认分离的主车架地面承载点参与额外上冲抑制，依赖 ImpactBodyRise。"
+        ]
+      },
+      {
+        "kind": "field",
+        "key": "ImpactFrameRelease"
+      },
+      {
+        "kind": "comment",
+        "lines": [
+          "; 默认关闭。按轮下局部起伏保护台阶，同步接触法线和深度，依赖 TerrainContactSmooth。"
+        ]
+      },
+      {
+        "kind": "field",
+        "key": "TerrainSeamGuard"
+      },
+      {
+        "kind": "comment",
+        "lines": [
+          "; 默认开启。统一引擎支持单机与联机，需监测和角色判定，可能影响存档，救援时关闭。会改变浅辙真实下挖，关闭不能恢复地形，依赖 TerrainContactSmooth。"
+        ]
+      },
+      {
+        "kind": "field",
+        "key": "SoilRutLimit"
+      },
+      {
+        "kind": "comment",
+        "lines": [
+          "; 默认开启。本机玩家悬挂满损时停止预载，识别全量还原后一次写回的原厂刚度与阻尼。0 保持原行为。"
+        ]
+      },
+      {
+        "kind": "field",
+        "key": "SuspRepairSync"
+      },
+      {
+        "kind": "comment",
+        "lines": [
+          "; 油压缓冲带厚度（默认 0.10 米，范围 0.02 - 0.30；受总行程 1/3 上限约束）：压缩剩这么点行程前开始渐进缓冲"
+        ]
+      },
+      {
+        "kind": "field",
+        "key": "SuspBumpZone"
+      },
+      {
+        "kind": "comment",
+        "lines": [
+          "; 止点强度（默认 2.00，范围 1.0 - 10.0）。力驱动模式下调节压缩末段吸能，旧模式调节附加弹簧支撑。"
+        ]
+      },
+      {
+        "kind": "field",
+        "key": "SuspBumpForce"
+      },
+      {
+        "kind": "comment",
+        "lines": [
+          "; 止点油压阻尼倍率（默认 3.20，范围 1.0 - 10.0）。力驱动模式只在继续压缩时缓冲，回弹交给减振器。"
+        ]
+      },
+      {
+        "kind": "field",
+        "key": "SuspBumpDamping"
+      },
+      {
+        "kind": "comment",
+        "lines": [
+          "; 深压缩回弹单向油压锁（默认 0.00 关闭，范围 0.0 - 3.0）：>0 时在压缩超 50% 行程额外加回弹阻尼锁，防飞跳车头窜天"
+        ]
+      },
+      {
+        "kind": "field",
+        "key": "SuspDeepRebLock"
+      },
+      {
+        "kind": "comment",
+        "lines": [
+          "; 按行程分段渐增压缩阻尼开关（默认 1 开启）：仅作用于压缩方向，浅行程软、深行程稳"
+        ]
+      },
+      {
+        "kind": "field",
+        "key": "SuspDampingZones"
+      },
+      {
+        "kind": "comment",
+        "lines": [
+          "; 分段压缩阻尼初段倍率（默认 0.72，范围 0.30 - 1.00）：浅行程让小碎石起伏更过滤"
+        ]
+      },
+      {
+        "kind": "field",
+        "key": "SuspZoneSoft"
+      },
+      {
+        "kind": "comment",
+        "lines": [
+          "; 分段压缩阻尼深段倍率（默认 1.25，范围 1.00 - 3.00）：重压缩压实抗晃"
+        ]
+      },
+      {
+        "kind": "field",
+        "key": "SuspZoneFirm"
+      },
+      {
+        "kind": "comment",
+        "lines": [
+          "; 分段阻尼开始加硬的行程比例起点（默认 0.15，范围 0.00 - 0.90）"
+        ]
+      },
+      {
+        "kind": "field",
+        "key": "SuspZoneFrom"
+      },
+      {
+        "kind": "comment",
+        "lines": [
+          "; 分段阻尼达到深段硬度的行程比例终点（默认 0.75，范围 0.10 - 1.00）"
+        ]
+      },
+      {
+        "kind": "field",
+        "key": "SuspZoneTo"
+      },
+      {
+        "kind": "comment",
+        "lines": [
+          "; 同轴防倾杆强度（默认 0.80，范围 0.0 - 3.0，0 关闭）。力驱动模式按左右行程差传力，单侧过坎、交叉轴和离地时让出行程。"
+        ]
+      },
+      {
+        "kind": "field",
+        "key": "SuspSwayBar"
+      },
+      {
+        "kind": "comment",
+        "lines": [
+          "",
+          "; 自定义 Zener 粘弹性大梁扭转模型（默认 1 开启；0 = 仅用下方 FrameTorsionDamping 静态阻尼保底）：",
+          ";   解决原版柔性大梁“扭过去像弹簧秤一样死命弹回来”导致的车厢左右摇摆，兼顾越野贴地扭转与公路抗摇稳态。"
+        ]
+      },
+      {
+        "kind": "field",
+        "key": "FrameDynamic"
+      },
+      {
+        "kind": "comment",
+        "lines": [
+          "; 大梁粘弹支路刚度倍率 K1/K（默认 2.20，范围 0.00 - 6.00）：2.20 约卸掉 69% 静态回中弹力，极大消减长车身左右甩晃"
+        ]
+      },
+      {
+        "kind": "field",
+        "key": "FrameViscoGain"
+      },
+      {
+        "kind": "comment",
+        "lines": [
+          "; 弯中维持转向时大梁抗回弹松弛时间（默认 0.45 秒，范围 0.05 - 2.00）：回正或反打方向时会自动加速归零不拖泥带水"
+        ]
+      },
+      {
+        "kind": "field",
+        "key": "FrameHoldTime"
+      },
+      {
+        "kind": "comment",
+        "lines": [
+          "; 大梁扭转铰链基础阻尼基准比（默认 0.10，范围 0.05 - 1.50）：动态模式下自动按 0.5x/1.2x/2.2x 分配；设 0 且关 FrameDynamic 即还原纯原版"
+        ]
+      },
+      {
+        "kind": "field",
+        "key": "FrameTorsionDamping"
+      },
+      {
+        "kind": "comment",
+        "lines": [
+          "",
+          "; 车身世界空间天棚阻尼 Skyhook（默认 1 开启）：仅对接地车身的多余侧倾/俯仰角速度施加空气参考阻尼，不加硬悬挂也不干扰转向。"
+        ]
+      },
+      {
+        "kind": "field",
+        "key": "Skyhook"
+      },
+      {
+        "kind": "comment",
+        "lines": [
+          "; 天棚侧倾角速度阻尼增益（默认 1.80 1/s，范围 0.0 - 8.0；死区 0.06 rad/s）：抑制过坎及急转晃动（温和对照可先试 1.00）"
+        ]
+      },
+      {
+        "kind": "field",
+        "key": "SkyhookRoll"
+      },
+      {
+        "kind": "comment",
+        "lines": [
+          "; 天棚俯仰角速度阻尼增益（默认 0.90 1/s，范围 0.0 - 8.0；死区 0.06 rad/s）：抑制重刹点头与冲坡翘头晃荡"
+        ]
+      },
+      {
+        "kind": "field",
+        "key": "SkyhookPitch"
+      },
+      {
+        "kind": "comment",
+        "lines": [
+          "; 天棚阻尼起效最低车速（默认 15.0 km/h，范围 0.0 - 80.0）：<= 此速 0% 介入保低速爬石自然摆动，随后 20 km/h 窗内平滑介入（0 = 全速生效）"
+        ]
+      },
+      {
+        "kind": "field",
+        "key": "SkyhookMinSpeed"
+      },
+      {
+        "kind": "comment",
+        "lines": [
+          "",
+          "; 车身摆平与坡→平过渡防翻辅助 LevelAssist（默认 1 开启）：仅在脚下为平面或刚从山坡过渡到平面时施加柔和扶正外力；",
+          ";   正常行驶在陡峭侧坡上自动退让保真实感，彻底翻倒（>68°）后自动放弃不诡异弹回。",
+          ";   LevelAssistStrength（默认 1.80，范围 0.0 - 6.0）：平路急转/过坎快翻时的基础柔和扶正力度",
+          ";   LevelSlopeBoost（默认 0.85，范围 0.0 - 3.0）：从山坡过渡到平面时的额外摆平加成（0.85 = 最高 1.85 倍）",
+          ";   LevelDeadzoneDeg（默认 6.0°，范围 0.0 - 25.0）：小倾角死区，低于此角度零介入保自然晃动",
+          ";   LevelMaxAccel（默认 3.50 rad/s²，范围 0.5 - 12.0）：扶正角加速度软上限，防止生硬猛掰"
+        ]
+      },
+      {
+        "kind": "field",
+        "key": "LevelAssist"
+      },
+      {
+        "kind": "field",
+        "key": "LevelAssistStrength"
+      },
+      {
+        "kind": "field",
+        "key": "LevelSlopeBoost"
+      },
+      {
+        "kind": "field",
+        "key": "LevelDeadzoneDeg"
+      },
+      {
+        "kind": "field",
+        "key": "LevelMaxAccel"
+      }
+    ]
+  }
+}

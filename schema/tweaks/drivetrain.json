@@ -1,0 +1,1864 @@
+{
+  "groups": [
+    {
+      "enum": "G_AUTO_DOWNSHIFT",
+      "ini": "AutoDownshiftFix",
+      "default": 1
+    },
+    {
+      "enum": "G_AUTO_STEP_UP",
+      "ini": "AutoSingleStepUp",
+      "default": 1
+    },
+    {
+      "enum": "G_TIRE_RADIUS",
+      "ini": "TireRadiusFix",
+      "default": 1
+    },
+    {
+      "enum": "G_LOW_GEAR_TORQUE",
+      "ini": "LowGearTorque",
+      "default": 1
+    },
+    {
+      "enum": "G_HIGH_GEAR_DOWNSHIFT",
+      "ini": "HighGearAutoDownshift",
+      "default": 1
+    },
+    {
+      "enum": "G_DIFFLOCK",
+      "ini": "RealDiffLock",
+      "default": 1
+    },
+    {
+      "enum": "G_REAL_AWD",
+      "ini": "RealAWD",
+      "default": 1
+    },
+    {
+      "enum": "G_AUTO_AWD",
+      "ini": "AutoAWD",
+      "default": 1
+    },
+    {
+      "enum": "G_ENGINE_BRAKE",
+      "ini": "EngineBrake",
+      "default": 1
+    },
+    {
+      "enum": "G_SMART_SHIFT",
+      "ini": "SmartAutoShift",
+      "default": 1
+    },
+    {
+      "enum": "G_TORQUE_CONV",
+      "ini": "TorqueConverter",
+      "default": 1
+    },
+    {
+      "enum": "G_PUSH_SHARE",
+      "ini": "ChassisPushFix",
+      "default": 1
+    },
+    {
+      "enum": "G_AIR_STEER",
+      "ini": "AirSteer",
+      "default": 1
+    },
+    {
+      "enum": "G_ROAD_LOAD",
+      "ini": "RoadLoad",
+      "default": 0
+    },
+    {
+      "enum": "G_LOW_RANGE_CAP",
+      "ini": "LowRangeCap",
+      "default": 1
+    }
+  ],
+  "fields": [
+    {
+      "key": "TireTorqueComp",
+      "field": "tire_torque_comp",
+      "macro": "g_tire_torque_comp",
+      "type": "float",
+      "kind": "float",
+      "default": 1.0,
+      "min": 0.0,
+      "max": 2.0,
+      "topology": false,
+      "ini_default": "1.0"
+    },
+    {
+      "key": "TireCurveComp",
+      "field": "tire_curve_comp",
+      "macro": "g_tire_curve_comp",
+      "type": "float",
+      "kind": "float",
+      "default": 1.0,
+      "min": 0.0,
+      "max": 2.0,
+      "topology": false,
+      "ini_default": "1.0"
+    },
+    {
+      "key": "TireTopSpeedComp",
+      "field": "tire_topspd_comp",
+      "macro": "g_tire_topspd_comp",
+      "type": "float",
+      "kind": "float",
+      "default": 0.0,
+      "min": 0.0,
+      "max": 2.0,
+      "topology": false,
+      "ini_default": "0.0"
+    },
+    {
+      "key": "TireMaxRatio",
+      "field": "tire_max_ratio",
+      "macro": "g_tire_max_ratio",
+      "type": "float",
+      "kind": "float",
+      "default": 2.5,
+      "min": 1.0,
+      "max": 4.0,
+      "topology": false,
+      "ini_default": "2.5"
+    },
+    {
+      "key": "LowGearTorqueExp",
+      "field": "low_gear_exp",
+      "macro": "g_low_gear_exp",
+      "type": "float",
+      "kind": "float",
+      "default": 0.75,
+      "min": 0.0,
+      "max": 2.0,
+      "topology": false,
+      "ini_default": "0.75"
+    },
+    {
+      "key": "LowGearTorqueMax",
+      "field": "low_gear_max",
+      "macro": "g_low_gear_max",
+      "type": "float",
+      "kind": "float",
+      "default": 2.5,
+      "min": 1.0,
+      "max": 6.0,
+      "topology": false,
+      "ini_default": "2.50"
+    },
+    {
+      "key": "HighGearDownshiftMargin",
+      "field": "hgear_margin",
+      "macro": "g_hgear_margin",
+      "type": "float",
+      "kind": "float",
+      "default": 0.65,
+      "min": 0.0,
+      "max": 3.0,
+      "topology": false,
+      "ini_default": "0.65"
+    },
+    {
+      "key": "HighGearDownshiftDelay",
+      "field": "hgear_delay",
+      "macro": "g_hgear_delay",
+      "type": "float",
+      "kind": "float",
+      "default": 1.4,
+      "min": 0.0,
+      "max": 5.0,
+      "topology": false,
+      "ini_default": "1.40"
+    },
+    {
+      "key": "DiffLockHardStiffness",
+      "field": "difflock_hard_stiff",
+      "macro": "g_difflock_hard_stiff",
+      "type": "float",
+      "kind": "float",
+      "default": 1.0,
+      "min": 0.0,
+      "max": 2.0,
+      "topology": false,
+      "ini_default": "1.0"
+    },
+    {
+      "key": "DiffLockAutoStiffness",
+      "field": "difflock_auto_stiff",
+      "macro": "g_difflock_auto_stiff",
+      "type": "float",
+      "kind": "float",
+      "default": 1.0,
+      "min": 0.0,
+      "max": 2.0,
+      "topology": false,
+      "ini_default": "1.0"
+    },
+    {
+      "key": "DiffLockAutoTurnOverrun",
+      "field": "difflock_auto_overrun",
+      "macro": "g_difflock_auto_overrun",
+      "type": "float",
+      "kind": "float",
+      "default": 0.35,
+      "min": 0.0,
+      "max": 1.0,
+      "topology": false,
+      "ini_default": "0.35"
+    },
+    {
+      "key": "DiffLockUnifyOpenFloor",
+      "field": "difflock_unify_open",
+      "macro": "g_difflock_unify_open",
+      "type": "int",
+      "kind": "bool",
+      "default": 0,
+      "min": 0.0,
+      "max": 1.0,
+      "topology": true,
+      "ini_default": "0"
+    },
+    {
+      "key": "DiffLockLsdStrength",
+      "field": "difflock_lsd_strength",
+      "macro": "g_difflock_lsd_strength",
+      "type": "float",
+      "kind": "float",
+      "default": 1.0,
+      "min": 0.0,
+      "max": 2.0,
+      "topology": false,
+      "ini_default": "1.0"
+    },
+    {
+      "key": "DiffLockLsdSlipCap",
+      "field": "difflock_lsd_slip_cap",
+      "macro": "g_difflock_lsd_slip_cap",
+      "type": "float",
+      "kind": "float",
+      "default": 1.0,
+      "min": 0.1,
+      "max": 5.0,
+      "topology": false,
+      "ini_default": "1.0"
+    },
+    {
+      "key": "DiffLockLsdSlipFloor",
+      "field": "difflock_lsd_slip_floor",
+      "macro": "g_difflock_lsd_slip_floor",
+      "type": "float",
+      "kind": "float",
+      "default": 0.3,
+      "min": 0.0,
+      "max": 1.0,
+      "topology": false,
+      "ini_default": "0.30"
+    },
+    {
+      "key": "AwdPartTimeStiffness",
+      "field": "awd_parttime_stiff",
+      "macro": "g_awd_parttime_stiff",
+      "type": "float",
+      "kind": "float",
+      "default": 1.0,
+      "min": 0.0,
+      "max": 2.0,
+      "topology": false,
+      "ini_default": "1.0"
+    },
+    {
+      "key": "AwdTorsenStrength",
+      "field": "awd_torsen_strength",
+      "macro": "g_awd_torsen_strength",
+      "type": "float",
+      "kind": "float",
+      "default": 1.0,
+      "min": 0.0,
+      "max": 2.0,
+      "topology": false,
+      "ini_default": "1.0"
+    },
+    {
+      "key": "AwdTorsenBias",
+      "field": "awd_torsen_bias",
+      "macro": "g_awd_torsen_bias",
+      "type": "float",
+      "kind": "float",
+      "default": 1.0,
+      "min": 0.1,
+      "max": 5.0,
+      "topology": false,
+      "ini_default": "1.0"
+    },
+    {
+      "key": "AwdFullTimeRearBias",
+      "field": "awd_fulltime_rear_bias",
+      "macro": "g_awd_fulltime_rear_bias",
+      "type": "float",
+      "kind": "float",
+      "default": 0.6,
+      "min": 0.3,
+      "max": 0.8,
+      "topology": false,
+      "ini_default": "0.60"
+    },
+    {
+      "key": "AwdLoadFuel",
+      "field": "awd_load_fuel",
+      "macro": "g_awd_load_fuel",
+      "type": "int",
+      "kind": "bool",
+      "default": 1,
+      "min": 0.0,
+      "max": 1.0,
+      "topology": true,
+      "ini_default": "1"
+    },
+    {
+      "key": "AwdIdleFuelFloor",
+      "field": "awd_idle_fuel_floor",
+      "macro": "g_awd_idle_fuel_floor",
+      "type": "float",
+      "kind": "float",
+      "default": 0.05,
+      "min": 0.0,
+      "max": 1.0,
+      "topology": false,
+      "ini_default": "0.05"
+    },
+    {
+      "key": "AutoAwdDirtRoad",
+      "field": "auto_awd_dirt_road",
+      "macro": "g_auto_awd_dirt_road",
+      "type": "int",
+      "kind": "bool",
+      "default": 1,
+      "min": 0.0,
+      "max": 1.0,
+      "topology": false,
+      "ini_default": "1"
+    },
+    {
+      "key": "AutoAwdSlope",
+      "field": "auto_awd_slope",
+      "macro": "g_auto_awd_slope",
+      "type": "int",
+      "kind": "bool",
+      "default": 1,
+      "min": 0.0,
+      "max": 1.0,
+      "topology": false,
+      "ini_default": "1"
+    },
+    {
+      "key": "AutoAwdSlopeY",
+      "field": "auto_awd_slope_y",
+      "macro": "g_auto_awd_slope_y",
+      "type": "float",
+      "kind": "float",
+      "default": 0.21,
+      "min": 0.0,
+      "max": 0.95,
+      "topology": false,
+      "ini_default": "0.21"
+    },
+    {
+      "key": "AutoAwdSlopeThrottle",
+      "field": "auto_awd_slope_throttle",
+      "macro": "g_auto_awd_slope_throttle",
+      "type": "float",
+      "kind": "float",
+      "default": 0.6,
+      "min": 0.0,
+      "max": 0.99,
+      "topology": false,
+      "ini_default": "0.6"
+    },
+    {
+      "key": "AutoAwdSlopeWheelSpeed",
+      "field": "auto_awd_slope_wheel_speed",
+      "macro": "g_auto_awd_slope_wheel_speed",
+      "type": "float",
+      "kind": "float",
+      "default": 6.0,
+      "min": 0.1,
+      "max": 24.0,
+      "topology": false,
+      "ini_default": "6.0"
+    },
+    {
+      "key": "AutoAwdIce",
+      "field": "auto_awd_ice",
+      "macro": "g_auto_awd_ice",
+      "type": "int",
+      "kind": "bool",
+      "default": 1,
+      "min": 0.0,
+      "max": 1.0,
+      "topology": false,
+      "ini_default": "1"
+    },
+    {
+      "key": "AutoAwdMud",
+      "field": "auto_awd_mud",
+      "macro": "g_auto_awd_mud",
+      "type": "int",
+      "kind": "bool",
+      "default": 1,
+      "min": 0.0,
+      "max": 1.0,
+      "topology": false,
+      "ini_default": "1"
+    },
+    {
+      "key": "AutoAwdWater",
+      "field": "auto_awd_water",
+      "macro": "g_auto_awd_water",
+      "type": "int",
+      "kind": "bool",
+      "default": 1,
+      "min": 0.0,
+      "max": 1.0,
+      "topology": false,
+      "ini_default": "1"
+    },
+    {
+      "key": "AutoAwdSlip",
+      "field": "auto_awd_slip",
+      "macro": "g_auto_awd_slip",
+      "type": "int",
+      "kind": "bool",
+      "default": 1,
+      "min": 0.0,
+      "max": 1.0,
+      "topology": false,
+      "ini_default": "1"
+    },
+    {
+      "key": "AutoAwdSlipThresh",
+      "field": "auto_awd_slip_thresh",
+      "macro": "g_auto_awd_slip_thresh",
+      "type": "float",
+      "kind": "float",
+      "default": 2.5,
+      "min": 0.2,
+      "max": 10.0,
+      "topology": false,
+      "ini_default": "2.5"
+    },
+    {
+      "key": "AutoAwdMudDepth",
+      "field": "auto_awd_mud_depth",
+      "macro": "g_auto_awd_mud_depth",
+      "type": "float",
+      "kind": "float",
+      "default": 0.08,
+      "min": 0.02,
+      "max": 1.0,
+      "topology": false,
+      "ini_default": "0.08"
+    },
+    {
+      "key": "AutoAwdWaterDepth",
+      "field": "auto_awd_water_depth",
+      "macro": "g_auto_awd_water_depth",
+      "type": "float",
+      "kind": "float",
+      "default": 0.15,
+      "min": 0.05,
+      "max": 2.0,
+      "topology": false,
+      "ini_default": "0.15"
+    },
+    {
+      "key": "AutoAwdEngageDelay",
+      "field": "auto_awd_engage_delay",
+      "macro": "g_auto_awd_engage_delay",
+      "type": "float",
+      "kind": "float",
+      "default": 3.0,
+      "min": 0.0,
+      "max": 15.0,
+      "topology": false,
+      "ini_default": "3.0"
+    },
+    {
+      "key": "AutoAwdDisengageDelay",
+      "field": "auto_awd_disengage_delay",
+      "macro": "g_auto_awd_disengage_delay",
+      "type": "float",
+      "kind": "float",
+      "default": 3.0,
+      "min": 0.3,
+      "max": 30.0,
+      "topology": false,
+      "ini_default": "3.0"
+    },
+    {
+      "key": "AutoAwdManualCooldown",
+      "field": "auto_awd_manual_cooldown",
+      "macro": "g_auto_awd_manual_cooldown",
+      "type": "float",
+      "kind": "float",
+      "default": 12.0,
+      "min": 0.0,
+      "max": 60.0,
+      "topology": false,
+      "ini_default": "12.0"
+    },
+    {
+      "key": "EngineBrakeStrength",
+      "field": "eng_brake_strength",
+      "macro": "g_eng_brake_strength",
+      "type": "float",
+      "kind": "float",
+      "default": 1.2,
+      "min": 0.0,
+      "max": 10.0,
+      "topology": false,
+      "ini_default": "1.20"
+    },
+    {
+      "key": "RetarderStrength",
+      "field": "retarder_strength",
+      "macro": "g_retarder_strength",
+      "type": "float",
+      "kind": "float",
+      "default": 0.6,
+      "min": 0.0,
+      "max": 10.0,
+      "topology": false,
+      "ini_default": "0.60"
+    },
+    {
+      "key": "FixOpenOverspeedDrag",
+      "field": "fix_open_overspeed",
+      "macro": "g_fix_open_overspeed",
+      "type": "int",
+      "kind": "bool",
+      "default": 1,
+      "min": 0.0,
+      "max": 1.0,
+      "topology": true,
+      "ini_default": "1"
+    },
+    {
+      "key": "AutoShiftUpDelay",
+      "field": "shift_up_delay",
+      "macro": "g_shift_up_delay",
+      "type": "float",
+      "kind": "float",
+      "default": 0.9,
+      "min": 0.05,
+      "max": 5.0,
+      "topology": false,
+      "ini_default": "0.90"
+    },
+    {
+      "key": "AutoShiftDownDelay",
+      "field": "shift_down_delay",
+      "macro": "g_shift_down_delay",
+      "type": "float",
+      "kind": "float",
+      "default": 0.55,
+      "min": 0.05,
+      "max": 2.0,
+      "topology": false,
+      "ini_default": "0.55"
+    },
+    {
+      "key": "AutoShiftHuntGuard",
+      "field": "shift_hunt_guard",
+      "macro": "g_shift_hunt_guard",
+      "type": "float",
+      "kind": "float",
+      "default": 2.5,
+      "min": 0.0,
+      "max": 10.0,
+      "topology": false,
+      "ini_default": "2.5"
+    },
+    {
+      "key": "AutoShiftHandover",
+      "field": "shift_handover",
+      "macro": "g_shift_handover",
+      "type": "int",
+      "kind": "bool",
+      "default": 1,
+      "min": 0.0,
+      "max": 1.0,
+      "topology": true,
+      "ini_default": "1"
+    },
+    {
+      "key": "TorqueConverterStallRatio",
+      "field": "tc_stall_ratio",
+      "macro": "g_tc_stall_ratio",
+      "type": "float",
+      "kind": "float",
+      "default": 1.85,
+      "min": 1.0,
+      "max": 2.5,
+      "topology": false,
+      "ini_default": "1.85"
+    },
+    {
+      "key": "TorqueConverterCoupling",
+      "field": "tc_coupling",
+      "macro": "g_tc_coupling",
+      "type": "float",
+      "kind": "float",
+      "default": 0.87,
+      "min": 0.4,
+      "max": 0.98,
+      "topology": false,
+      "ini_default": "0.87"
+    },
+    {
+      "key": "TorqueConverterLockSpeed",
+      "field": "tc_lock_speed",
+      "macro": "g_tc_lock_speed",
+      "type": "float",
+      "kind": "float",
+      "default": 0.5,
+      "min": 0.2,
+      "max": 0.95,
+      "topology": false,
+      "ini_default": "0.50"
+    },
+    {
+      "key": "PushShare",
+      "field": "push_share",
+      "macro": "g_push_share",
+      "type": "float",
+      "kind": "float",
+      "default": 0.5,
+      "min": 0.0,
+      "max": 1.0,
+      "topology": false,
+      "ini_default": "0.50"
+    },
+    {
+      "key": "AirSteerRate",
+      "field": "air_steer_rate",
+      "macro": "g_air_steer_rate",
+      "type": "float",
+      "kind": "float",
+      "default": 90.0,
+      "min": 0.0,
+      "max": 180.0,
+      "topology": false,
+      "ini_default": "90.0"
+    },
+    {
+      "key": "RoadLoadStrength",
+      "field": "road_load_strength",
+      "macro": "g_road_load_strength",
+      "type": "float",
+      "kind": "float",
+      "default": 1.0,
+      "min": 0.0,
+      "max": 5.0,
+      "topology": false,
+      "ini_default": "1.00"
+    },
+    {
+      "key": "RoadLoadCdA",
+      "field": "road_load_cda",
+      "macro": "g_road_load_cda",
+      "type": "float",
+      "kind": "float",
+      "default": 0.0,
+      "min": 0.0,
+      "max": 30.0,
+      "topology": false,
+      "ini_default": "0.00"
+    },
+    {
+      "key": "WheelCap",
+      "field": "wheel_cap",
+      "macro": "g_wheel_cap",
+      "type": "float",
+      "kind": "float",
+      "default": 1.1,
+      "min": 1.0,
+      "max": 2.0,
+      "topology": false,
+      "ini_default": "1.10"
+    },
+    {
+      "key": "LowRangeSlip",
+      "field": "low_range_slip",
+      "macro": "g_low_range_slip",
+      "type": "float",
+      "kind": "float",
+      "default": 0.25,
+      "min": 0.0,
+      "max": 1.0,
+      "topology": false,
+      "ini_default": "0.25"
+    }
+  ],
+  "ini_blocks": {
+    "gearbox": [
+      {
+        "kind": "comment",
+        "lines": [
+          "",
+          "; ----------------------------------------------------------------------------",
+          "; 【一、变速箱与大轮胎补偿 / Gearbox & Tire Radius】",
+          "; ----------------------------------------------------------------------------",
+          "; 自动挡降档逐级检测修复（默认 1 强烈推荐）：修复原版寄存器笔误，",
+          ";   彻底消除 Auto 档稍一减速就跳过中间档位直接踹回 1 档顿挫停车的原版 Bug。"
+        ]
+      },
+      {
+        "kind": "group",
+        "enum": "G_AUTO_DOWNSHIFT"
+      },
+      {
+        "kind": "comment",
+        "lines": [
+          "",
+          "; 手动按离合键（Shift）在前进档内逐级升档（默认 1）：",
+          ";   每次按 Shift 至多升 1 档，防从 1 档直接跳到最高档（N/R 起步不变）。"
+        ]
+      },
+      {
+        "kind": "group",
+        "enum": "G_AUTO_STEP_UP"
+      },
+      {
+        "kind": "comment",
+        "lines": [
+          "",
+          "; 大轮胎变速箱补偿（单车原厂/最小兼容胎径基准 + 去 (int)ω 整数截断，默认 1）：",
+          ";   方案 A（编译默认，补推力+低转甜蜜区，保大胎极速）：TireTorqueComp=1.0, TireCurveComp=1.0, TireTopSpeedComp=0.0",
+          ";   方案 B（全按线速度归一化，加速与极速对齐原厂胎）：TireTorqueComp=1.0, TireCurveComp=1.0, TireTopSpeedComp=1.0",
+          ";   方案 C（仅按半径补扭矩）：TireTorqueComp=1.0, TireCurveComp=0.0, TireTopSpeedComp=0.0"
+        ]
+      },
+      {
+        "kind": "group",
+        "enum": "G_TIRE_RADIUS"
+      },
+      {
+        "kind": "comment",
+        "lines": [
+          "; 轮胎半径扭矩补偿指数（默认 1.0，范围 0.0 - 2.0）：torque *= k^alpha；1.0 = 按大胎/原厂胎径比线性补回推力"
+        ]
+      },
+      {
+        "kind": "field",
+        "key": "TireTorqueComp"
+      },
+      {
+        "kind": "comment",
+        "lines": [
+          "; 换挡转速甜蜜区下移指数（默认 1.0，范围 0.0 - 2.0）：min/opt 转速 /= k^beta；大胎更早进入高扭区间、少频繁降档"
+        ]
+      },
+      {
+        "kind": "field",
+        "key": "TireCurveComp"
+      },
+      {
+        "kind": "comment",
+        "lines": [
+          "; 轮胎极速归一化指数（默认 0.0，范围 0.0 - 2.0）：maxAngVel 与升档车速 /= k^gamma；0.0 保留大胎极速，1.0 对齐原厂胎极速"
+        ]
+      },
+      {
+        "kind": "field",
+        "key": "TireTopSpeedComp"
+      },
+      {
+        "kind": "comment",
+        "lines": [
+          "; 单车大胎/原厂胎径最大允许比值封顶（默认 2.5，范围 1.0 - 4.0）：防止极端魔改巨轮触发超额扭矩"
+        ]
+      },
+      {
+        "kind": "field",
+        "key": "TireMaxRatio"
+      },
+      {
+        "kind": "comment",
+        "lines": [
+          "",
+          "; 低速档真实增扭（模拟现实分动箱 4L / 爬行档减速增扭，默认 1）：",
+          ";   原版 L-/L/L+ 只压低轮速不加扭矩；开启后按 (1 / 低速倍率)^LowGearTorqueExp 增扭并受上限保护。",
+          ";   默认效果：L+(1.0)=1.00× | L(~0.45)≈1.82× | L-(~0.20)=2.50× | 微调变速箱连续平滑增扭。"
+        ]
+      },
+      {
+        "kind": "group",
+        "enum": "G_LOW_GEAR_TORQUE"
+      },
+      {
+        "kind": "comment",
+        "lines": [
+          "; 低速档增扭幂指数（默认 0.75，范围 0.0 - 2.0）：越大 L/L- 档爬坡脱困扭力越猛，0.0 = 还原原版无增扭"
+        ]
+      },
+      {
+        "kind": "field",
+        "key": "LowGearTorqueExp"
+      },
+      {
+        "kind": "comment",
+        "lines": [
+          "; 低速档增扭倍率封顶（默认 2.50，范围 1.0 - 6.0）：防止超低速挡倍率无限放大导致轮胎暴力刨坑"
+        ]
+      },
+      {
+        "kind": "field",
+        "key": "LowGearTorqueMax"
+      },
+      {
+        "kind": "comment",
+        "lines": [
+          "",
+          "; 高速档(H)防闷死自动退回自动一档与屏蔽低速憋熄火（默认 1）：",
+          ";   开启后仅屏蔽 H 档最终断油熄火，保留原版红圈警示与引擎顿挫动画（仍保留翻车/涉水/没油/重损熄火），",
+          ";   当给油爬坡且平均轮速跌入 max(min_w + Margin, 0.25*opt_w) 乏力区持续 Delay 秒时，自动切回 Auto 1 档并同步 HUD。"
+        ]
+      },
+      {
+        "kind": "group",
+        "enum": "G_HIGH_GEAR_DOWNSHIFT"
+      },
+      {
+        "kind": "comment",
+        "lines": [
+          "; H 档乏力退档轮速余量（默认 0.65 rad/s，范围 0.0 - 3.0）：约 2~3 km/h 余量，防低速蠕动悬停不切档"
+        ]
+      },
+      {
+        "kind": "field",
+        "key": "HighGearDownshiftMargin"
+      },
+      {
+        "kind": "comment",
+        "lines": [
+          "; H 档持续乏力触发退档延时（默认 1.40 秒，范围 0.0 - 3.0）：对齐原版 1.40 秒憋车节奏，改小可更快踢回 Auto 1 档"
+        ]
+      },
+      {
+        "kind": "field",
+        "key": "HighGearDownshiftDelay"
+      }
+    ],
+    "difflock": [
+      {
+        "kind": "comment",
+        "lines": [
+          "",
+          "; ----------------------------------------------------------------------------",
+          "; 【六、真实机械差速锁重做 / Real DiffLock Overhaul】",
+          "; ----------------------------------------------------------------------------",
+          "; 原理：按车种分型重做差速锁物理同步，零和角动量守恒把打滑/悬空轮动能实时传递给抓地轮：",
+          ";   1. 可切换锁（Switchable）= 牙嵌式刚性硬锁（开锁后全驱动轮 100% 刚性同步，硬地转弯带真实阻力）",
+          ";   2. 常驻锁（Always）       = 底特律自动机械自锁（给油刚性锁死，松油/踩刹解锁，硬地转弯允许外轮超速）",
+          ";   3. 无锁车（None）         = 1.5向摩擦片式限滑差速器（Clutch-Pack LSD，带预紧与打滑扭矩上限）",
+          ";   4. 可切换锁未开（OFF）    = 真实开放差速器（可统一去掉原版无锁车 0.25 隐藏保底双标）"
+        ]
+      },
+      {
+        "kind": "group",
+        "enum": "G_DIFFLOCK"
+      },
+      {
+        "kind": "comment",
+        "lines": [
+          "; 牙嵌式刚性硬锁刚度倍率（默认 1.0，范围 0.0 - 2.0）：作用于 Switchable 开锁后的同轴/跨轮刚性锁止"
+        ]
+      },
+      {
+        "kind": "field",
+        "key": "DiffLockHardStiffness"
+      },
+      {
+        "kind": "comment",
+        "lines": [
+          "; 底特律自动自锁刚度倍率（默认 1.0，范围 0.0 - 2.0）：作用于 Always 常驻锁车型的机械自锁刚度"
+        ]
+      },
+      {
+        "kind": "field",
+        "key": "DiffLockAutoStiffness"
+      },
+      {
+        "kind": "comment",
+        "lines": [
+          "; 底特律锁硬地打方向外侧轮超速容限（默认 0.35，范围 0.0 - 1.0）：允许外轮适度快转以降低硬地推头半径"
+        ]
+      },
+      {
+        "kind": "field",
+        "key": "DiffLockAutoTurnOverrun"
+      },
+      {
+        "kind": "comment",
+        "lines": [
+          "; 统一开放差速器低保底（默认 0：保留原版无锁车 0.25 防泥地过弱；1 = 全部非锁定车统一降至 0.10 真实开放差速器）"
+        ]
+      },
+      {
+        "kind": "field",
+        "key": "DiffLockUnifyOpenFloor"
+      },
+      {
+        "kind": "comment",
+        "lines": [
+          "; 无锁车摩擦片式 LSD 锁止刚度倍率（默认 1.0，范围 0.0 - 2.0；0.0 = 关闭 LSD 退回纯开放）"
+        ]
+      },
+      {
+        "kind": "field",
+        "key": "DiffLockLsdStrength"
+      },
+      {
+        "kind": "comment",
+        "lines": [
+          "; 无锁车摩擦片式 LSD 打滑力矩上限倍率（默认 1.0，范围 0.1 - 5.0）：调大增强单轮悬空/陷泥时的脱困传递能力"
+        ]
+      },
+      {
+        "kind": "field",
+        "key": "DiffLockLsdSlipCap"
+      },
+      {
+        "kind": "comment",
+        "lines": [
+          "; 大幅打滑时动摩擦衰减保底比例（默认 0.30，范围 0.0 - 1.0）：Stribeck 渐衰下限，越大剧烈空转时咬合越不泄力"
+        ]
+      },
+      {
+        "kind": "field",
+        "key": "DiffLockLsdSlipFloor"
+      }
+    ],
+    "real_awd": [
+      {
+        "kind": "comment",
+        "lines": [
+          "",
+          "; ----------------------------------------------------------------------------",
+          "; 【七、真实全驱机制 / Real AWD】",
+          "; ----------------------------------------------------------------------------",
+          "; 1. 分时四驱（可切换 AWD 开灯）：刚性分动箱锁定前后轴平均转速（保留同桥左右差速），",
+          ";    烂路后轮空转时强制将驱动力传给前桥脱困，干柏油路急弯自带真实轴间阻力。",
+          "; 2. 全时四驱（常驻四驱车）：公路常态偏后驱灵活（AwdFullTimeRearBias），",
+          ";    单轴打滑时托森中差自动向抓地轴转移扭矩，干路转弯保留阿克曼差速容限不憋劲。",
+          "; 3. 真实分动箱油耗（AwdLoadFuel）：修正原版开 AWD 怠速也按全额倍乘油耗的设定，按实际驱动负载平滑调制额外油耗。"
+        ]
+      },
+      {
+        "kind": "group",
+        "enum": "G_REAL_AWD"
+      },
+      {
+        "kind": "comment",
+        "lines": [
+          "; 分时四驱分动箱刚度倍率（默认 1.0，范围 0.0 - 2.0）：开 AWD 后的前后轴转速锁定强度，越大烂路协同越好、硬路转弯阻力越真"
+        ]
+      },
+      {
+        "kind": "field",
+        "key": "AwdPartTimeStiffness"
+      },
+      {
+        "kind": "comment",
+        "lines": [
+          "; 全时四驱托森中差限滑刚度（默认 1.0，范围 0.0 - 2.0）：控制前后轴出现转速差时中差的锁止响应灵敏度（0 = 纯开放中差）"
+        ]
+      },
+      {
+        "kind": "field",
+        "key": "AwdTorsenStrength"
+      },
+      {
+        "kind": "comment",
+        "lines": [
+          "; 全时四驱托森最大扭矩转移比倍率（默认 1.0，范围 0.1 - 5.0）：TBR 扭矩转移上限倍率，越大单轴打滑越快把力甩给另一轴"
+        ]
+      },
+      {
+        "kind": "field",
+        "key": "AwdTorsenBias"
+      },
+      {
+        "kind": "comment",
+        "lines": [
+          "; 全时四驱常态后轴分配比例（默认 0.60，范围 0.30 - 0.80）：0.60 = 公路前 40% / 后 60% 偏后驱灵活转向手感"
+        ]
+      },
+      {
+        "kind": "field",
+        "key": "AwdFullTimeRearBias"
+      },
+      {
+        "kind": "comment",
+        "lines": [
+          "; 分动箱按驱动负载调制额外油耗开关（默认 1：启用；0 = 还原原版开 AWD 即固定全程加倍油耗）"
+        ]
+      },
+      {
+        "kind": "field",
+        "key": "AwdLoadFuel"
+      },
+      {
+        "kind": "comment",
+        "lines": [
+          "; 怠速/滑行时的 AWD 额外油耗保底比例（默认 0.05，范围 0.0 - 1.0）：空载滑行仅收 5% 附加机械搅油损耗，满载给油升至 100%"
+        ]
+      },
+      {
+        "kind": "field",
+        "key": "AwdIdleFuelFloor"
+      }
+    ],
+    "auto_awd": [
+      {
+        "kind": "comment",
+        "lines": [
+          "",
+          "; ----------------------------------------------------------------------------",
+          "; 【八、智能按需四驱 / Auto-AWD（独立可选，编译默认开启）】",
+          "; ----------------------------------------------------------------------------",
+          "; 仅对带可切换 AWD 的车辆生效：进入泥/水/冰/陡坡/持续打滑区后自动接通，回到柏油硬路稳态后自动断开。",
+          ";   危险区内短暂松油暂停计时不归零；若期间手动按了 AWD 开关，则退让 AutoAwdManualCooldown 秒尊重玩家接管。"
+        ]
+      },
+      {
+        "kind": "group",
+        "enum": "G_AUTO_AWD"
+      },
+      {
+        "kind": "comment",
+        "lines": [
+          "; 是否将非铺装土路也纳入自动接通地形（默认 1：柏油/岩石/硬路才断开；0 = 干爽硬土路稳态时也自动断开 AWD 省油）"
+        ]
+      },
+      {
+        "kind": "field",
+        "key": "AutoAwdDirtRoad"
+      },
+      {
+        "kind": "comment",
+        "lines": [
+          "; 自动四驱：陡坡触发（默认 1，0 关闭）"
+        ]
+      },
+      {
+        "kind": "field",
+        "key": "AutoAwdSlope"
+      },
+      {
+        "kind": "comment",
+        "lines": [
+          "; 行驶方向竖直分量须高于此值，并非坡度百分比（默认 0.21，范围 0.0 - 0.95）"
+        ]
+      },
+      {
+        "kind": "field",
+        "key": "AutoAwdSlopeY"
+      },
+      {
+        "kind": "comment",
+        "lines": [
+          "; 陡坡触发要求油门高于此比例（默认 0.6，范围 0.0 - 0.99）"
+        ]
+      },
+      {
+        "kind": "field",
+        "key": "AutoAwdSlopeThrottle"
+      },
+      {
+        "kind": "comment",
+        "lines": [
+          "; 陡坡触发要求后轮平均角速度低于此值，单位 rad/s（默认 6.0，范围 0.1 - 24.0）"
+        ]
+      },
+      {
+        "kind": "field",
+        "key": "AutoAwdSlopeWheelSpeed"
+      },
+      {
+        "kind": "comment",
+        "lines": [
+          "; 自动四驱：无链冰面触发（默认 1，0 关闭）"
+        ]
+      },
+      {
+        "kind": "field",
+        "key": "AutoAwdIce"
+      },
+      {
+        "kind": "comment",
+        "lines": [
+          "; 自动四驱：泥雪深度触发（默认 1，0 关闭）"
+        ]
+      },
+      {
+        "kind": "field",
+        "key": "AutoAwdMud"
+      },
+      {
+        "kind": "comment",
+        "lines": [
+          "; 自动四驱：涉水深度触发（默认 1，0 关闭）"
+        ]
+      },
+      {
+        "kind": "field",
+        "key": "AutoAwdWater"
+      },
+      {
+        "kind": "comment",
+        "lines": [
+          "; 自动四驱：后轮快于前轮时触发。六项全关不自动切换（默认 1，0 关闭）"
+        ]
+      },
+      {
+        "kind": "field",
+        "key": "AutoAwdSlip"
+      },
+      {
+        "kind": "comment",
+        "lines": [
+          "; 触发打滑介入的前后轴轮速差阈值（默认 2.5 rad/s，范围 0.2 - 10.0）：越大越耐打滑才切四驱，改小更敏感"
+        ]
+      },
+      {
+        "kind": "field",
+        "key": "AutoAwdSlipThresh"
+      },
+      {
+        "kind": "comment",
+        "lines": [
+          "; 触发泥雪识别的轮陷/泥深阈值（默认 0.08 米，范围 0.02 - 1.0）：轮胎陷入泥雪超过此深度即判定进入烂路"
+        ]
+      },
+      {
+        "kind": "field",
+        "key": "AutoAwdMudDepth"
+      },
+      {
+        "kind": "comment",
+        "lines": [
+          "; 触发涉水识别的水深阈值（默认 0.15 米，范围 0.05 - 2.0）：涉水深度超过此值即开始累计接通计时"
+        ]
+      },
+      {
+        "kind": "field",
+        "key": "AutoAwdWaterDepth"
+      },
+      {
+        "kind": "comment",
+        "lines": [
+          "; 进入烂路/打滑后自动接通 AWD 延时（默认 3.0 秒，范围 0.0 - 15.0）：0.0 = 一进烂路立即秒开"
+        ]
+      },
+      {
+        "kind": "field",
+        "key": "AutoAwdEngageDelay"
+      },
+      {
+        "kind": "comment",
+        "lines": [
+          "; 回到硬路/脱困稳态后自动断开 AWD 延时（默认 3.0 秒，范围 0.3 - 30.0）：防路况起伏时四驱频繁开关切换"
+        ]
+      },
+      {
+        "kind": "field",
+        "key": "AutoAwdDisengageDelay"
+      },
+      {
+        "kind": "comment",
+        "lines": [
+          "; 玩家手动按键接管后的静默冷却时间（默认 12.0 秒，范围 0.0 - 60.0）：冷却期内绝不抢夺玩家的 AWD 开关"
+        ]
+      },
+      {
+        "kind": "field",
+        "key": "AutoAwdManualCooldown"
+      }
+    ],
+    "engine_brake_shift": [
+      {
+        "kind": "comment",
+        "lines": [
+          "",
+          "; ----------------------------------------------------------------------------",
+          "; 【十、重卡变速箱进阶物理（引擎制动 / 智能换挡 / 液力变矩器）】",
+          "; ----------------------------------------------------------------------------",
+          "; 1. 发动机制动与液力缓速器（默认 1）：平滑油门淡出与轻油门下坡反拖，按引擎扭矩与 ABS 滑移/冰面退让控制制动。"
+        ]
+      },
+      {
+        "kind": "group",
+        "enum": "G_ENGINE_BRAKE"
+      },
+      {
+        "kind": "comment",
+        "lines": [
+          "; 缸内/排气发动机制动强度倍率（默认 1.20，范围 0.0 - 10.0）：松油门后按转速反拖减速，长下坡更稳不用一直踩刹"
+        ]
+      },
+      {
+        "kind": "field",
+        "key": "EngineBrakeStrength"
+      },
+      {
+        "kind": "comment",
+        "lines": [
+          "; 液力缓速器附加强度倍率（默认 0.60，范围 0.0 - 10.0）：配合轻点/半踩刹车提供平稳下坡控速阻尼"
+        ]
+      },
+      {
+        "kind": "field",
+        "key": "RetarderStrength"
+      },
+      {
+        "kind": "comment",
+        "lines": [
+          "; 修复未锁差速器高速滑行额外超速拖拽阻力（默认 1：启用消除无故减速，0 = 保留原版 w_max-0.5 反拖 Bug）"
+        ]
+      },
+      {
+        "kind": "field",
+        "key": "FixOpenOverspeedDrag"
+      },
+      {
+        "kind": "comment",
+        "lines": [
+          "; 2. 智能自动挡（默认 1）按本车挡速、车身纵速、负载、收油、持续打滑与转弯独立选挡。仅接管本地玩家自动前进挡。"
+        ]
+      },
+      {
+        "kind": "group",
+        "enum": "G_SMART_SHIFT"
+      },
+      {
+        "kind": "comment",
+        "lines": [
+          "; 达到本挡升挡车速后的基础确认时间（默认 0.90 秒，范围 0.05 - 5.0）。持续掉速或打滑时取消升挡。"
+        ]
+      },
+      {
+        "kind": "field",
+        "key": "AutoShiftUpDelay"
+      },
+      {
+        "kind": "comment",
+        "lines": [
+          "; 降挡基础确认时间（默认 0.55 秒，范围 0.05 - 2.0）。降挡按低挡驱动范围和轮速选挡，掉速快时提前确认。"
+        ]
+      },
+      {
+        "kind": "field",
+        "key": "AutoShiftDownDelay"
+      },
+      {
+        "kind": "comment",
+        "lines": [
+          "; 降挡后防反复升挡的时间（默认 2.5 秒，范围 0.0 - 10.0）。车速明显回升可提前解除。"
+        ]
+      },
+      {
+        "kind": "field",
+        "key": "AutoShiftHuntGuard"
+      },
+      {
+        "kind": "comment",
+        "lines": [
+          "; 自动挡带油降挡时平顺接续驱动（默认 1，依赖 SmartAutoShift）。设 0 保留选挡，仅恢复换挡断扭用于对照。"
+        ]
+      },
+      {
+        "kind": "field",
+        "key": "AutoShiftHandover"
+      },
+      {
+        "kind": "comment",
+        "lines": [
+          "; 3. 液力变矩器（默认 1）：Auto/R 档低速失速增扭，耦合锁止后平滑回落至 1.0× 直驱。"
+        ]
+      },
+      {
+        "kind": "group",
+        "enum": "G_TORQUE_CONV"
+      },
+      {
+        "kind": "comment",
+        "lines": [
+          "; 液力变矩器起步失速增扭倍率（默认 1.85，范围 1.0 - 2.5）：低轮速大油门起步/爬坡额外增扭上限（1.0 = 无增扭）"
+        ]
+      },
+      {
+        "kind": "field",
+        "key": "TorqueConverterStallRatio"
+      },
+      {
+        "kind": "comment",
+        "lines": [
+          "; 变矩器向 1.0× 直驱衰减的耦合速度比曲线系数（默认 0.87，范围 0.4 - 0.98）：越接近 1.0 中低速增扭维持越久"
+        ]
+      },
+      {
+        "kind": "field",
+        "key": "TorqueConverterCoupling"
+      },
+      {
+        "kind": "comment",
+        "lines": [
+          "; 变矩器完全锁止速度占比（默认 0.50，范围 0.2 - 0.95）：达到当前档位极速几成时彻底锁止回归 1.0× 传动"
+        ]
+      },
+      {
+        "kind": "field",
+        "key": "TorqueConverterLockSpeed"
+      }
+    ],
+    "push_road_cap": [
+      {
+        "kind": "comment",
+        "lines": [
+          "",
+          "; ----------------------------------------------------------------------------",
+          "; 【十二、高速底盘推力、空气阻力与低速档轮速上限 / PushShare, RoadLoad & WheelCap】",
+          "; （幽灵推力解决与传动风阻设计思路致谢：andizla / Next Gen Gameplay，https://github.com/andizla/snowrunner-dashboard，GPL-3.0）",
+          "; ----------------------------------------------------------------------------",
+          "; 1. 高速底盘“幽灵推力”抑制（ChassisPushFix，默认 1）：",
+          ";    原版在 >=32.4 km/h 时把 100% 驱动力转为隔空推底盘，使轮胎失去驱动力矩导致发飘或切档猛窜。",
+          ";    PushShare（默认 0.50，范围 0.00 - 1.00；1.00 = 原版全推底盘，0.00 = 100% 归还车轮驱动；已与柏油轮胎摩擦曲线解耦）。"
+        ]
+      },
+      {
+        "kind": "group",
+        "enum": "G_PUSH_SHARE"
+      },
+      {
+        "kind": "field",
+        "key": "PushShare"
+      },
+      {
+        "kind": "comment",
+        "lines": [
+          "; 2. 真实底盘空气阻力（RoadLoad，编译默认 0）：",
+          ";    基于真实车速与含货车重施加 0.5*rho*CdA*v^2 空气阻力，松油高速滑行同样生效、低速越野几乎无感。",
+          ";    RoadLoadStrength（默认 1.00，范围 0.00 - 5.00）：风阻倍率；RoadLoadCdA（默认 0.00 = 按车重自动，范围 0.00 - 30.0 m^2）"
+        ]
+      },
+      {
+        "kind": "group",
+        "enum": "G_ROAD_LOAD"
+      },
+      {
+        "kind": "field",
+        "key": "RoadLoadStrength"
+      },
+      {
+        "kind": "field",
+        "key": "RoadLoadCdA"
+      },
+      {
+        "kind": "comment",
+        "lines": [
+          "; 空中转向（AirSteer 默认 1）：本车全轮离地上升时即可介入，小坡短跳也能用。左右打方向调车头，松手收住辅助旋转。",
+          "; AirSteerRate 为满舵目标偏航速度（默认 90 度/秒，范围 0–180，0 关闭），不直接改变飞行轨迹。"
+        ]
+      },
+      {
+        "kind": "group",
+        "enum": "G_AIR_STEER"
+      },
+      {
+        "kind": "field",
+        "key": "AirSteerRate"
+      },
+      {
+        "kind": "comment",
+        "lines": [
+          "; 3. 低速档轮速软上限与滑移控制（LowRangeCap，默认 1）：",
+          ";    平滑压制 L-/L/L+/R 档打滑超速，消除原版撞到档位上限后“断油猛刹->掉速复通”的锯齿抽搐，不干扰下坡滑行。",
+          ";    WheelCap（默认 1.10，范围 1.00 - 2.00）：软上限倍率；LowRangeSlip（默认 0.25，范围 0.00 - 1.00）：低速陷泥额外刨泥滑移空间"
+        ]
+      },
+      {
+        "kind": "group",
+        "enum": "G_LOW_RANGE_CAP"
+      },
+      {
+        "kind": "field",
+        "key": "WheelCap"
+      },
+      {
+        "kind": "field",
+        "key": "LowRangeSlip"
+      }
+    ]
+  },
+  "log_groups": [
+    {
+      "id": "low_gear_torque",
+      "steps": [
+        {
+          "op": "s",
+          "text": "low_gear_torque: on="
+        },
+        {
+          "op": "u",
+          "expr": "(unsigned int)g_on[G_LOW_GEAR_TORQUE]"
+        },
+        {
+          "op": "s",
+          "text": " exp="
+        },
+        {
+          "op": "f2",
+          "expr": "g_low_gear_exp"
+        },
+        {
+          "op": "s",
+          "text": " max="
+        },
+        {
+          "op": "f2",
+          "expr": "g_low_gear_max"
+        },
+        {
+          "op": "s",
+          "text": "  hgear_downshift: on="
+        },
+        {
+          "op": "u",
+          "expr": "(unsigned int)g_on[G_HIGH_GEAR_DOWNSHIFT]"
+        },
+        {
+          "op": "s",
+          "text": " margin="
+        },
+        {
+          "op": "f2",
+          "expr": "g_hgear_margin"
+        },
+        {
+          "op": "s",
+          "text": " delay="
+        },
+        {
+          "op": "f2",
+          "expr": "g_hgear_delay"
+        }
+      ]
+    },
+    {
+      "id": "difflock",
+      "steps": [
+        {
+          "op": "s",
+          "text": "difflock: on="
+        },
+        {
+          "op": "u",
+          "expr": "(unsigned int)g_on[G_DIFFLOCK]"
+        },
+        {
+          "op": "s",
+          "text": " hard="
+        },
+        {
+          "op": "f2",
+          "expr": "g_difflock_hard_stiff"
+        },
+        {
+          "op": "s",
+          "text": " auto="
+        },
+        {
+          "op": "f2",
+          "expr": "g_difflock_auto_stiff"
+        },
+        {
+          "op": "s",
+          "text": " overrun="
+        },
+        {
+          "op": "f2",
+          "expr": "g_difflock_auto_overrun"
+        },
+        {
+          "op": "s",
+          "text": " unify_open="
+        },
+        {
+          "op": "u",
+          "expr": "(unsigned int)g_difflock_unify_open"
+        },
+        {
+          "op": "s",
+          "text": " lsd="
+        },
+        {
+          "op": "f2",
+          "expr": "g_difflock_lsd_strength"
+        },
+        {
+          "op": "s",
+          "text": " lsd_cap="
+        },
+        {
+          "op": "f2",
+          "expr": "g_difflock_lsd_slip_cap"
+        },
+        {
+          "op": "s",
+          "text": " lsd_floor="
+        },
+        {
+          "op": "f2",
+          "expr": "g_difflock_lsd_slip_floor"
+        }
+      ]
+    },
+    {
+      "id": "real_awd",
+      "steps": [
+        {
+          "op": "s",
+          "text": "real_awd: on="
+        },
+        {
+          "op": "u",
+          "expr": "(unsigned int)g_on[G_REAL_AWD]"
+        },
+        {
+          "op": "s",
+          "text": " pt_stiff="
+        },
+        {
+          "op": "f2",
+          "expr": "g_awd_parttime_stiff"
+        },
+        {
+          "op": "s",
+          "text": " torsen="
+        },
+        {
+          "op": "f2",
+          "expr": "g_awd_torsen_strength"
+        },
+        {
+          "op": "s",
+          "text": " bias="
+        },
+        {
+          "op": "f2",
+          "expr": "g_awd_torsen_bias"
+        },
+        {
+          "op": "s",
+          "text": " rear_bias="
+        },
+        {
+          "op": "f2",
+          "expr": "g_awd_fulltime_rear_bias"
+        },
+        {
+          "op": "s",
+          "text": " load_fuel="
+        },
+        {
+          "op": "u",
+          "expr": "(unsigned int)g_awd_load_fuel"
+        },
+        {
+          "op": "s",
+          "text": " idle_floor="
+        },
+        {
+          "op": "f2",
+          "expr": "g_awd_idle_fuel_floor"
+        }
+      ]
+    },
+    {
+      "id": "auto_awd",
+      "steps": [
+        {
+          "op": "s",
+          "text": "auto_awd: on="
+        },
+        {
+          "op": "u",
+          "expr": "(unsigned int)g_on[G_AUTO_AWD]"
+        },
+        {
+          "op": "s",
+          "text": " dirt_road="
+        },
+        {
+          "op": "u",
+          "expr": "(unsigned int)g_auto_awd_dirt_road"
+        },
+        {
+          "op": "s",
+          "text": " slip="
+        },
+        {
+          "op": "f2",
+          "expr": "g_auto_awd_slip_thresh"
+        },
+        {
+          "op": "s",
+          "text": " mud="
+        },
+        {
+          "op": "f2",
+          "expr": "g_auto_awd_mud_depth"
+        },
+        {
+          "op": "s",
+          "text": " water="
+        },
+        {
+          "op": "f2",
+          "expr": "g_auto_awd_water_depth"
+        },
+        {
+          "op": "s",
+          "text": " eng_dly="
+        },
+        {
+          "op": "f2",
+          "expr": "g_auto_awd_engage_delay"
+        },
+        {
+          "op": "s",
+          "text": " dis_dly="
+        },
+        {
+          "op": "f2",
+          "expr": "g_auto_awd_disengage_delay"
+        },
+        {
+          "op": "s",
+          "text": " man_cd="
+        },
+        {
+          "op": "f2",
+          "expr": "g_auto_awd_manual_cooldown"
+        }
+      ]
+    },
+    {
+      "id": "eng_brake",
+      "steps": [
+        {
+          "op": "s",
+          "text": "eng_brake: on="
+        },
+        {
+          "op": "u",
+          "expr": "(unsigned int)g_on[G_ENGINE_BRAKE]"
+        },
+        {
+          "op": "s",
+          "text": " jake="
+        },
+        {
+          "op": "f2",
+          "expr": "g_eng_brake_strength"
+        },
+        {
+          "op": "s",
+          "text": " ret="
+        },
+        {
+          "op": "f2",
+          "expr": "g_retarder_strength"
+        },
+        {
+          "op": "s",
+          "text": " open_fix="
+        },
+        {
+          "op": "u",
+          "expr": "(unsigned int)g_fix_open_overspeed"
+        },
+        {
+          "op": "s",
+          "text": "  smart_shift: on="
+        },
+        {
+          "op": "u",
+          "expr": "(unsigned int)g_on[G_SMART_SHIFT]"
+        },
+        {
+          "op": "s",
+          "text": " up="
+        },
+        {
+          "op": "f2",
+          "expr": "g_shift_up_delay"
+        },
+        {
+          "op": "s",
+          "text": " dn="
+        },
+        {
+          "op": "f2",
+          "expr": "g_shift_down_delay"
+        },
+        {
+          "op": "s",
+          "text": " hunt="
+        },
+        {
+          "op": "f2",
+          "expr": "g_shift_hunt_guard"
+        },
+        {
+          "op": "s",
+          "text": " handover="
+        },
+        {
+          "op": "u",
+          "expr": "(unsigned int)g_shift_handover"
+        }
+      ]
+    },
+    {
+      "id": "torque_conv",
+      "steps": [
+        {
+          "op": "s",
+          "text": "torque_conv: on="
+        },
+        {
+          "op": "u",
+          "expr": "(unsigned int)g_on[G_TORQUE_CONV]"
+        },
+        {
+          "op": "s",
+          "text": " stall="
+        },
+        {
+          "op": "f2",
+          "expr": "g_tc_stall_ratio"
+        },
+        {
+          "op": "s",
+          "text": " coup="
+        },
+        {
+          "op": "f2",
+          "expr": "g_tc_coupling"
+        },
+        {
+          "op": "s",
+          "text": " lock="
+        },
+        {
+          "op": "f2",
+          "expr": "g_tc_lock_speed"
+        }
+      ]
+    },
+    {
+      "id": "push_share",
+      "steps": [
+        {
+          "op": "s",
+          "text": "push_share: on="
+        },
+        {
+          "op": "u",
+          "expr": "(unsigned int)g_on[G_PUSH_SHARE]"
+        },
+        {
+          "op": "s",
+          "text": " share="
+        },
+        {
+          "op": "f2",
+          "expr": "g_push_share"
+        },
+        {
+          "op": "s",
+          "text": "  road_load: on="
+        },
+        {
+          "op": "u",
+          "expr": "(unsigned int)g_on[G_ROAD_LOAD]"
+        },
+        {
+          "op": "s",
+          "text": " str="
+        },
+        {
+          "op": "f2",
+          "expr": "g_road_load_strength"
+        },
+        {
+          "op": "s",
+          "text": " cda="
+        },
+        {
+          "op": "f2",
+          "expr": "g_road_load_cda"
+        },
+        {
+          "op": "s",
+          "text": "  low_cap: on="
+        },
+        {
+          "op": "u",
+          "expr": "(unsigned int)g_on[G_LOW_RANGE_CAP]"
+        },
+        {
+          "op": "s",
+          "text": " cap="
+        },
+        {
+          "op": "f2",
+          "expr": "g_wheel_cap"
+        },
+        {
+          "op": "s",
+          "text": " slip="
+        },
+        {
+          "op": "f2",
+          "expr": "g_low_range_slip"
+        },
+        {
+          "op": "s",
+          "text": "  wheel_dig_fps: on="
+        },
+        {
+          "op": "u",
+          "expr": "(unsigned int)g_on[G_WHEEL_DIG_FPS]"
+        },
+        {
+          "op": "s",
+          "text": " rate="
+        },
+        {
+          "op": "f2",
+          "expr": "g_wheel_dig_rate_hz"
+        },
+        {
+          "op": "s",
+          "text": "Hz"
+        }
+      ]
+    }
+  ]
+}

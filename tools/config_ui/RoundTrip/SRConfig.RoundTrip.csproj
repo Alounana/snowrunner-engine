@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <Import Project="../SRConfig.Shared.props" />
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <AssemblyName>SRConfig.RoundTrip</AssemblyName>
+    <UseWPF>false</UseWPF>
+    <DisableWinExeOutputInference>true</DisableWinExeOutputInference>
+    <DefineConstants>$(DefineConstants);ROUNDTRIP</DefineConstants>
+  </PropertyGroup>
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.WindowsDesktop.App" />
+    <Compile Include="../Tests/ConfigFixture.cs" Link="ConfigFixture.cs" />
+    <Compile Include="../Tests/ConfigRoundTrip.cs" Link="ConfigRoundTrip.cs" />
+  </ItemGroup>
+</Project>

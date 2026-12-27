@@ -1,0 +1,74 @@
+SnowRunner · SR_Engine 与 SRConfig（Steam）
+
+========================================
+一、首次安装（仅支持 Steam 版）
+========================================
+1. 先完全退出游戏并备份游戏存档（部分地形功能会改变地形，关闭不能撤销已有地形）。即使游戏目录已移出 steamapps\common，安装器也可结合 appmanifest_1465360.acf 与 SnowRunner.exe 的 PE64 导入表自动识别 Steam 版（Epic / Microsoft Store / Xbox 版暂不支持）；若游戏更新导致哈希与基准不同，安装器会在通过 64 位可执行文件校验后输出 [WARN] 并放行自动安装，游戏启动时插件仍会逐站点核验签名。
+2. 运行环境：打开图形配置与管理终端 SRConfig.exe（以及安装脚本的更新/修复/卸载动作）需预先安装微软官方 .NET 9 Desktop Runtime (x64)（装一次即可，未安装时双击会提示前往微软官网下载；游戏插件本体 SR_Engine.asi 不依赖 .NET）。若暂未安装 .NET 9，也可直接双击 安装升级_Install.bat 完成首次安装（按提示回车即可使用默认入口）。
+3. 在游戏目录外完整解压可信发行包，切勿把 ThirdParty 或整个发行包复制进 Bin。遇到安全软件拦截请先停止并核实来源。
+4. 运行解压目录里的 SRConfig.exe，在设置终端选「安装插件」：
+   - 推荐走 SRConfig 试加载：按提示启动到主菜单核验后完全退出游戏（不要进存档）；中断时再次点安装可自动清理。
+   - 优先沿用能加载探针的已有宿主，整套优先放 plugins、scripts、mods 或 Bin 的 SR_Plugin，仅放一份活动引擎。
+   - 确认没有宿主且无冲突时，自有入口默认首选 version.dll；也可在预演前单选自有 dinput8.dll、hid.dll、iphlpapi.dll（备选原件在 candidates 子目录，不可互换或用 winmm.dll 改名代替）或随包通用入口 Ultimate ASI Loader（可能同时启用其他 ASI、脚本及 update 覆盖）。
+   - 如需与其他宿主共存，首装可保留原宿主不动，由 SRConfig 自动推荐空闲自有入口（仅有 powrprof.dll 或试加载未命中 ReShade 等非 ASI 代理时均会引导一键切换空闲槽位），也可手动选 version/hid/iphlpapi/dinput8，或在脚本使用 -Entry AutoCoexist 自动选位（不要覆盖或改名叠加入口）。
+   - 包内 winmm.dll 仅作源文件，直接放入游戏目录可能与其他插件冲突，工具不会新装、更新或补回该同名入口。
+5. 已确认位置时也可用安装脚本手动安装（脚本不执行试加载，先加 -DryRun 只读预演）：
+   - 自动空闲槽位独立共存：-Entry AutoCoexist（或手动指定 -Entry version / hid / iphlpapi / dinput8）
+   - 整套托管：-Entry NestedAsi -HostFolder plugins（DLL 用 -Entry NestedDll -HostFolder mods）
+   - 仅外层命中：HostedAsi、HostedDll 或 HostedRoot。
+   - 若遇到旧开发测试配置标记（ACTIVE_DEFAULT_PROFILE.json / ACTIVE_POWER_TEST.json），交互模式可直接选 RESTORE 校验并恢复个人 INI 备份后继续；非交互模式可加 -RecoverTestProfile RestoreUser 或 ArchiveKeepCurrent。
+
+========================================
+二、日常使用与游戏内热键
+========================================
+- 配置位于对应 SR_Plugin\Config，日志在 Logs，版本与状态记录在 Runtime。先备份个人配置再手动编辑；默认覆盖会跳过个人设置，变动后请重启。
+- 已有宿主能加载唯一 SR_Engine.asi 时，可单独运行引擎无需常驻前端；配置缺失使用内置默认值，目录不可写时仍可运行。
+- 游戏内热键（仅游戏窗口前台响应）：
+   - Ctrl+F8  : SR_Coop A/B 开关
+   - Ctrl+F9  : 全模块 INI 热重载
+   - Ctrl+F10 : 240Hz A/B 开关
+   - Ctrl+F11 : SR_Tweaks A/B 开关
+   - Ctrl+F12 : 手动导出黑匣子快照 + 联机诊断切片
+
+========================================
+三、下载、更新与一键修复
+========================================
+- 更新方式：从 GitHub Releases（https://github.com/Alounana/snowrunner-engine/releases）手动下载并解压到游戏外；退出游戏后打开新包 SRConfig.exe，核对目录、变化与保留项后更新，无需先卸载。个人改版默认保留，明确选择备份并更新才替换。旧开发散装版请保留现场，不支持原位升级。
+- 缺件修复：先看设置页状态，缺件点「一键修复」并核对个人备份（新建默认配置无法还原个人修改）；仅剩发行版单文件终端也可尝试离线补缺，来源不足时手动指定完整可信解压包。
+- Runtime 下的 layout.json 与 installed.json 只缺一份时用一键修复补回；两份都缺仍可用已有宿主加载唯一引擎，重建记录不接管原有程序。记录损坏或冲突时保留原件、排除占用并核对同次备份，切勿删记录重装；零字节或无法识别的文件不会自动替换。
+- 常用脚本动作（先加 -DryRun 预演）：
+   - Status           : 查看状态
+   - Update           : 更新程序
+   - RepairPrograms   : 补缺修复
+   - RecoverInstall   : 恢复中断首装
+   - RecoverUpdate    : 撤销中断更新
+
+========================================
+四、停用、卸载与恢复
+========================================
+操作前请完全退出游戏和目录内终端；保留整个 SR_Plugin（含隐藏的 .Recovery、Runtime、Config、Backups）与同卷 Bin 旁的 .SR-Recovery-… 隔离目录，切勿手删中断标记。
+
+- 停用与恢复引擎：在设置页操作无需原包，或于解压目录打开 PowerShell（将路径换为实际 Bin，核对预演后输入 YES）：
+   .\安装升级_Install.bat -GameBin "E:\游戏\SnowRunner\Sources\Bin" -LayoutAction Withdraw
+   （恢复时把 Withdraw 换成 Restore；保留 SR_Hosted.v2、个人数据、共享加载器与许可。）
+- 卸载与恢复卸载：设置页「卸载/恢复」或脚本 -LayoutAction Uninstall（隔离本套程序并保留入口与个人数据；确认入口仅为本套独占时才可选 UninstallEntry）。误卸载或中断可用 RecoverUninstall 恢复原状态。已装终端缺失时用新包终端。
+
+========================================
+五、终端打不开、混装、路径与问题反馈
+========================================
+1. 终端丢失或打不开：
+   - 首次运行若弹窗提示缺少 .NET Desktop Runtime 9.0 (x64)，请按提示或到微软官网下载安装 .NET 9 Desktop Runtime (x64) 后再试。
+   - 退出游戏，保留整个 SR_Plugin 与原位程序，从游戏外打开可信发行包里的 SRConfig.exe，选实际 Sources\Bin 点「一键修复」（确认终端文件损坏且无未完事务时，先备份移走损坏文件再修复）。
+   - 安装脚本的更新、修复、停用、恢复和卸载会启动包内 SRConfig.exe（首装与恢复首装由脚本自行执行）。单文件解压失败请查磁盘空间与临时目录权限，或在可信包目录打开 PowerShell 运行（如本地用户目录不可写，将第一行右侧换成仅本人可写的绝对路径，保留引号）：
+      $env:DOTNET_BUNDLE_EXTRACT_BASE_DIR = "$env:LOCALAPPDATA\SnowRunner\Bundle"
+      .\SRConfig.exe
+   - 所有终端均不可用时保留现场，从另一台设备手动取得可信完整发行包于游戏外解压，勿从不明来源补单个程序。
+2. 自编译与混装核对：
+   - 构建号不同也可编辑接口与规则一致的字段；请只保留一份活动引擎（改名副本也可能被加载）。遇冲突先停用本套引擎，核对宿主扫描目录后再移出废弃副本，未知或换过的宿主由原来源维护。
+   - 写入受阻先关占用程序、查权限与磁盘空间；备份失败保留个人原件后重新预演。实际安装与收集脚本依赖临时目录或本地用户目录（脚本加 -DryRun 或 Status 无需写临时脚本）。
+3. 多份游戏与路径过长：
+   - 随游戏安装的终端优先打开同一份游戏；外部终端或脚本发现多份时请选实际 Sources\Bin（脚本用 -GameBin "完整路径"，目录链接选实际目录）。
+   - 移动游戏前先完成中断恢复；提示路径过长时请缩短 Steam 库路径，已确认宿主位置时可直接指定（跳过较长的试加载暂存名），缓存路径过长请保留发行包。
+4. 异常记录与打包反馈：
+   - 异常时先记录时间、操作、预期与实际表现；安全时按 Ctrl+F12，退出后在下次启动前打包。疑似存档异常或反复崩溃请停止复现，仅在隔离场景一次改一个插件对照。
+   - 终端打不开时运行本次完整解压包里的 收集日志_CollectLogs.bat；ZIP 位于 Feedback，打开 SESSION.txt 核对局次与缺失项。反馈前请检查并脱敏本机路径、配置注释与联机信息。

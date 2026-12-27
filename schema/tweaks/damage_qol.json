@@ -1,0 +1,486 @@
+{
+  "groups": [
+    {
+      "enum": "G_DAMAGE",
+      "ini": "Damage",
+      "default": 1
+    },
+    {
+      "enum": "G_FUEL",
+      "ini": "Fuel",
+      "default": 1
+    },
+    {
+      "enum": "G_WATER_DMG",
+      "ini": "WaterDamage",
+      "default": 1
+    },
+    {
+      "enum": "G_RECOVER",
+      "ini": "RecoverKeepCargo",
+      "default": 1
+    },
+    {
+      "enum": "G_RECOVER_UNPACKED",
+      "ini": "RecoverKeepUnpackedCargo",
+      "default": 1
+    },
+    {
+      "enum": "G_TILT_UNPACK",
+      "ini": "TiltCargoUnpack",
+      "default": 1
+    },
+    {
+      "enum": "G_TILT_STALL",
+      "ini": "TiltEngineStall",
+      "default": 1
+    },
+    {
+      "enum": "G_TRAILER_DETACH",
+      "ini": "TrailerAutoDetachFix",
+      "default": 1
+    },
+    {
+      "enum": "G_SLEEP_DELAY",
+      "ini": "PhysicsSleepDelay",
+      "default": 1
+    },
+    {
+      "enum": "G_WAKE_RADIUS",
+      "ini": "PhysicsWakeRadius",
+      "default": 1
+    }
+  ],
+  "fields": [
+    {
+      "key": "DamageMultiplier",
+      "field": "dmg",
+      "macro": "g_dmg",
+      "type": "float",
+      "kind": "float",
+      "default": 0.5,
+      "min": 0.0,
+      "max": 10.0,
+      "topology": false,
+      "ini_default": "0.5"
+    },
+    {
+      "key": "DamageMinThreshold",
+      "field": "dmg_min_threshold",
+      "macro": "g_dmg_min_threshold",
+      "type": "int",
+      "kind": "int",
+      "default": 10,
+      "min": 0.0,
+      "max": 200.0,
+      "topology": false,
+      "ini_default": "10"
+    },
+    {
+      "key": "WheelDamageFullSpeed",
+      "field": "wheel_damage_full_speed",
+      "macro": "g_wheel_damage_full_speed",
+      "type": "float",
+      "kind": "float",
+      "default": 24.0,
+      "min": 0.0,
+      "max": 60.0,
+      "topology": false,
+      "ini_default": "24.0"
+    },
+    {
+      "key": "FuelMultiplier",
+      "field": "fuel_mult",
+      "macro": "g_fuel_mult",
+      "type": "float",
+      "kind": "float",
+      "default": 1.0,
+      "min": 0.0,
+      "max": 10.0,
+      "topology": false,
+      "ini_default": "1.00"
+    },
+    {
+      "key": "WaterDamageMultiplier",
+      "field": "water_dmg_mult",
+      "macro": "g_water_dmg_mult",
+      "type": "float",
+      "kind": "float",
+      "default": 1.0,
+      "min": 0.0,
+      "max": 10.0,
+      "topology": false,
+      "ini_default": "1.00"
+    },
+    {
+      "key": "CargoUnpackAngle",
+      "field": "cargo_unpack_angle",
+      "macro": "g_cargo_unpack_angle",
+      "type": "float",
+      "kind": "float",
+      "default": 120.0,
+      "min": 0.0,
+      "max": 180.0,
+      "topology": false,
+      "ini_default": "120.0"
+    },
+    {
+      "key": "EngineStallAngle",
+      "field": "engine_stall_angle",
+      "macro": "g_engine_stall_angle",
+      "type": "float",
+      "kind": "float",
+      "default": 120.0,
+      "min": 0.0,
+      "max": 180.0,
+      "topology": false,
+      "ini_default": "120.0"
+    },
+    {
+      "key": "TrailerDetachThreshold",
+      "field": "trailer_detach_threshold",
+      "macro": "g_trailer_detach_threshold",
+      "type": "float",
+      "kind": "float",
+      "default": 0.0,
+      "min": 0.0,
+      "max": 500000.0,
+      "topology": false,
+      "ini_default": "0.0"
+    },
+    {
+      "key": "PhysicsSleepScale",
+      "field": "sleep_time_scale",
+      "macro": "g_sleep_time_scale",
+      "type": "float",
+      "kind": "float",
+      "default": 5.0,
+      "min": 1.0,
+      "max": 10.0,
+      "topology": true,
+      "ini_default": "5.00"
+    },
+    {
+      "key": "PhysicsWakeMargin",
+      "field": "wake_margin",
+      "macro": "g_wake_margin",
+      "type": "float",
+      "kind": "float",
+      "default": 20.0,
+      "min": 4.0,
+      "max": 35.0,
+      "topology": false,
+      "ini_default": "20.0"
+    }
+  ],
+  "ini_blocks": {
+    "damage_fuel_waterdmg": [
+      {
+        "kind": "comment",
+        "lines": [
+          "",
+          "; 碰撞伤害倍率开关（默认 1）：修复装多配件重复叠乘伤害的 Bug，统一覆盖发动机/油箱/变速箱/悬挂/轮胎。"
+        ]
+      },
+      {
+        "kind": "group",
+        "enum": "G_DAMAGE"
+      },
+      {
+        "kind": "comment",
+        "lines": [
+          "; 碰撞伤害倍率（默认 0.5，范围 0.0 - 10.0）：0.0 = 碰撞免伤，0.5 = 受伤减半，1.0 = 原版伤害，2.0 = 双倍"
+        ]
+      },
+      {
+        "kind": "field",
+        "key": "DamageMultiplier"
+      },
+      {
+        "kind": "comment",
+        "lines": [
+          "; 碰撞免伤阈值（默认 10，范围 0 - 200，0 关闭死区）。按各分摊通道比较倍率后的伤害与阈值乘全局倍率的取整值。小伤不累计，同一显示批次同通道只补最大值差额。"
+        ]
+      },
+      {
+        "kind": "field",
+        "key": "DamageMinThreshold"
+      },
+      {
+        "kind": "comment",
+        "lines": [
+          "; 受控车轮撞达到原版满额的事件速度（米/秒，默认 24，范围 0 - 60）。8 到设定值之间按超出比例的平方渐增。设为 0 至 8 恢复原版跳变，受 Damage 控制。"
+        ]
+      },
+      {
+        "kind": "field",
+        "key": "WheelDamageFullSpeed"
+      },
+      {
+        "kind": "comment",
+        "lines": [
+          "",
+          "; 油耗倍率（默认 Fuel=1, FuelMultiplier=1.00 = 原版油耗，范围 0.00 - 10.0；同步缩放实际耗油与 HUD 显示）："
+        ]
+      },
+      {
+        "kind": "group",
+        "enum": "G_FUEL"
+      },
+      {
+        "kind": "field",
+        "key": "FuelMultiplier"
+      },
+      {
+        "kind": "comment",
+        "lines": [
+          "",
+          "; 涉水进水发动机伤害倍率（默认 WaterDamage=1, WaterDamageMultiplier=1.00 = 原版伤害，范围 0.00 - 10.0）：",
+          ";   仅缩放涉水超深时每 2.0s 对发动机的扣血量（不影响深度 >0.9m 直接熄火判定）。"
+        ]
+      },
+      {
+        "kind": "group",
+        "enum": "G_WATER_DMG"
+      },
+      {
+        "kind": "field",
+        "key": "WaterDamageMultiplier"
+      }
+    ],
+    "recover_tilt": [
+      {
+        "kind": "comment",
+        "lines": [
+          "",
+          "; ----------------------------------------------------------------------------",
+          "; 【三、复原留货与防侧翻体验 / Recover & Tilt QoL】",
+          "; （复原留货功能灵感致谢：belovleo / CargoStrap，https://mod.io/g/snowrunner/u/belovleo；本模块独立洁净室实现）",
+          "; ----------------------------------------------------------------------------",
+          "; 复原留货——已打包货物（默认 1：开启；0 = 原版直接销毁）：点击【复原】回城时，车斗里已打包货物/原木随车带回。"
+        ]
+      },
+      {
+        "kind": "group",
+        "enum": "G_RECOVER"
+      },
+      {
+        "kind": "comment",
+        "lines": [
+          "",
+          "; 复原留货——未打包散货（默认 1：开启；0 = 原版销毁）：点击【复原】回城时，散装货物/原木留在原翻车点地面。"
+        ]
+      },
+      {
+        "kind": "group",
+        "enum": "G_RECOVER_UNPACKED"
+      },
+      {
+        "kind": "comment",
+        "lines": [
+          "",
+          "; 车辆侧倾自动解包 / 侧翻熄火倾角控制（单位：度，范围 0.0 - 180.0；填 180.0 可彻底禁用对应判定）：",
+          ";   TiltCargoUnpack=1/0（0 = 恢复原版 60.0°） | CargoUnpackAngle（默认 120.0° 横向才解包）",
+          ";   TiltEngineStall=1/0（0 = 恢复原版 84.26°）| EngineStallAngle（默认 120.0° 大角度翻倒才熄火）"
+        ]
+      },
+      {
+        "kind": "group",
+        "enum": "G_TILT_UNPACK"
+      },
+      {
+        "kind": "field",
+        "key": "CargoUnpackAngle"
+      },
+      {
+        "kind": "group",
+        "enum": "G_TILT_STALL"
+      },
+      {
+        "kind": "field",
+        "key": "EngineStallAngle"
+      },
+      {
+        "kind": "comment",
+        "lines": [
+          "",
+          "; 半挂/挂车物理过载自动脱挂修复（默认 1 开启）：防止重型半挂上坡卡底、拧车或联机拉扯时因 16000.0 牵引约束断裂而自己断开：",
+          ";   TrailerAutoDetachFix=1/0（0 = 恢复原版硬编码 16000.0；支持热重载/A-B 切换）",
+          ";   TrailerDetachThreshold（默认 0.0，范围 0.0 - 500000.0）：0.0 = 彻底禁止过载自动脱挂（手动 V 键分离正常），填正数（如 64000.0）可保留高阈值安全阀（新挂接/重挂/进图生效）"
+        ]
+      },
+      {
+        "kind": "group",
+        "enum": "G_TRAILER_DETACH"
+      },
+      {
+        "kind": "field",
+        "key": "TrailerDetachThreshold"
+      }
+    ],
+    "sleep_wake": [
+      {
+        "kind": "comment",
+        "lines": [
+          "",
+          "; ----------------------------------------------------------------------------",
+          "; 【二十三、物体防过早休眠悬空与车辆靠近唤醒距离 / PhysicsSleepDelay & PhysicsWakeRadius】",
+          "; ----------------------------------------------------------------------------",
+          "; 1. PhysicsSleepDelay（默认 1 开启）：延长 Havok 物理刚体自动休眠判定帧数，",
+          ";    防止散落货物/原木在空中未落稳或缓慢滑落时过早静止冻结卡在半空（1.00 = 原版 60Hz 0.40s/1.60s）："
+        ]
+      },
+      {
+        "kind": "group",
+        "enum": "G_SLEEP_DELAY"
+      },
+      {
+        "kind": "comment",
+        "lines": [
+          ";    自动休眠判定时间倍率（默认 5.00，范围 1.00 - 10.00；5.00 = 约 2.0s 快休眠 / 8.0s 慢休眠，热重载即时生效）"
+        ]
+      },
+      {
+        "kind": "field",
+        "key": "PhysicsSleepScale"
+      },
+      {
+        "kind": "comment",
+        "lines": [
+          "; 2. PhysicsWakeRadius（默认 1 开启）：扩大当前驾驶车辆+挂车+绞盘牵引车的物理区块外扩距离，",
+          ";    并使散落货物每次重新进入该区域时自动唤醒一次，无需贴脸碰撞即可自然掉落："
+        ]
+      },
+      {
+        "kind": "group",
+        "enum": "G_WAKE_RADIUS"
+      },
+      {
+        "kind": "comment",
+        "lines": [
+          ";    物理区块激活外扩距离（默认 20.0 米，范围 4.0 - 35.0；原版 4.0 米，热重载免重挂即时改米数）"
+        ]
+      },
+      {
+        "kind": "field",
+        "key": "PhysicsWakeMargin"
+      }
+    ]
+  },
+  "log_groups": [
+    {
+      "id": "damage",
+      "steps": [
+        {
+          "op": "s",
+          "text": "damage: on="
+        },
+        {
+          "op": "u",
+          "expr": "(unsigned int)g_on[G_DAMAGE]"
+        },
+        {
+          "op": "s",
+          "text": " mult="
+        },
+        {
+          "op": "f2",
+          "expr": "g_dmg"
+        },
+        {
+          "op": "s",
+          "text": " min_th="
+        },
+        {
+          "op": "u",
+          "expr": "(unsigned int)g_dmg_min_threshold"
+        },
+        {
+          "op": "s",
+          "text": "  fuel: on="
+        },
+        {
+          "op": "u",
+          "expr": "(unsigned int)g_on[G_FUEL]"
+        },
+        {
+          "op": "s",
+          "text": " mult="
+        },
+        {
+          "op": "f2",
+          "expr": "g_fuel_mult"
+        },
+        {
+          "op": "s",
+          "text": "  water_dmg: on="
+        },
+        {
+          "op": "u",
+          "expr": "(unsigned int)g_on[G_WATER_DMG]"
+        },
+        {
+          "op": "s",
+          "text": " mult="
+        },
+        {
+          "op": "f2",
+          "expr": "g_water_dmg_mult"
+        }
+      ]
+    },
+    {
+      "id": "sleep_delay",
+      "steps": [
+        {
+          "op": "s",
+          "text": "sleep_delay: on="
+        },
+        {
+          "op": "u",
+          "expr": "(unsigned int)g_on[G_SLEEP_DELAY]"
+        },
+        {
+          "op": "s",
+          "text": " scale="
+        },
+        {
+          "op": "f2",
+          "expr": "g_sleep_time_scale"
+        },
+        {
+          "op": "s",
+          "text": "  wake_radius: on="
+        },
+        {
+          "op": "u",
+          "expr": "(unsigned int)g_on[G_WAKE_RADIUS]"
+        },
+        {
+          "op": "s",
+          "text": " margin="
+        },
+        {
+          "op": "f2",
+          "expr": "g_wake_margin"
+        },
+        {
+          "op": "s",
+          "text": "  trailer_detach: on="
+        },
+        {
+          "op": "u",
+          "expr": "(unsigned int)g_on[G_TRAILER_DETACH]"
+        },
+        {
+          "op": "s",
+          "text": " th="
+        },
+        {
+          "op": "f2",
+          "expr": "g_trailer_detach_threshold"
+        }
+      ]
+    }
+  ]
+}

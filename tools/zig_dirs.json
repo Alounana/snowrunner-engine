@@ -1,0 +1,5 @@
+{
+  "temp": "build/tmp",
+  "global_cache": "build/zglobal",
+  "local_cache": "build/zcache"
+}

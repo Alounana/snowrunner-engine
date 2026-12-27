@@ -1,0 +1,198 @@
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Documents;
+using System.Windows.Media;
+using System.Text.RegularExpressions;
+
+public partial class EraWindow
+{
+    sealed record MonitorEntryChrome(
+        Border Card, Border Pill, TextBlock Time, TextBlock Tag,
+        TextBlock Body, TextBlock? Branch, TextBlock? Detail,
+        string AccentColor, bool AlertLike);
+
+    readonly StackPanel monitorEntries = new();
+    readonly ScrollViewer monitorHistory = new()
+    {
+        HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled,
+        VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
+        Focusable = false
+    };
+    bool followMonitor = true;
+    bool exportingIncident;
+    TextBlock? lastNotice;
+    Action? syncMonitorHistoryMeta;
+
+    void InitMonitorHistory()
+    {
+        monitorHistory.Content = monitorEntries;
+        monitorHistory.ScrollChanged += (_, e) => {
+            if (e.OriginalSource != monitorHistory) return;
+            if (e.ExtentHeightChange == 0 && e.ViewportHeightChange == 0)
+            {
+                bool nextFollow = monitorHistory.ScrollableHeight - monitorHistory.VerticalOffset < 1;
+                if (nextFollow != followMonitor)
+                {
+                    followMonitor = nextFollow;
+                    syncMonitorHistoryMeta?.Invoke();
+                }
+            }
+            else if (followMonitor) monitorHistory.ScrollToEnd();
+        };
+        ResetMonitorHistory();
+    }
+
+    void ResetMonitorHistory()
+    {
+        monitorEntries.Children.Clear();
+        lastNotice = null;
+        followMonitor = true;
+        incident = null;
+        reading = new("等待检测", "待确认", "");
+        captureStatus = "启动游戏后可在这里抓拍黑匣子快照，或立即重载配置（等同游戏内 Ctrl+F9）。";
+        if (!EditingCopy)
+            RecordMonitor("监测", !monitorStarted && Environment.GetCommandLineArgs().Contains("--standby")
+                ? "待机模式 · 后台监测未启动" : "等待检测游戏与插件状态", CBlue);
+        syncMonitorHistoryMeta?.Invoke();
+    }
+
+    // Elapsed seconds change every poll during a stall. Keep the latest duration on the same row.
+    static string StableNotice(PluginTools.Observation value) => value.Stalled
+        ? Regex.Replace(value.Notice, @"^窗口已连续 \d+ 秒", "窗口持续") : value.Notice;
+
+    void ObserveChange(PluginTools.Observation next) => ObserveChange(reading, next);
+
+    void ObserveChange(PluginTools.Observation prior, PluginTools.Observation next)
+    {
+        reading = next;
+        if (next == prior) return;
+        if (next.Stalled && prior.Stalled && next with { Notice = prior.Notice } == prior &&
+            StableNotice(next) == StableNotice(prior) && lastNotice != null)
+        {
+            lastNotice.Text = next.Notice;
+            return;
+        }
+        string tag = next.Alert ? "退出提醒" : next.Stalled ? "响应异常" :
+            next.Game == "已退出" ? "游戏退出" : prior.Stalled && next.Game == "运行中" ? "恢复响应" : "状态";
+        string color = next.Alert ? CRed : next.Stalled || next.Game == "无法确认" ? COrange :
+            next.Running ? CGreen : CBlue;
+        lastNotice = RecordMonitor(tag, $"游戏 · {next.Game}    插件 · {next.Engine}", color, next.Notice);
+    }
+
+    void StyleMonitorEntry(MonitorEntryChrome c, MagiMode mode)
+    {
+        bool sb = mode == MagiMode.Standby;
+        bool ov = mode == MagiMode.Override;
+        bool tokyo = mode == MagiMode.Detailed;
+
+        string accent = sb ? "#8E94A0" : (ov && !c.AlertLike ? "#E08888" : c.AccentColor);
+        string cardBg = c.AlertLike
+            ? (sb ? "#1A1B1E" : ov ? "#2B0C0C" : tokyo ? "#241922" : "#18100A")
+            : (sb ? "#16191F" : ov ? "#220A0A" : tokyo ? "#161F33" : "#0D1114");
+        string pillBg = c.AlertLike
+            ? (sb ? "#22252C" : ov ? "#3D1212" : tokyo ? "#311E28" : "#26160A")
+            : (sb ? "#1E222A" : ov ? "#2E1010" : tokyo ? "#1C2842" : "#13191D");
+
+        c.Card.Background = Ink(cardBg);
+        c.Card.BorderBrush = Ink(accent);
+        c.Pill.Background = Ink(pillBg);
+        c.Pill.BorderBrush = Ink(sb ? "#464B54" : ov ? "#7A2828" : tokyo ? "#2E4068" : "#2D383C");
+        c.Tag.Foreground = Ink(accent);
+        c.Time.Foreground = Ink(sb ? "#7A808C" : ov ? "#B47A7A" : tokyo ? "#7989B0" : "#6F8088");
+        c.Body.Foreground = Ink(sb ? "#BCC2CC" : ov ? "#F0D2D2" : tokyo ? "#DCE6FF" : "#D6E0E4");
+        if (c.Branch != null) c.Branch.Foreground = Ink(sb ? "#5A606C" : ov ? "#8E3838" : tokyo ? "#4E6290" : "#4A5860");
+        if (c.Detail != null) c.Detail.Foreground = Ink(sb ? "#9298A4" : ov ? "#D0A0A0" : tokyo ? "#9BB0DC" : "#A2B0B8");
+    }
+
+    void RefreshMonitorHistoryTheme()
+    {
+        var mode = CurrentMonitorMode();
+        foreach (FrameworkElement item in monitorEntries.Children)
+            if (item.Tag is MonitorEntryChrome chrome) StyleMonitorEntry(chrome, mode);
+        syncMonitorHistoryMeta?.Invoke();
+    }
+
+    TextBlock? RecordMonitor(string tag, string summary, string color, string? detail = null)
+    {
+        bool alertLike = color == COrange || color == CRed || tag is "响应异常" or "退出提醒";
+        var stack = new StackPanel();
+
+        var top = new DockPanel { Margin = new Thickness(0, 0, 0, 4) };
+        var time = Txt(DateTime.Now.ToString("HH:mm:ss"), "#6F8088", 11.5);
+        time.FontFamily = new FontFamily("Consolas");
+        DockPanel.SetDock(time, Dock.Right);
+        top.Children.Add(time);
+
+        var tagText = Txt($"⟦{tag}⟧", color, 11.5, true);
+        var pill = new Border
+        {
+            BorderThickness = new Thickness(1),
+            Padding = new Thickness(5, 0, 5, 1),
+            HorizontalAlignment = HorizontalAlignment.Left,
+            Child = tagText
+        };
+        top.Children.Add(pill);
+        stack.Children.Add(top);
+
+        var body = Txt("", "#D6E0E4", 13, wrap: true);
+        body.LineHeight = 20;
+        const string splitMark = "    插件 · ";
+        int splitIdx = summary.IndexOf(splitMark, StringComparison.Ordinal);
+        if (summary.StartsWith("游戏 · ", StringComparison.Ordinal) && splitIdx > 0)
+        {
+            string gameVal = summary[5..splitIdx];
+            string engVal = summary[(splitIdx + splitMark.Length)..];
+            body.Inlines.Add(new Run("游戏 ") { Foreground = Ink("#7E8E98"), FontSize = 12 });
+            body.Inlines.Add(new Run(gameVal) { FontWeight = FontWeights.SemiBold });
+            body.Inlines.Add(new Run("   │   ") { Foreground = Ink("#46525C"), FontSize = 12 });
+            body.Inlines.Add(new Run("插件 ") { Foreground = Ink("#7E8E98"), FontSize = 12 });
+            body.Inlines.Add(new Run(engVal) { FontWeight = FontWeights.SemiBold });
+        }
+        else
+        {
+            body.Text = summary;
+        }
+        stack.Children.Add(body);
+
+        TextBlock? branch = null;
+        TextBlock? notice = null;
+        if (!string.IsNullOrWhiteSpace(detail))
+        {
+            var detailRow = new DockPanel { Margin = new Thickness(0, 4, 0, 0) };
+            branch = Txt("└ ", "#4A5860", 12);
+            branch.VerticalAlignment = VerticalAlignment.Top;
+            branch.Margin = new Thickness(2, 2, 2, 0);
+            DockPanel.SetDock(branch, Dock.Left);
+            detailRow.Children.Add(branch);
+
+            notice = Txt(detail, "#A2B0B8", 12.5, wrap: true);
+            notice.LineHeight = 19;
+            detailRow.Children.Add(notice);
+            stack.Children.Add(detailRow);
+        }
+
+        var card = new Border
+        {
+            BorderThickness = new Thickness(2, 0, 0, 0),
+            Padding = new Thickness(10, 6, 8, 6),
+            Margin = new Thickness(0, 0, 6, 8),
+            Child = stack
+        };
+        var chrome = new MonitorEntryChrome(card, pill, time, tagText, body, branch, notice, color, alertLike);
+        card.Tag = chrome;
+        StyleMonitorEntry(chrome, CurrentMonitorMode());
+
+        monitorEntries.Children.Add(card);
+        if (monitorEntries.Children.Count > 60)
+        {
+            var oldest = (FrameworkElement)monitorEntries.Children[0];
+            if (!followMonitor) monitorHistory.ScrollToVerticalOffset(Math.Max(0,
+                monitorHistory.VerticalOffset - oldest.ActualHeight - oldest.Margin.Top - oldest.Margin.Bottom));
+            if (lastNotice != null && oldest.IsAncestorOf(lastNotice)) lastNotice = null;
+            monitorEntries.Children.RemoveAt(0);
+        }
+        if (followMonitor) monitorHistory.ScrollToEnd();
+        syncMonitorHistoryMeta?.Invoke();
+        return notice;
+    }
+}

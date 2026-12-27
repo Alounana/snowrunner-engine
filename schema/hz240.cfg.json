@@ -1,0 +1,2060 @@
+{
+  "module": "hz240",
+  "prefix": "hz",
+  "struct_name": "HzCfg",
+  "topo_name": "PatchTopology",
+  "section": "240Hz",
+  "ini_strip_inline_comment": true,
+  "include_guard": "HZ240_CFG_GEN_H",
+  "groups": [
+    {
+      "enum": "G_CORE",
+      "ini": "Core",
+      "default": 1
+    },
+    {
+      "enum": "G_SUSP",
+      "ini": "Suspension",
+      "default": 1
+    },
+    {
+      "enum": "G_ENGINE",
+      "ini": "Engine",
+      "default": 1
+    },
+    {
+      "enum": "G_WINCH",
+      "ini": "Winch",
+      "default": 1
+    },
+    {
+      "enum": "G_HANDBRAKE",
+      "ini": "Handbrake",
+      "default": 1
+    },
+    {
+      "enum": "G_WATER",
+      "ini": "Water",
+      "default": 1
+    },
+    {
+      "enum": "G_HYD",
+      "ini": "Hydraulic",
+      "default": 1
+    },
+    {
+      "enum": "G_FRIC",
+      "ini": "ContactFriction",
+      "default": 1
+    },
+    {
+      "enum": "G_BRAKE",
+      "ini": "Brake",
+      "default": 1
+    },
+    {
+      "enum": "G_DRIVE",
+      "ini": "Drive",
+      "default": 1
+    },
+    {
+      "enum": "G_CONTACT_REC",
+      "ini": "ContactRecovery",
+      "default": 1
+    },
+    {
+      "enum": "G_WHEEL_SUB",
+      "ini": "WheelSubstance",
+      "default": 1
+    },
+    {
+      "enum": "G_BREAKABLE",
+      "ini": "Breakable",
+      "default": 1
+    },
+    {
+      "enum": "G_CAMERA",
+      "ini": "CameraSmooth",
+      "default": 1
+    },
+    {
+      "enum": "G_WHEEL_IMP",
+      "ini": "WheelImpulse",
+      "default": 1
+    },
+    {
+      "enum": "G_BODY_DIG",
+      "ini": "BodyDigFix",
+      "default": 1
+    },
+    {
+      "enum": "G_LAUNCH",
+      "ini": "Launch",
+      "default": 1
+    }
+  ],
+  "fields": [
+    {
+      "key": "Enabled",
+      "field": "enabled",
+      "macro": "g_enabled",
+      "type": "int",
+      "kind": "bool",
+      "default": 1,
+      "min": 0.0,
+      "max": 1.0,
+      "topology": true,
+      "ini_default": "1"
+    },
+    {
+      "key": "Log",
+      "field": "log_on",
+      "macro": "g_log_on",
+      "type": "int",
+      "kind": "bool",
+      "default": 1,
+      "min": 0.0,
+      "max": 1.0,
+      "topology": false,
+      "ini_default": "1"
+    },
+    {
+      "key": "HistoryLimitMiB",
+      "field": "history_limit_mib",
+      "macro": "g_history_limit_mib",
+      "type": "int",
+      "kind": "int",
+      "default": 256,
+      "min": 16.0,
+      "max": 4096.0,
+      "topology": false,
+      "ini_default": "256",
+      "restart_only": true
+    },
+    {
+      "key": "LogBootMiB",
+      "field": "log_boot_mib",
+      "macro": "g_log_boot_mib",
+      "type": "int",
+      "kind": "int",
+      "default": 2,
+      "min": 1.0,
+      "max": 16.0,
+      "topology": false,
+      "ini_default": "2"
+    },
+    {
+      "key": "LogPhysicsMiB",
+      "field": "log_physics_mib",
+      "macro": "g_log_physics_mib",
+      "type": "int",
+      "kind": "int",
+      "default": 2,
+      "min": 1.0,
+      "max": 16.0,
+      "topology": false,
+      "ini_default": "2"
+    },
+    {
+      "key": "LogTweaksMiB",
+      "field": "log_tweaks_mib",
+      "macro": "g_log_tweaks_mib",
+      "type": "int",
+      "kind": "int",
+      "default": 3,
+      "min": 1.0,
+      "max": 16.0,
+      "topology": false,
+      "ini_default": "3"
+    },
+    {
+      "key": "LogCoopMiB",
+      "field": "log_coop_mib",
+      "macro": "g_log_coop_mib",
+      "type": "int",
+      "kind": "int",
+      "default": 2,
+      "min": 1.0,
+      "max": 16.0,
+      "topology": false,
+      "ini_default": "2"
+    },
+    {
+      "key": "LogTraceMiB",
+      "field": "log_trace_mib",
+      "macro": "g_log_trace_mib",
+      "type": "int",
+      "kind": "int",
+      "default": 1,
+      "min": 1.0,
+      "max": 16.0,
+      "topology": false,
+      "ini_default": "1"
+    },
+    {
+      "key": "LogConflictMiB",
+      "field": "log_conflict_mib",
+      "macro": "g_log_conflict_mib",
+      "type": "int",
+      "kind": "int",
+      "default": 2,
+      "min": 1.0,
+      "max": 16.0,
+      "topology": false,
+      "ini_default": "2"
+    },
+    {
+      "key": "LogOffroadMiB",
+      "field": "log_offroad_mib",
+      "macro": "g_log_offroad_mib",
+      "type": "int",
+      "kind": "int",
+      "default": 1,
+      "min": 1.0,
+      "max": 16.0,
+      "topology": false,
+      "ini_default": "1"
+    },
+    {
+      "key": "LogStepsMiB",
+      "field": "log_steps_mib",
+      "macro": "g_log_steps_mib",
+      "type": "int",
+      "kind": "int",
+      "default": 1,
+      "min": 1.0,
+      "max": 16.0,
+      "topology": false,
+      "ini_default": "1"
+    },
+    {
+      "key": "LogRutsMiB",
+      "field": "log_ruts_mib",
+      "macro": "g_log_ruts_mib",
+      "type": "int",
+      "kind": "int",
+      "default": 1,
+      "min": 1.0,
+      "max": 16.0,
+      "topology": false,
+      "ini_default": "1"
+    },
+    {
+      "key": "LogSoilMiB",
+      "field": "log_soil_mib",
+      "macro": "g_log_soil_mib",
+      "type": "int",
+      "kind": "int",
+      "default": 1,
+      "min": 1.0,
+      "max": 16.0,
+      "topology": false,
+      "ini_default": "1"
+    },
+    {
+      "key": "HistorySessions",
+      "field": "history_sessions",
+      "macro": "g_history_sessions",
+      "type": "int",
+      "kind": "int",
+      "default": 6,
+      "min": 0.0,
+      "max": 64.0,
+      "topology": false,
+      "ini_default": "6",
+      "restart_only": true
+    },
+    {
+      "key": "IncidentDays",
+      "field": "incident_days",
+      "macro": "g_incident_days",
+      "type": "int",
+      "kind": "int",
+      "default": 0,
+      "min": 0.0,
+      "max": 3650.0,
+      "topology": false,
+      "ini_default": "0",
+      "restart_only": true
+    },
+    {
+      "key": "PhysicsAutoCapture",
+      "field": "physics_auto_capture",
+      "macro": "g_physics_auto_capture",
+      "type": "int",
+      "kind": "bool",
+      "default": 1,
+      "min": 0.0,
+      "max": 1.0,
+      "topology": false,
+      "ini_default": "1"
+    },
+    {
+      "key": "AutoCaptureCount",
+      "field": "auto_capture_count",
+      "macro": "g_auto_capture_count",
+      "type": "int",
+      "kind": "int",
+      "default": 10,
+      "min": 0.0,
+      "max": 10.0,
+      "topology": false,
+      "ini_default": "10"
+    },
+    {
+      "key": "ManualCaptureCount",
+      "field": "manual_capture_count",
+      "macro": "g_manual_capture_count",
+      "type": "int",
+      "kind": "int",
+      "default": 32,
+      "min": 0.0,
+      "max": 32.0,
+      "topology": false,
+      "ini_default": "32"
+    },
+    {
+      "key": "CaptureCooldownSec",
+      "field": "capture_cooldown_sec",
+      "macro": "g_capture_cooldown_sec",
+      "type": "int",
+      "kind": "int",
+      "default": 30,
+      "min": 6.0,
+      "max": 3600.0,
+      "topology": false,
+      "ini_default": "30"
+    },
+    {
+      "key": "HotReload",
+      "field": "hot_reload",
+      "macro": "g_hot_reload",
+      "type": "int",
+      "kind": "bool",
+      "default": 1,
+      "min": 0.0,
+      "max": 1.0,
+      "topology": false,
+      "ini_default": "1"
+    },
+    {
+      "key": "Hotkeys",
+      "field": "hotkeys",
+      "macro": "g_hotkeys",
+      "type": "int",
+      "kind": "bool",
+      "default": 1,
+      "min": 0.0,
+      "max": 1.0,
+      "topology": false,
+      "ini_default": "1"
+    },
+    {
+      "key": "ReloadHotkey",
+      "field": "reload_hotkey",
+      "macro": "g_reload_hotkey",
+      "type": "int",
+      "kind": "bool",
+      "default": 1,
+      "min": 0.0,
+      "max": 1.0,
+      "topology": false,
+      "ini_default": "1"
+    },
+    {
+      "key": "ToggleHotkey",
+      "field": "toggle_hotkey",
+      "macro": "g_toggle_hotkey",
+      "type": "int",
+      "kind": "bool",
+      "default": 1,
+      "min": 0.0,
+      "max": 1.0,
+      "topology": false,
+      "ini_default": "1"
+    },
+    {
+      "key": "HotkeyBeep",
+      "field": "hotkey_beep",
+      "macro": "g_hotkey_beep",
+      "type": "int",
+      "kind": "bool",
+      "default": 1,
+      "min": 0.0,
+      "max": 1.0,
+      "topology": false,
+      "ini_default": "1"
+    },
+    {
+      "key": "ManualSnapshotHotkey",
+      "field": "manual_snapshot_hotkey",
+      "macro": "g_manual_snapshot_hotkey",
+      "type": "int",
+      "kind": "bool",
+      "default": 1,
+      "min": 0.0,
+      "max": 1.0,
+      "topology": false,
+      "ini_default": "1"
+    },
+    {
+      "key": "EventLog",
+      "field": "event_log",
+      "macro": "g_event_log",
+      "type": "int",
+      "kind": "bool",
+      "default": 1,
+      "min": 0.0,
+      "max": 1.0,
+      "topology": false,
+      "ini_default": "1"
+    },
+    {
+      "key": "Mud",
+      "field": "mud_on",
+      "macro": "g_mud_on",
+      "type": "int",
+      "kind": "bool",
+      "default": 1,
+      "min": 0.0,
+      "max": 1.0,
+      "topology": true,
+      "ini_default": "1"
+    },
+    {
+      "key": "PhysicsHz",
+      "field": "physics_hz",
+      "macro": "g_physics_hz",
+      "type": "int",
+      "kind": "hz",
+      "default": 240,
+      "min": 60.0,
+      "max": 360.0,
+      "topology": true,
+      "ini_default": "240"
+    },
+    {
+      "key": "MaxSubstepsPerFrame",
+      "field": "max_substeps",
+      "macro": "g_max_substeps",
+      "type": "int",
+      "kind": "int_zero_or",
+      "default": 0,
+      "min": 2.0,
+      "max": 24.0,
+      "topology": false,
+      "ini_default": "0"
+    },
+    {
+      "key": "SuspensionStrengthScale",
+      "field": "susp_strength",
+      "macro": "g_susp_strength",
+      "type": "float",
+      "kind": "float",
+      "default": 1.0,
+      "min": 0.05,
+      "max": 10.0,
+      "topology": true,
+      "ini_default": "1.00"
+    },
+    {
+      "key": "SuspensionDampingScale",
+      "field": "susp_damping",
+      "macro": "g_susp_damping",
+      "type": "float",
+      "kind": "float",
+      "default": 1.0,
+      "min": 0.05,
+      "max": 10.0,
+      "topology": true,
+      "ini_default": "1.00"
+    },
+    {
+      "key": "WinchStrengthScale",
+      "field": "winch_strength_scale",
+      "macro": "g_winch_strength_scale",
+      "type": "float",
+      "kind": "float",
+      "default": 1.0,
+      "min": 0.05,
+      "max": 10.0,
+      "topology": true,
+      "ini_default": "1.00"
+    },
+    {
+      "key": "WinchReelMaxSpeed",
+      "field": "winch_reel_max_speed",
+      "macro": "g_winch_reel_max_speed",
+      "type": "float",
+      "kind": "float",
+      "default": 1.3,
+      "min": 0.1,
+      "max": 20.0,
+      "topology": false,
+      "ini_default": "1.30"
+    },
+    {
+      "key": "WinchReelControl",
+      "field": "winch_reel_control",
+      "macro": "g_winch_reel_control",
+      "type": "int",
+      "kind": "bool",
+      "default": 1,
+      "min": 0.0,
+      "max": 1.0,
+      "topology": true,
+      "ini_default": "1"
+    },
+    {
+      "key": "WinchStrengthFix",
+      "field": "winch_strength_fix",
+      "macro": "g_winch_strength_fix",
+      "type": "int",
+      "kind": "bool",
+      "default": 1,
+      "min": 0.0,
+      "max": 1.0,
+      "topology": true,
+      "ini_default": "1"
+    },
+    {
+      "key": "WaterDrag",
+      "field": "water_drag",
+      "macro": "g_water_drag",
+      "type": "float",
+      "kind": "float",
+      "default": 1.0,
+      "min": 0.0,
+      "max": 20.0,
+      "topology": false,
+      "follow": {
+        "field": "water_buoyancy",
+        "floor": 0.0
+      },
+      "ini_default": "1.00"
+    },
+    {
+      "key": "WaterBuoyancy",
+      "field": "water_buoyancy",
+      "macro": "g_water_buoyancy",
+      "type": "float",
+      "kind": "float",
+      "default": 1.0,
+      "min": 0.0,
+      "max": 20.0,
+      "topology": false,
+      "ini_default": "1.00"
+    },
+    {
+      "key": "MudDrag",
+      "field": "mud_drag",
+      "macro": "g_mud_drag",
+      "type": "float",
+      "kind": "float",
+      "default": 1.0,
+      "min": 0.0,
+      "max": 20.0,
+      "topology": false,
+      "follow": {
+        "field": "mud_support",
+        "floor": 0.2
+      },
+      "ini_default": "1.00"
+    },
+    {
+      "key": "MudSupport",
+      "field": "mud_support",
+      "macro": "g_mud_support",
+      "type": "float",
+      "kind": "float",
+      "default": 1.0,
+      "min": 0.2,
+      "max": 20.0,
+      "topology": false,
+      "ini_default": "1.00"
+    },
+    {
+      "key": "HydraulicForceScale",
+      "field": "hyd_scale",
+      "macro": "g_hyd_scale",
+      "type": "float",
+      "kind": "float",
+      "default": 1.0,
+      "min": 0.5,
+      "max": 4.0,
+      "topology": false,
+      "ini_default": "1.00"
+    },
+    {
+      "key": "WheelWaterScale",
+      "field": "wheel_water_scale",
+      "macro": "g_wheel_water_scale",
+      "type": "float",
+      "kind": "float",
+      "default": 1.0,
+      "min": 0.2,
+      "max": 20.0,
+      "topology": false,
+      "follow": {
+        "field": "wheel_water_buoy",
+        "floor": 0.2
+      },
+      "ini_default": "1.00"
+    },
+    {
+      "key": "WheelWaterBuoyancy",
+      "field": "wheel_water_buoy",
+      "macro": "g_wheel_water_buoy",
+      "type": "float",
+      "kind": "float",
+      "default": 1.0,
+      "min": 0.2,
+      "max": 20.0,
+      "topology": false,
+      "ini_default": "1.00"
+    },
+    {
+      "key": "WheelMudScale",
+      "field": "wheel_mud_scale",
+      "macro": "g_wheel_mud_scale",
+      "type": "float",
+      "kind": "float",
+      "default": 1.0,
+      "min": 0.2,
+      "max": 20.0,
+      "topology": false,
+      "follow": {
+        "field": "wheel_mud_support",
+        "floor": 0.2
+      },
+      "ini_default": "1.00"
+    },
+    {
+      "key": "WheelMudSupport",
+      "field": "wheel_mud_support",
+      "macro": "g_wheel_mud_support",
+      "type": "float",
+      "kind": "float",
+      "default": 1.0,
+      "min": 0.2,
+      "max": 20.0,
+      "topology": false,
+      "ini_default": "1.00"
+    },
+    {
+      "key": "WheelWaterThrustScale",
+      "field": "wheel_water_thrust",
+      "macro": "g_wheel_water_thrust",
+      "type": "float",
+      "kind": "float",
+      "default": 1.0,
+      "min": 0.0,
+      "max": 20.0,
+      "topology": false,
+      "ini_default": "1.00"
+    },
+    {
+      "key": "WheelMudThrustScale",
+      "field": "wheel_mud_thrust",
+      "macro": "g_wheel_mud_thrust",
+      "type": "float",
+      "kind": "float",
+      "default": 1.0,
+      "min": 0.0,
+      "max": 20.0,
+      "topology": false,
+      "ini_default": "1.00"
+    },
+    {
+      "key": "WheelWaterFix",
+      "field": "wheel_water_fix",
+      "macro": "g_wheel_water_fix",
+      "type": "int",
+      "kind": "bool",
+      "default": 1,
+      "min": 0.0,
+      "max": 1.0,
+      "topology": true,
+      "ini_default": "1"
+    },
+    {
+      "key": "WheelMudFix",
+      "field": "wheel_mud_fix",
+      "macro": "g_wheel_mud_fix",
+      "type": "int",
+      "kind": "bool",
+      "default": 1,
+      "min": 0.0,
+      "max": 1.0,
+      "topology": true,
+      "ini_default": "1"
+    },
+    {
+      "key": "ContactFrictionScale",
+      "field": "fric_scale",
+      "macro": "g_fric_scale",
+      "type": "float",
+      "kind": "float",
+      "default": 1.0,
+      "min": 0.5,
+      "max": 10.0,
+      "topology": false,
+      "ini_default": "1.00"
+    },
+    {
+      "key": "LaunchMinScale",
+      "field": "launch_min",
+      "macro": "g_launch_min",
+      "type": "float",
+      "kind": "float",
+      "default": 0.85,
+      "min": 0.1,
+      "max": 4.0,
+      "topology": false,
+      "ini_default": "0.85"
+    },
+    {
+      "key": "LaunchRampAngVel",
+      "field": "launch_ramp_w",
+      "macro": "g_launch_ramp_w",
+      "type": "float",
+      "kind": "float",
+      "default": 6.0,
+      "min": 1.0,
+      "max": 20.0,
+      "topology": false,
+      "ini_default": "6.0"
+    },
+    {
+      "key": "ShiftKickScale",
+      "field": "shift_kick_scale",
+      "macro": "g_shift_kick_scale",
+      "type": "float",
+      "kind": "float",
+      "default": 0.0,
+      "min": 0.0,
+      "max": 1.0,
+      "topology": false,
+      "ini_default": "0.0"
+    },
+    {
+      "key": "DriveTorque",
+      "field": "drive_torque_scale",
+      "macro": "g_drive_torque_scale",
+      "type": "float",
+      "kind": "float",
+      "default": 1.0,
+      "min": 0.2,
+      "max": 8.0,
+      "topology": false,
+      "ini_default": "1.00"
+    },
+    {
+      "key": "DriveOverspeed",
+      "field": "drive_overspeed_scale",
+      "macro": "g_drive_overspeed_scale",
+      "type": "float",
+      "kind": "float",
+      "default": 2.0,
+      "min": 0.2,
+      "max": 8.0,
+      "topology": false,
+      "ini_default": "2.00"
+    },
+    {
+      "key": "ContactBounceScale",
+      "field": "contact_bounce_scale",
+      "macro": "g_contact_bounce_scale",
+      "type": "float",
+      "kind": "float",
+      "default": 1.0,
+      "min": 0.2,
+      "max": 8.0,
+      "topology": false,
+      "ini_default": "1.00"
+    },
+    {
+      "key": "LimitBounceScale",
+      "field": "limit_bounce_scale",
+      "macro": "g_limit_bounce_scale",
+      "type": "float",
+      "kind": "float",
+      "default": 1.0,
+      "min": 0.0,
+      "max": 4.0,
+      "topology": false,
+      "ini_default": "1.00"
+    },
+    {
+      "key": "BreakableThresholdScale",
+      "field": "breakable_scale",
+      "macro": "g_breakable_scale",
+      "type": "float",
+      "kind": "float",
+      "default": 1.0,
+      "min": 0.2,
+      "max": 16.0,
+      "topology": false,
+      "ini_default": "1.00"
+    },
+    {
+      "key": "BreakableImpulseFix",
+      "field": "breakable_impulse_fix",
+      "macro": "g_breakable_impulse_fix",
+      "type": "int",
+      "kind": "bool",
+      "default": 1,
+      "min": 0.0,
+      "max": 1.0,
+      "topology": true,
+      "ini_default": "1"
+    },
+    {
+      "key": "PlantDamageFix",
+      "field": "plant_damage_fix",
+      "macro": "g_plant_damage_fix",
+      "type": "int",
+      "kind": "bool",
+      "default": 1,
+      "min": 0.0,
+      "max": 1.0,
+      "topology": true,
+      "ini_default": "1"
+    },
+    {
+      "key": "CameraFirstPersonSmooth",
+      "field": "camera_first_person_smooth",
+      "macro": "g_camera_first_person_smooth",
+      "type": "int",
+      "kind": "bool",
+      "default": 1,
+      "min": 0.0,
+      "max": 1.0,
+      "topology": true,
+      "ini_default": "1"
+    },
+    {
+      "key": "CameraFollowSmooth",
+      "field": "camera_follow_smooth",
+      "macro": "g_camera_follow_smooth",
+      "type": "int",
+      "kind": "bool",
+      "default": 1,
+      "min": 0.0,
+      "max": 1.0,
+      "topology": true,
+      "ini_default": "1"
+    },
+    {
+      "key": "WheelImpulseScale",
+      "field": "wheel_impulse_scale",
+      "macro": "g_wheel_impulse_scale",
+      "type": "float",
+      "kind": "float",
+      "default": 1.0,
+      "min": 0.2,
+      "max": 8.0,
+      "topology": false,
+      "ini_default": "1.00"
+    },
+    {
+      "key": "BodyDigImpactBypass",
+      "field": "body_dig_impact_bypass",
+      "macro": "g_body_dig_impact_bypass",
+      "type": "float",
+      "kind": "float",
+      "default": 1.5,
+      "min": 0.1,
+      "max": 20.0,
+      "topology": false,
+      "ini_default": "1.50"
+    },
+    {
+      "key": "BrakeLockMaxSpeed",
+      "field": "brake_lock_v",
+      "macro": "g_brake_lock_v",
+      "type": "float",
+      "kind": "float_zero_or",
+      "default": 0.0,
+      "min": 0.5,
+      "max": 10.0,
+      "topology": true,
+      "ini_default": "0.0"
+    },
+    {
+      "key": "IceTerrainRestore",
+      "field": "ice_terrain_restore",
+      "macro": "g_ice_terrain_restore",
+      "type": "int",
+      "kind": "bool",
+      "default": 1,
+      "min": 0.0,
+      "max": 1.0,
+      "topology": true,
+      "ini_default": "1"
+    },
+    {
+      "key": "IceLoadAssist",
+      "field": "ice_load_assist",
+      "macro": "g_ice_load_assist",
+      "type": "int",
+      "kind": "bool",
+      "default": 1,
+      "min": 0.0,
+      "max": 1.0,
+      "topology": false,
+      "ini_default": "1"
+    },
+    {
+      "key": "IceGroundAssist",
+      "field": "ice_ground_assist",
+      "macro": "g_ice_ground_assist",
+      "type": "int",
+      "kind": "bool",
+      "default": 1,
+      "min": 0.0,
+      "max": 1.0,
+      "topology": false,
+      "ini_default": "1"
+    }
+  ],
+  "derived_topology": [
+    {
+      "name": "substep_cap",
+      "type": "int",
+      "expr": "(g_on[G_CORE] && g_max_substeps > 0 && g_max_substeps < 3 * (g_on[G_CORE] ? ((g_physics_hz / 60) < 1 ? 1 : ((g_physics_hz / 60) > 6 ? 6 : (g_physics_hz / 60))) : 1))"
+    },
+    {
+      "name": "brake_lock_speed",
+      "type": "int",
+      "expr": "(g_brake_lock_v > 0.0f) ? 1 : 0"
+    },
+    {
+      "name": "susp_custom",
+      "type": "int",
+      "expr": "(g_susp_strength != 1.0f || g_susp_damping != 1.0f) ? 1 : 0"
+    },
+    {
+      "name": "winch_custom",
+      "type": "int",
+      "expr": "(g_winch_strength_scale != 1.0f) ? 1 : 0"
+    }
+  ],
+  "constraints": [],
+  "frequencies": [60, 120, 180, 240, 300, 360],
+  "ini_header": [
+    "; ============================================================================",
+    ";  SnowRunner SR_Engine — 240Hz 可变步频物理模块（v2.2.0）配置 / Player Configuration",
+    "; ============================================================================",
+    ";  【使用必读 / 架构、统一标定与热重载规则】",
+    ";  0. 运行架构：本模块由统一微内核 SR_Engine.asi 托管（与 SR_Tweaks 模块同线程串行编排、",
+    ";     零地址冲突）。正式包不含多层货斗插件。",
+    ";  1. 开关约定：1 = 开启，0 = 关闭；所有物理倍率均已统一标定为【1.00 = 原版 60Hz 1×】。",
+    ";  2. 通过 PhysicsHz=60/120/180/240/300/360 切换物理步频时，各组倍率自动按比例重算，手感基准不变。",
+    ";  3. 热重载与 A/B 热键说明（仅游戏窗口处于前台时响应快捷键）：",
+    ";     * [即时生效]     ：HotReload=1 时保存本文件约 0.2 秒内自动生效；",
+    ";                        Ctrl+F9 同步串行重载 240Hz.ini + SR_Tweaks.ini；",
+    ";                        Ctrl+F10 一键切换 240Hz 模块 A/B（原版 60Hz vs 当前配置，不影响 SR_Tweaks）；",
+    ";                        Ctrl+F11 一键切换 SR_Tweaks 模块 A/B；Ctrl+F12 手动抓取黑匣子快照至 SR_Logs\\latest\\anomalies\\。",
+    ";     * [刷车/切图生效]：仅在车辆加载初始化阶段读取，回库重出、新刷车或切换地图后完全生效。",
+    ";     * [需重启游戏生效]：仅历史诊断容量/局数/现场保留期三项启动轮转参数需重启游戏生效。",
+    ";  4. 删掉本文件后，下次启动游戏会自动重新生成一份带默认值的完整配置；超范围数值会被自动忽略。",
+    ";  5. 注释请单独占行（以 ; 或 # 开头），不要在 Key=Value 同行末尾附加注释。",
+    ";",
+    ";  【懒人快速切换 / Quick Presets】",
+    ";  * 想要原版 60Hz 动力与极速（可选设置）：",
+    ";      保持 PhysicsHz=240, Drive=1, DriveTorque=1.00, DriveOverspeed=1.00, Engine=1。",
+    ";  * 想要高倍极速 / 动力（例如 2.00× 极速或原生 4.00×）：",
+    ";      设置 DriveTorque / DriveOverspeed = 1.00~4.00；或在 PhysicsHz=240 下设 Drive=0 保留原生 4×。",
+    ";      （提高动力时建议保持 Launch=1 与 LaunchMinScale=0.70~0.85 防起步猛窜打滑）",
+    ";  * 实时调参工作流：",
+    ";      游戏窗口化或双屏编辑本文件并保存 -> 自动生效并听提示音 -> Ctrl+F10 一键对比原版 60Hz。",
+    ";  * 动态悬挂 / 转向 / 联机同步配置归属：",
+    ";      SuspDynamic / FrameDynamic / Skyhook / LevelAssist / SteerControl / ArticulatedSteer / CornerSlip / CoopSyncFix",
+    ";      保留在 SR_Tweaks.ini（多步频通用）；若同时装了 Next Gen Gameplay 请在 SR_Tweaks.ini 调整上述开关。",
+    "; ============================================================================"
+  ],
+  "ini_items": [
+    {
+      "kind": "comment",
+      "lines": [
+        "",
+        "; ----------------------------------------------------------------------------",
+        "; 【一、基础与核心物理 / General & Core】",
+        "; ----------------------------------------------------------------------------",
+        "; 插件总开关 [即时生效]：1 = 正常工作；0 = 彻底卸载全部内存补丁恢复原版 60Hz（等价于临时禁用插件）。"
+      ]
+    },
+    {
+      "kind": "field",
+      "key": "Enabled"
+    },
+    {
+      "kind": "comment",
+      "lines": [
+        "",
+        "; 主日志开关 [即时生效]：1 = 在 SR_Logs\\latest\\ 生成分流日志（boot.log / 240hz.log / anomalies\\，启动自动轮转 prev\\）；0 = 关闭。"
+      ]
+    },
+    {
+      "kind": "field",
+      "key": "Log"
+    },
+    {
+      "kind": "comment",
+      "lines": [
+        "; 历史诊断记录上限 [需重启游戏生效]，单位 MiB，16 到 4096。仅轮转可确认的旧局，上一局和保全现场受保护。"
+      ]
+    },
+    {
+      "kind": "field",
+      "key": "HistoryLimitMiB"
+    },
+    {
+      "kind": "comment",
+      "lines": [
+        "; 历史局数 [局，需重启游戏生效] 0 到 64。仅计算 history，上一局仍保留。设为零时清理全部可轮转历史。"
+      ]
+    },
+    {
+      "kind": "field",
+      "key": "HistorySessions"
+    },
+    {
+      "kind": "comment",
+      "lines": [
+        "; 现场保留期 [天，需重启游戏生效] 0 到 3650。零为永久保留。正数允许终端自动释放到期的已登记现场，反馈包不受影响。"
+      ]
+    },
+    {
+      "kind": "field",
+      "key": "IncidentDays"
+    },
+    {
+      "kind": "comment",
+      "lines": [
+        "; 物理自动抓拍 [开关，即时生效] 0 到 1。关闭后仍记录内存黑匣子和崩溃现场。"
+      ]
+    },
+    {
+      "kind": "field",
+      "key": "PhysicsAutoCapture"
+    },
+    {
+      "kind": "comment",
+      "lines": [
+        "; 自动抓拍上限 [次，即时生效] 0 到 10。每局物理自动抓拍次数，零为关闭。"
+      ]
+    },
+    {
+      "kind": "field",
+      "key": "AutoCaptureCount"
+    },
+    {
+      "kind": "comment",
+      "lines": [
+        "; 手动抓拍上限 [次，即时生效] 0 到 32。每局共享快捷键和终端抓拍次数，零为关闭。"
+      ]
+    },
+    {
+      "kind": "field",
+      "key": "ManualCaptureCount"
+    },
+    {
+      "kind": "comment",
+      "lines": [
+        "; 同类抓拍冷却 [秒，即时生效] 6 到 3600。物理异常同类冷却，不同异常仍有六秒全局间隔。"
+      ]
+    },
+    {
+      "kind": "field",
+      "key": "CaptureCooldownSec"
+    },
+    {
+      "kind": "comment",
+      "lines": [
+        "; 每局各文件独立容量，单位 MiB，1 到 16，即时生效。上限不会开启采集。崩溃报告和抓拍另计。",
+        "; 顺序为启动、物理、车辆调整、联机、跟踪、冲突诊断、越野概况、物理步、车辙、土壤。"
+      ]
+    },
+    {
+      "kind": "field",
+      "key": "LogBootMiB"
+    },
+    {
+      "kind": "field",
+      "key": "LogPhysicsMiB"
+    },
+    {
+      "kind": "field",
+      "key": "LogTweaksMiB"
+    },
+    {
+      "kind": "field",
+      "key": "LogCoopMiB"
+    },
+    {
+      "kind": "field",
+      "key": "LogTraceMiB"
+    },
+    {
+      "kind": "field",
+      "key": "LogConflictMiB"
+    },
+    {
+      "kind": "field",
+      "key": "LogOffroadMiB"
+    },
+    {
+      "kind": "field",
+      "key": "LogStepsMiB"
+    },
+    {
+      "kind": "field",
+      "key": "LogRutsMiB"
+    },
+    {
+      "kind": "field",
+      "key": "LogSoilMiB"
+    },
+    {
+      "kind": "comment",
+      "lines": [
+        "",
+        "; 离散介入事件日志 [即时生效]：1 = 记录 [BodyDig] 等一次性介入事件，0 = 关闭。"
+      ]
+    },
+    {
+      "kind": "field",
+      "key": "EventLog"
+    },
+    {
+      "kind": "comment",
+      "lines": [
+        "",
+        "; 核心物理步频开关 [即时生效]：1 = 启用下方 PhysicsHz 设定；0 = 强制回退原版 60Hz 基础步频。"
+      ]
+    },
+    {
+      "kind": "group",
+      "enum": "G_CORE"
+    },
+    {
+      "kind": "comment",
+      "lines": [
+        "; 目标物理步频 [即时生效 / P4微步需刷车或切图]：可选 60 / 120 / 180 / 240 / 300 / 360（默认 240 Hz）。",
+        ";   说明：仅接受以上 6 档整数，其它数值自动忽略；步频越高车身/轮胎/悬挂响应越细腻但 CPU 开销更高，",
+        ";   中低配置可设 120 或 180 兼顾流畅度与帧率，高配推荐 240。"
+      ]
+    },
+    {
+      "kind": "field",
+      "key": "PhysicsHz"
+    },
+    {
+      "kind": "comment",
+      "lines": [
+        "",
+        "; 游戏内免重启热重载与实时 A/B 对比（仅游戏窗口处于前台时响应快捷键）：",
+        ";   HotReload  [即时生效]：1 = 自动监听 240Hz.ini 保存事件并实时热应用，0 = 禁用自动监听（改回 1 后可按 Ctrl+F9 或在配置终端点「立即重载配置」当场生效）。",
+        ";   Hotkeys    [即时生效]：1 = 启用 Ctrl+F9（同步串行重载配置）与 Ctrl+F10（仅切换 240Hz 模块 A/B）。",
+        ";   HotkeyBeep [即时生效]：1 = 动作成功提示音（重载 660Hz / A/B 关闭 440Hz / A/B 开启 880Hz / 黑匣子 1046Hz），0 = 静音。"
+      ]
+    },
+    {
+      "kind": "field",
+      "key": "HotReload"
+    },
+    {
+      "kind": "field",
+      "key": "Hotkeys"
+    },
+    {
+      "kind": "comment",
+      "lines": [
+        "; [即时生效] Hotkeys 下允许 Ctrl+F9 手动重读本模块，文件自动重载仍由 HotReload 控制（默认 1，0 关闭）"
+      ]
+    },
+    {
+      "kind": "field",
+      "key": "ReloadHotkey"
+    },
+    {
+      "kind": "comment",
+      "lines": [
+        "; [即时生效] Hotkeys 下允许 Ctrl+F10 临时切换本模块，不影响手动重读（默认 1，0 关闭）"
+      ]
+    },
+    {
+      "kind": "field",
+      "key": "ToggleHotkey"
+    },
+    {
+      "kind": "field",
+      "key": "HotkeyBeep"
+    },
+    {
+      "kind": "comment",
+      "lines": [
+        "; 统一引擎 Ctrl+F12 手动快照，仅控制按键，不影响自动异常记录（默认 1，0 关闭）"
+      ]
+    },
+    {
+      "kind": "field",
+      "key": "ManualSnapshotHotkey"
+    },
+    {
+      "kind": "comment",
+      "lines": [
+        "",
+        "; 低帧防物理死亡螺旋 [即时生效]：单帧最大物理子步数（默认 0，范围 0 或 2 - 24）。",
+        ";   设为 0 = 沿用原版 20 FPS 阈值（即 3×PhysicsHz/60，240Hz 下为 12 步）；",
+        ";   低帧卡顿时可手动设小（例如 240Hz 下设 8 对应 30 FPS 门槛），低于该帧率时宁可轻微慢放也不再叠加子步拖死 CPU。"
+      ]
+    },
+    {
+      "kind": "field",
+      "key": "MaxSubstepsPerFrame"
+    },
+    {
+      "kind": "comment",
+      "lines": [
+        "",
+        "; 液压属具推力补正 [刷车/切图生效]：修复高频下吊臂/支腿/货箱液压位置电机稳态推力倍增。",
+        ";   HydraulicForceScale（默认 1.00 = 原版 60Hz 稳态力矩，范围 0.50 - 4.00）：",
+        ";   调大则液压顶升/支腿/倾卸更有力，调小更柔和；吊机专项升举增益请用 SR_Tweaks.ini 的 CraneLift。"
+      ]
+    },
+    {
+      "kind": "group",
+      "enum": "G_HYD"
+    },
+    {
+      "kind": "field",
+      "key": "HydraulicForceScale"
+    },
+    {
+      "kind": "comment",
+      "lines": [
+        "",
+        "; 驻车手刹锚点刚度补正 [刷车/切图生效]（推荐 1）：防止高频物理下停在陡坡拉手刹时车体微微溜坡。"
+      ]
+    },
+    {
+      "kind": "group",
+      "enum": "G_HANDBRAKE"
+    },
+    {
+      "kind": "comment",
+      "lines": [
+        "",
+        "; ----------------------------------------------------------------------------",
+        "; 【二、动力、油门与变速箱 / Power, Throttle & Gearbox】",
+        "; ----------------------------------------------------------------------------",
+        "; 动力与极速还原总开关 [即时生效]（推荐 1）：",
+        ";   1 = 按下方倍率调节；0 = 关闭限幅保留当前步频原生倍率（240Hz 下即原生 4 倍动力与极速）。"
+      ]
+    },
+    {
+      "kind": "group",
+      "enum": "G_DRIVE"
+    },
+    {
+      "kind": "comment",
+      "lines": [
+        "; 发动机推进扭矩倍率 [即时生效]（默认 1.00 = 原版 60Hz 动力，范围 0.20 - 8.00）：",
+        ";   调大（如 1.20~2.00）起步、重载爬坡推力更强；调小（如 0.70）更沉稳拟真。"
+      ]
+    },
+    {
+      "kind": "field",
+      "key": "DriveTorque"
+    },
+    {
+      "kind": "comment",
+      "lines": [
+        "; 最高车速软限幅倍率 [即时生效]（默认 2.00，1.00 = 原版 60Hz 极速，范围 0.20 - 8.00）：",
+        ";   调大可提高各挡位极速天花板（如 1.50~2.00），调小则压低最高巡航车速。"
+      ]
+    },
+    {
+      "kind": "field",
+      "key": "DriveOverspeed"
+    },
+    {
+      "kind": "comment",
+      "lines": [
+        "",
+        "; 引擎油门响应归一化 [刷车/切图生效]（默认 1 推荐）：",
+        ";   按当前 PhysicsHz 缩放 EngineResponsiveness，还原原版 60Hz 踩收油门负载响应；设 0 则保留高频极速油门响应。"
+      ]
+    },
+    {
+      "kind": "group",
+      "enum": "G_ENGINE"
+    },
+    {
+      "kind": "comment",
+      "lines": [
+        "",
+        "; 起步温柔扭矩斜坡与换挡顿挫抑制 [即时生效]（默认 1，独立于 SR_Tweaks）："
+      ]
+    },
+    {
+      "kind": "group",
+      "enum": "G_LAUNCH"
+    },
+    {
+      "kind": "comment",
+      "lines": [
+        "; 0 rad/s 静止起步初始扭矩系数（默认 0.85，范围 0.10 - 4.00）：",
+        ";   调小（如 0.50~0.75）起步更丝滑、减少瞬间挠胎挖泥或猛窜；1.00 = 无起步限扭；>1.00 = 起步瞬时增扭。"
+      ]
+    },
+    {
+      "kind": "field",
+      "key": "LaunchMinScale"
+    },
+    {
+      "kind": "comment",
+      "lines": [
+        "; 扭矩斜坡恢复至 1.00 的平均轮速阈值（默认 6.0 rad/s，范围 1.0 - 20.0）：",
+        ";   调大则温柔起步段维持更久；调小则更快释放全部发动机扭矩。"
+      ]
+    },
+    {
+      "kind": "field",
+      "key": "LaunchRampAngVel"
+    },
+    {
+      "kind": "comment",
+      "lines": [
+        "; 挂入 1 挡 / R 挡瞬间原版随机车身踢冲量倍率（默认 0.0，范围 0.0 - 1.0）：",
+        ";   0.0 = 彻底消除挂挡车身前窜/后顿；1.0 = 完全保留原版挂挡踢动。"
+      ]
+    },
+    {
+      "kind": "field",
+      "key": "ShiftKickScale"
+    },
+    {
+      "kind": "comment",
+      "lines": [
+        "",
+        "; ----------------------------------------------------------------------------",
+        "; 【三、悬挂、大梁与车身姿态 / Suspension, Frame & Body】",
+        "; ----------------------------------------------------------------------------",
+        "; 基础悬挂整体缩放 [刷车/切图生效]（推荐 1；高阶动态悬挂 / 防倾杆 / 天钩阻尼见 SR_Tweaks.ini）："
+      ]
+    },
+    {
+      "kind": "group",
+      "enum": "G_SUSP"
+    },
+    {
+      "kind": "comment",
+      "lines": [
+        "; 基础弹簧硬度倍率（默认 1.00 = 原版底座，范围 0.05 - 10.0）：",
+        ";   调大（如 1.15~1.40）车架更挺拔、扛重货不易压低托底；调小更柔软贴地但重载易塌腰。"
+      ]
+    },
+    {
+      "kind": "field",
+      "key": "SuspensionStrengthScale"
+    },
+    {
+      "kind": "comment",
+      "lines": [
+        "; 基础减震阻尼倍率（默认 1.00 = 原版底座，范围 0.05 - 10.0）：",
+        ";   调大（如 1.15~1.50）抑晃收振更快但细碎路面偏硬；调小更柔顺有大船摇曳感但连续颠簸易晃荡。"
+      ]
+    },
+    {
+      "kind": "field",
+      "key": "SuspensionDampingScale"
+    },
+    {
+      "kind": "comment",
+      "lines": [
+        "",
+        "; 碰撞与触底限位回弹修复 [即时生效]（强烈推荐 1，不削弱吊机与挂车硬接触）："
+      ]
+    },
+    {
+      "kind": "group",
+      "enum": "G_CONTACT_REC"
+    },
+    {
+      "kind": "comment",
+      "lines": [
+        "; 软胎接触推回倍率（仅作用于 SoftContact，默认 1.00 = 原版 60Hz 轮胎下沉，范围 0.20 - 8.00）：",
+        ";   调大则轮胎触地偏硬、下沉更少；调小则轮胎更软、更易被地面压扁吃土。"
+      ]
+    },
+    {
+      "kind": "field",
+      "key": "ContactBounceScale"
+    },
+    {
+      "kind": "comment",
+      "lines": [
+        "; 悬挂触底 / 单边关节限位穿透回弹倍率（默认 1.00 = 原版 60Hz 1× 回弹速度，范围 0.00 - 4.00）：",
+        ";   调小（如 0.60~0.85）可减轻过深坑砸到底盘限位时的反弹跳起；0.00 = 取消穿透回弹推力；调大更弹。"
+      ]
+    },
+    {
+      "kind": "field",
+      "key": "LimitBounceScale"
+    },
+    {
+      "kind": "comment",
+      "lines": [
+        "",
+        "; ----------------------------------------------------------------------------",
+        "; 【四、抓地力与刹车操控 / Traction & Brake】",
+        "; ----------------------------------------------------------------------------",
+        "; 接触摩擦累计冲量归位 [即时生效]（默认 1）："
+      ]
+    },
+    {
+      "kind": "group",
+      "enum": "G_FRIC"
+    },
+    {
+      "kind": "comment",
+      "lines": [
+        "; 全局接触摩擦上限倍率（默认 1.00 = 对齐原版 60Hz 1×，范围 0.50 - 10.0）：",
+        ";   调大（如 1.10~1.30）全路面静/动摩擦抓地力更强、爬坡防溜更稳；调小（如 0.80~0.90）更容易打滑侧滑。"
+      ]
+    },
+    {
+      "kind": "field",
+      "key": "ContactFrictionScale"
+    },
+    {
+      "kind": "comment",
+      "lines": [
+        "",
+        "; 刹车步频严格归一化 [即时生效]（强烈推荐 1）：",
+        ";   半踩脚刹按 (1-brake)^(1/N) 严格等效 60Hz；满脚刹/手刹/接地锁按 60Hz 步相执行，保留紧急手刹停坡力。"
+      ]
+    },
+    {
+      "kind": "group",
+      "enum": "G_BRAKE"
+    },
+    {
+      "kind": "comment",
+      "lines": [
+        "; 可选车轮锁死车速上限（默认 0.0 = 关闭 / 纯正 60Hz 逻辑；设 0.5 - 10.0 m/s 生效）：",
+        ";   低于该车速仍允许常规锁轮停坡，高于该车速（如 3.0~5.0 m/s）拉手刹防止后轮瞬间抱死拍翻车。"
+      ]
+    },
+    {
+      "kind": "field",
+      "key": "BrakeLockMaxSpeed"
+    },
+    {
+      "kind": "comment",
+      "lines": [
+        "",
+        "; ----------------------------------------------------------------------------",
+        "; 【五、水体与泥雪地形 / Water & Mud（1.00 = 原版 60Hz 1×，全组均即时生效）】",
+        "; ----------------------------------------------------------------------------",
+        "; 【A. 仅作用于车体 / 拖车 / 散货（不含车轮）】独立控制：",
+        "; 车体水体总开关：1 = 按下方倍率归一化，0 = 保留当前步频原生水体作用。"
+      ]
+    },
+    {
+      "kind": "group",
+      "enum": "G_WATER"
+    },
+    {
+      "kind": "comment",
+      "lines": [
+        "; 车体/拖车水中 X/Z 水平阻力与河水冲推力（默认 1.00，范围 0.00 - 20.0）：",
+        ";   调大则涉水阻力与水流侧推力更大；调小（如 0.60~0.85）过河更轻快且不易被急流冲翻；0.00 = 无水平水阻。"
+      ]
+    },
+    {
+      "kind": "field",
+      "key": "WaterDrag"
+    },
+    {
+      "kind": "comment",
+      "lines": [
+        "; 车体/拖车/散货水中 Y 轴垂向浮力（默认 1.00，范围 0.00 - 20.0；未填写时自动跟随 WaterDrag）：",
+        ";   调大则车辆/货物更易飘浮；调小（如 0.70）更沉实贴底不易飘走，适合搭配搜寻车重装涉水。"
+      ]
+    },
+    {
+      "kind": "field",
+      "key": "WaterBuoyancy"
+    },
+    {
+      "kind": "comment",
+      "lines": [
+        "; 车体泥雪独立开关（与 Water 独立）：1 = 按下方倍率归一化，0 = 保留当前步频原生泥雪作用。"
+      ]
+    },
+    {
+      "kind": "field",
+      "key": "Mud"
+    },
+    {
+      "kind": "comment",
+      "lines": [
+        "; 底盘/拖车托底后的 X/Z 水平泥雪阻力（默认 1.00，范围 0.00 - 20.0）：",
+        ";   调大则底盘擦泥更粘滞易陷；调小则托底刮泥阻力更轻、更易拖过深泥槽。"
+      ]
+    },
+    {
+      "kind": "field",
+      "key": "MudDrag"
+    },
+    {
+      "kind": "comment",
+      "lines": [
+        "; 泥雪对底盘/散货的 Y 轴垂向托举支撑（默认 1.00，范围 0.20 - 20.0；未填写时自动跟随 MudDrag 且保底 0.20）：",
+        ";   调大则烂泥更“托得住”底盘不易深陷；调小则车体更容易继续下沉。"
+      ]
+    },
+    {
+      "kind": "field",
+      "key": "MudSupport"
+    },
+    {
+      "kind": "comment",
+      "lines": [
+        "",
+        "; 【B. 仅作用于车轮刚体（不含车体/散货）】六路独立正交倍率（均即时生效）：",
+        "; 车轮水/泥六路独立归一化总开关：1 = 启用下方倍率，0 = 保留当前步频原生车轮介质力。"
+      ]
+    },
+    {
+      "kind": "group",
+      "enum": "G_WHEEL_SUB"
+    },
+    {
+      "kind": "comment",
+      "lines": [
+        "; 车轮水中 X/Z 水平阻力、水流推力与角阻尼（默认 1.00，范围 0.20 - 20.0）：调大过水越沉重，调小更轻快。"
+      ]
+    },
+    {
+      "kind": "field",
+      "key": "WheelWaterScale"
+    },
+    {
+      "kind": "comment",
+      "lines": [
+        "; 车轮水中 Y 轴垂向浮力（默认 1.00，范围 0.20 - 20.0；未填写时跟随 WheelWaterScale）：调大更浮，调小抓水底更实。"
+      ]
+    },
+    {
+      "kind": "field",
+      "key": "WheelWaterBuoyancy"
+    },
+    {
+      "kind": "comment",
+      "lines": [
+        "; 车轮水中划水推进力预补偿（默认 1.00，范围 0.00 - 20.0；若启用 SR_Tweaks WaterPaddleThrust 会继续叠乘）：",
+        ";   调大可提高纯水中车轮空转推进力，0.00 = 关闭水轮划水推进。"
+      ]
+    },
+    {
+      "kind": "field",
+      "key": "WheelWaterThrustScale"
+    },
+    {
+      "kind": "comment",
+      "lines": [
+        "; 车轮泥/雪中 X/Z 水平阻力与角阻尼（默认 1.00，范围 0.20 - 20.0）：",
+        ";   调大泥雪更难啃、极易掉速；调小（如 0.70~0.90）车轮在烂泥/深雪里更轻松滚过。"
+      ]
+    },
+    {
+      "kind": "field",
+      "key": "WheelMudScale"
+    },
+    {
+      "kind": "comment",
+      "lines": [
+        "; 泥/雪对车轮的 Y 轴垂向托举支撑（默认 1.00，范围 0.20 - 20.0；未填写时跟随 WheelMudScale）：",
+        ";   调大轮胎浮在泥面上、少深陷；调小轮胎更易深切泥槽。"
+      ]
+    },
+    {
+      "kind": "field",
+      "key": "WheelMudSupport"
+    },
+    {
+      "kind": "comment",
+      "lines": [
+        "; 车轮泥/雪刨进推进力预补偿（默认 1.00，范围 0.00 - 20.0）：",
+        ";   调大（如 1.15~1.50）轮胎刨泥向前推力更猛、少空转；调小则泥中更考验胎纹和低速挡配合。"
+      ]
+    },
+    {
+      "kind": "field",
+      "key": "WheelMudThrustScale"
+    },
+    {
+      "kind": "comment",
+      "lines": [
+        "; WheelSubstance 下车轮水体阻力、浮力、划水补正。关闭后沿用当前步频原生轮端力，不影响车身水阻（默认 1，0 关闭）"
+      ]
+    },
+    {
+      "kind": "field",
+      "key": "WheelWaterFix"
+    },
+    {
+      "kind": "comment",
+      "lines": [
+        "; WheelSubstance 下车轮泥雪阻力、支撑、推进补正。关闭后沿用当前步频原生轮端力，不影响车身泥阻（默认 1，0 关闭）"
+      ]
+    },
+    {
+      "kind": "field",
+      "key": "WheelMudFix"
+    },
+    {
+      "kind": "comment",
+      "lines": [
+        "",
+        "; ----------------------------------------------------------------------------",
+        "; 【六、绞盘、可破坏物与步频兼容 / Winch, Breakable & Substep Fixes】",
+        "; ----------------------------------------------------------------------------",
+        "; 绞盘步频归一化开关 [即时生效 / 最大拉力需刷车或切图]：滑窗稳速消抖 + 双侧增益自适应 PI 速度伺服平滑控速（告别原版超速清零抽搐）。"
+      ]
+    },
+    {
+      "kind": "group",
+      "enum": "G_WINCH"
+    },
+    {
+      "kind": "comment",
+      "lines": [
+        "; 绞盘与起重机最大拉力倍率 [刷车/切图生效]（默认 1.00 = 原版 60Hz 拉力上限，范围 0.05 - 10.0）：",
+        ";   调大可拉动更重卡车/货物；调小则更容易拉不动或保护翻车姿态。"
+      ]
+    },
+    {
+      "kind": "field",
+      "key": "WinchStrengthScale"
+    },
+    {
+      "kind": "comment",
+      "lines": [
+        "; 绞盘与起重机收绳上限速度 [即时生效]（默认 1.30 米/秒 ≈ 4.7 km/h，范围 0.10 - 20.0）：",
+        ";   调大收绳速度更快、拖困车更利落；调小收绳更缓慢平稳、少猛拽。Core=1 时六档均按实际步长反馈收绳速度。"
+      ]
+    },
+    {
+      "kind": "field",
+      "key": "WinchReelMaxSpeed"
+    },
+    {
+      "kind": "comment",
+      "lines": [
+        "; Winch 下的绞盘和起重机收绳稳速，需要 Core。关闭后恢复游戏收绳处理（默认 1，0 关闭）"
+      ]
+    },
+    {
+      "kind": "field",
+      "key": "WinchReelControl"
+    },
+    {
+      "kind": "comment",
+      "lines": [
+        "; Winch 下的最大拉力补正，关闭后原倍率保留但不应用，已有设备须刷车或切图复核（默认 1，0 关闭）"
+      ]
+    },
+    {
+      "kind": "field",
+      "key": "WinchStrengthFix"
+    },
+    {
+      "kind": "comment",
+      "lines": [
+        "",
+        "; 薄冰 / 树木 / 灌木 / 护栏可破坏约束归一化 [即时生效]（推荐 1）："
+      ]
+    },
+    {
+      "kind": "group",
+      "enum": "G_BREAKABLE"
+    },
+    {
+      "kind": "comment",
+      "lines": [
+        "; Breakable 下可破坏物共用冲量窗口和耐撞阈值补正，按处理路径生效（默认 1，0 关闭）"
+      ]
+    },
+    {
+      "kind": "field",
+      "key": "BreakableImpulseFix"
+    },
+    {
+      "kind": "comment",
+      "lines": [
+        "; Breakable 下植物专用受损累积补正，沿用 BreakableThresholdScale（默认 1，0 关闭）"
+      ]
+    },
+    {
+      "kind": "field",
+      "key": "PlantDamageFix"
+    },
+    {
+      "kind": "comment",
+      "lines": [
+        "; 可破坏物耐撞阈值倍率（默认 1.00 = 原版 60Hz 1× 耐撞度，范围 0.20 - 16.0）：",
+        ";   调大（如 1.50~2.00）冰面和栏杆更结实耐压不易碎；调小（如 0.50）更脆、一碰即断/易裂冰。"
+      ]
+    },
+    {
+      "kind": "field",
+      "key": "BreakableThresholdScale"
+    },
+    {
+      "kind": "comment",
+      "lines": [
+        "; 冰面及近景地形复原，整支车队距地块边缘至少 100 米后尝试恢复。统一引擎支持单机与联机，需监测和角色判定，可能改变共享地形和存档，救援时关闭。默认 1，0 关闭。[即时生效]"
+      ]
+    },
+    {
+      "kind": "field",
+      "key": "IceTerrainRestore"
+    },
+    {
+      "kind": "comment",
+      "lines": [
+        "; 易碎冰载荷补计，需 Tweaks 与轮端软接触。统一引擎支持单机与联机，仅作用于本车。默认 1，0 关闭。[即时生效]"
+      ]
+    },
+    {
+      "kind": "field",
+      "key": "IceLoadAssist"
+    },
+    {
+      "kind": "comment",
+      "lines": [
+        "; 易碎冰接地补标，独立于载荷补计，需 Tweaks 与轮端软接触。统一引擎支持单机与联机，仅作用于本车。默认 1，0 关闭。[即时生效]"
+      ]
+    },
+    {
+      "kind": "field",
+      "key": "IceGroundAssist"
+    },
+    {
+      "kind": "comment",
+      "lines": [
+        "",
+        "; 物理子步相机平滑滤波归一化 [即时生效]（推荐 1）：按 PhysicsHz 自动匹配相机追踪时间常数与第一人称速度前瞻。"
+      ]
+    },
+    {
+      "kind": "group",
+      "enum": "G_CAMERA"
+    },
+    {
+      "kind": "comment",
+      "lines": [
+        "; CameraSmooth 下第一人称位置与朝向低通，速度前瞻由 Core 随低通状态匹配（默认 1，0 关闭）"
+      ]
+    },
+    {
+      "kind": "field",
+      "key": "CameraFirstPersonSmooth"
+    },
+    {
+      "kind": "comment",
+      "lines": [
+        "; CameraSmooth 下跟随镜头的姿态与位置弹簧平滑，不改变避障（默认 1，0 关闭）"
+      ]
+    },
+    {
+      "kind": "field",
+      "key": "CameraFollowSmooth"
+    },
+    {
+      "kind": "comment",
+      "lines": [
+        "",
+        "; 车轮碰撞每步冲量限幅归一化 [即时生效]（默认 1）："
+      ]
+    },
+    {
+      "kind": "group",
+      "enum": "G_WHEEL_IMP"
+    },
+    {
+      "kind": "comment",
+      "lines": [
+        "; 轮胎单步碰撞缓冲上限倍率（默认 1.00 = 原版 60Hz 1× 缓冲上限，范围 0.20 - 8.0）：",
+        ";   调大硬扛石头/台阶冲击更直接；调小（如 0.70~0.90）高频大坑冲击吸收更温和。"
+      ]
+    },
+    {
+      "kind": "field",
+      "key": "WheelImpulseScale"
+    },
+    {
+      "kind": "comment",
+      "lines": [
+        "",
+        "; 底盘托底 / 拖车 / 散货地形挖泥步频归一化 [即时生效]（默认 1）：按 60Hz 等效窗口限频放行，避免车架倒地 N 倍速刨坑。"
+      ]
+    },
+    {
+      "kind": "group",
+      "enum": "G_BODY_DIG"
+    },
+    {
+      "kind": "comment",
+      "lines": [
+        "; 高冲击跌落直通挖泥阈值 [即时生效]（默认 1.50，范围 0.10 - 20.0）：",
+        ";   单步砸入地面深度增量超过此值时跳过限频立即压出坑痕；调大限频更严格（极重砸地才直通），调小更容易瞬间压出明显车痕。"
+      ]
+    },
+    {
+      "kind": "field",
+      "key": "BodyDigImpactBypass"
+    }
+  ],
+  "log_groups": [
+    {
+      "steps": [
+        {
+          "op": "s",
+          "text": "wheel_sub: on="
+        },
+        {
+          "op": "u",
+          "expr": "(unsigned int)g_on[G_WHEEL_SUB]"
+        },
+        {
+          "op": "s",
+          "text": "  wat_xz="
+        },
+        {
+          "op": "f2",
+          "expr": "g_wheel_water_scale"
+        },
+        {
+          "op": "s",
+          "text": " wat_y="
+        },
+        {
+          "op": "f2",
+          "expr": "g_wheel_water_buoy"
+        },
+        {
+          "op": "s",
+          "text": " wat_thr="
+        },
+        {
+          "op": "f2",
+          "expr": "g_wheel_water_thrust"
+        },
+        {
+          "op": "s",
+          "text": "  mud_xz="
+        },
+        {
+          "op": "f2",
+          "expr": "g_wheel_mud_scale"
+        },
+        {
+          "op": "s",
+          "text": " mud_y="
+        },
+        {
+          "op": "f2",
+          "expr": "g_wheel_mud_support"
+        },
+        {
+          "op": "s",
+          "text": " mud_thr="
+        },
+        {
+          "op": "f2",
+          "expr": "g_wheel_mud_thrust"
+        }
+      ]
+    },
+    {
+      "steps": [
+        {
+          "op": "s",
+          "text": "winch: strength_scale="
+        },
+        {
+          "op": "f2",
+          "expr": "g_winch_strength_scale"
+        },
+        {
+          "op": "s",
+          "text": "  reel_max_speed="
+        },
+        {
+          "op": "f2",
+          "expr": "g_winch_reel_max_speed"
+        }
+      ]
+    },
+    {
+      "steps": [
+        {
+          "op": "s",
+          "text": "brake: on="
+        },
+        {
+          "op": "u",
+          "expr": "(unsigned int)g_on[G_BRAKE]"
+        },
+        {
+          "op": "s",
+          "text": "  mode=60hz_pure  lock_max_v="
+        },
+        {
+          "op": "f2",
+          "expr": "g_brake_lock_v"
+        }
+      ]
+    },
+    {
+      "steps": [
+        {
+          "op": "s",
+          "text": "drive: on="
+        },
+        {
+          "op": "u",
+          "expr": "(unsigned int)g_on[G_DRIVE]"
+        },
+        {
+          "op": "s",
+          "text": "  torque="
+        },
+        {
+          "op": "f2",
+          "expr": "g_drive_torque_scale"
+        },
+        {
+          "op": "s",
+          "text": "x"
+        },
+        {
+          "op": "s",
+          "text": "  overspeed="
+        },
+        {
+          "op": "f2",
+          "expr": "g_drive_overspeed_scale"
+        },
+        {
+          "op": "s",
+          "text": "x"
+        }
+      ]
+    },
+    {
+      "steps": [
+        {
+          "op": "s",
+          "text": "fric: on="
+        },
+        {
+          "op": "u",
+          "expr": "(unsigned int)g_on[G_FRIC]"
+        },
+        {
+          "op": "s",
+          "text": "  scale="
+        },
+        {
+          "op": "f2",
+          "expr": "g_fric_scale"
+        },
+        {
+          "op": "s",
+          "text": "  launch: on="
+        },
+        {
+          "op": "u",
+          "expr": "(unsigned int)g_on[G_LAUNCH]"
+        },
+        {
+          "op": "s",
+          "text": "("
+        },
+        {
+          "op": "f2",
+          "expr": "g_launch_min"
+        },
+        {
+          "op": "s",
+          "text": "/"
+        },
+        {
+          "op": "f2",
+          "expr": "g_launch_ramp_w"
+        },
+        {
+          "op": "s",
+          "text": "/"
+        },
+        {
+          "op": "f2",
+          "expr": "g_shift_kick_scale"
+        },
+        {
+          "op": "s",
+          "text": ")"
+        }
+      ]
+    },
+    {
+      "steps": [
+        {
+          "op": "s",
+          "text": "log_cfg: event="
+        },
+        {
+          "op": "u",
+          "expr": "(unsigned int)g_event_log"
+        }
+      ]
+    },
+    {
+      "steps": [
+        {
+          "op": "s",
+          "text": "hot: reload="
+        },
+        {
+          "op": "u",
+          "expr": "(unsigned int)g_hot_reload"
+        },
+        {
+          "op": "s",
+          "text": " hotkeys="
+        },
+        {
+          "op": "u",
+          "expr": "(unsigned int)g_hotkeys"
+        },
+        {
+          "op": "s",
+          "text": " beep="
+        },
+        {
+          "op": "u",
+          "expr": "(unsigned int)g_hotkey_beep"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,16 @@
+# System headers (MinGW/Windows SDK provided by Zig toolchain)
+missingIncludeSystem
+
+# Intentional x86_64 binary-patch memory offset pointer casts: *(float *)(base + off)
+invalidPointerCast
+
+# Phase 1 baseline verified false positives (zero C edits in Phase 1):
+# 1. Helper functions writing into uninitialized caller stack buffers (*p++ = *s++)
+uninitvar:src/sr_core/sr_common.h
+uninitvar:src/sr_core/sr_ini.h
+# 2. Partially populated sites[S_COUNT] arrays passed with explicit length n
+uninitvar:src/tweaks/layout.h
+uninitvar:src/hz240/mem_wx.h
+uninitvar:src/coop/coop_internal.h
+# 3. diag_format_event_json bounds ln <= sizeof(line)=512; checked against sizeof(batch)
+bufferAccessOutOfBounds:src/coop/coop_diag.c:715

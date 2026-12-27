@@ -1,0 +1,17 @@
+name: 功能建议 / Feature Request
+description: 提出新功能、操控体验优化或工具改进建议
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: 使用场景与痛点 / Problem Statement
+      description: 描述在游玩或配置过程中遇到的问题以及希望改善的体验。
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: 期望效果 / Desired Outcome
+    validations:
+      required: true

@@ -1,0 +1,376 @@
+using System.Windows;
+using System.Windows.Automation;
+using System.Windows.Controls;
+
+public partial class EraWindow
+{
+    void RescueResult(string message)
+    {
+        RedReport.Text = message;
+        RedReport.Visibility = Visibility.Visible;
+        RedReport.ScrollToHome();
+        RedReport.Focus();
+        RedReport.BringIntoView();
+    }
+
+    (string CardBg, string CardBd, string TitleCol, string LabelCol, string MutedCol, string WarnCol, string PathCol, string GoodCol) RescueFormPalette()
+    {
+        bool sb = StandbyLocked;
+        bool ov = OverrideLocked;
+        bool tokyo = DetailTokyoFrame;
+        return (
+            CardBg: sb ? "#161920" : ov ? "#1C0808" : tokyo ? "#131929" : "#100E08",
+            CardBd: sb ? "#383D47" : ov ? "#5C2222" : tokyo ? "#253354" : "#3E341A",
+            TitleCol: sb ? "#D4D8E0" : ov ? "#FFD780" : tokyo ? "#7DCFFF" : CGold,
+            LabelCol: sb ? "#C4C8D0" : ov ? "#ECD0D0" : tokyo ? "#C4D0F2" : "#DCDCDC",
+            MutedCol: sb ? "#8E949E" : ov ? "#B88484" : tokyo ? "#8FA0CC" : "#9A9A9A",
+            WarnCol: tokyo ? "#FAB387" : COrange,
+            PathCol: sb ? "#B8BEC8" : ov ? "#F0C8C8" : tokyo ? "#7AA2F7" : "#A8D0F0",
+            GoodCol: tokyo ? "#73E2B8" : "#88E098"
+        );
+    }
+
+    StackPanel MakeFormField(string label, Control control, string labelCol)
+    {
+        AutomationProperties.SetName(control, label);
+        var host = new StackPanel { Margin = new Thickness(0, 0, 0, 8) };
+        var lbl = Txt(label, labelCol, 12.5, false, true);
+        lbl.Margin = new Thickness(0, 0, 0, 3);
+        host.Children.Add(lbl);
+        host.Children.Add(control);
+        return host;
+    }
+
+    static Grid MakeTwoColRow(UIElement left, UIElement right)
+    {
+        var g = new Grid();
+        g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+        g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(12) });
+        g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+        Grid.SetColumn(left, 0);
+        Grid.SetColumn(right, 2);
+        g.Children.Add(left);
+        g.Children.Add(right);
+        return g;
+    }
+
+    void BuildVisitRescueBody(string observation, string table, string[] historyLines,
+        ComboBox target, CheckBox bind, ComboBox symptom, ComboBox answer, ComboBox role,
+        TextBox scene, TextBox tries, TextBox hits, TextBox note)
+    {
+        var p = RescueFormPalette();
+        DialogBody.Children.Clear();
+
+        var summaryStack = new StackPanel();
+        var obsTxt = Txt(observation, p.LabelCol, 12.5, false, true);
+        obsTxt.LineHeight = 19;
+        summaryStack.Children.Add(obsTxt);
+        var tipTxt = Txt("▸ 同轮同局次同症状再次保存即更正，保留历史；暂停后可继续。", p.MutedCol, 12, false, true);
+        tipTxt.Margin = new Thickness(0, 4, 0, 0);
+        summaryStack.Children.Add(tipTxt);
+
+        string historyBlock = string.Join("\n", ((string[])[table, .. historyLines]).Where(s => !string.IsNullOrWhiteSpace(s)));
+        if (historyBlock.Length > 0)
+        {
+            summaryStack.Children.Add(new TextBlock
+            {
+                Text = new string('┄', 84),
+                Foreground = Ink(p.CardBd),
+                FontSize = 10,
+                Margin = new Thickness(0, 6, 0, 4),
+                ClipToBounds = true
+            });
+            var histTxt = Txt(historyBlock, p.PathCol, 12, false, true);
+            histTxt.LineHeight = 18;
+            summaryStack.Children.Add(histTxt);
+        }
+        DialogBody.Children.Add(new Border
+        {
+            Background = Ink(p.CardBg),
+            BorderBrush = Ink(p.CardBd),
+            BorderThickness = new Thickness(1),
+            Padding = new Thickness(10, 8, 10, 8),
+            Margin = new Thickness(0, 0, 0, 10),
+            Child = summaryStack
+        });
+
+        var sec1 = Txt("■ 1. 回访对象与局次绑定", p.TitleCol, 12.5, true);
+        sec1.Margin = new Thickness(0, 0, 0, 6);
+        DialogBody.Children.Add(sec1);
+        DialogBody.Children.Add(MakeFormField("回访对象（更正保留原局次及回执）", target, p.LabelCol));
+        bind.Margin = new Thickness(0, 0, 0, 10);
+        DialogBody.Children.Add(bind);
+
+        var sec2 = Txt("■ 2. 本轮现象与体验判断", p.TitleCol, 12.5, true);
+        sec2.Margin = new Thickness(0, 0, 0, 6);
+        DialogBody.Children.Add(sec2);
+        DialogBody.Children.Add(MakeTwoColRow(
+            MakeFormField("症状", symptom, p.LabelCol),
+            MakeFormField("体验", answer, p.LabelCol)));
+        DialogBody.Children.Add(MakeTwoColRow(
+            MakeFormField("角色", role, p.LabelCol),
+            MakeFormField("场景 / 车辆（选填）", scene, p.LabelCol)));
+        DialogBody.Children.Add(MakeTwoColRow(
+            MakeFormField("尝试次数", tries, p.LabelCol),
+            MakeFormField("复现次数", hits, p.LabelCol)));
+        DialogBody.Children.Add(MakeFormField("剩余问题或备注（选填，勿填私人信息）", note, p.LabelCol));
+    }
+
+    void BuildExportRescueOptionsBody(ComboBox id, CheckBox notes, CheckBox logs)
+    {
+        var p = RescueFormPalette();
+        DialogBody.Children.Clear();
+
+        var intro = Txt("核对救援编号，可下拉选择或填写历史编号。全零仅生成缺证报告；打包仅保存至本地目录，不会自动上传。", p.LabelCol, 13, false, true);
+        intro.LineHeight = 20;
+        intro.Margin = new Thickness(0, 0, 0, 10);
+        DialogBody.Children.Add(intro);
+
+        var idHdr = Txt("■ 1. 选择或填写救援编号", p.TitleCol, 12.5, true);
+        idHdr.Margin = new Thickness(0, 0, 0, 5);
+        DialogBody.Children.Add(idHdr);
+        id.Margin = new Thickness(0, 0, 0, 10);
+        DialogBody.Children.Add(id);
+
+        var optStack = new StackPanel();
+        var optHdr = Txt("■ 2. 本地导出内容选项", p.TitleCol, 12.5, true);
+        optHdr.Margin = new Thickness(0, 0, 0, 6);
+        optStack.Children.Add(optHdr);
+        notes.Margin = new Thickness(0, 0, 0, 4);
+        logs.Margin = new Thickness(0, 0, 0, 4);
+        optStack.Children.Add(notes);
+        optStack.Children.Add(logs);
+        var priv = Txt("⚠ 勾选原始日志或备注后，分享 ZIP 前请先检查其中的本机路径、联机或手写备注信息。", p.WarnCol, 12, false, true);
+        priv.Margin = new Thickness(2, 4, 0, 0);
+        optStack.Children.Add(priv);
+
+        DialogBody.Children.Add(new Border
+        {
+            Background = Ink(p.CardBg),
+            BorderBrush = Ink(p.CardBd),
+            BorderThickness = new Thickness(1),
+            Padding = new Thickness(10, 8, 10, 8),
+            Child = optStack
+        });
+    }
+
+    void BuildRescueZipPreviewBody(string manifestText)
+    {
+        var p = RescueFormPalette();
+        DialogBody.Children.Clear();
+
+        var headerLines = new List<string>();
+        var fileLines = new List<string>();
+        var warnLines = new List<string>();
+        foreach (string raw in manifestText.Replace("\r\n", "\n").Split('\n'))
+        {
+            string line = raw.TrimEnd();
+            if (line.Length == 0) continue;
+            string trim = line.TrimStart();
+            if (trim.Contains("⚠") || trim.Contains("[WARN]") || trim.Contains("未包含") ||
+                trim.Contains("缺少") || trim.Contains("缺证") || trim.Contains("隐私") || trim.Contains("敏感"))
+                warnLines.Add(line);
+            else if (trim.StartsWith("+ ") || trim.StartsWith("- ") || trim.StartsWith("• ") ||
+                     trim.EndsWith(".ini", StringComparison.OrdinalIgnoreCase) ||
+                     trim.EndsWith(".log", StringComparison.OrdinalIgnoreCase) ||
+                     trim.EndsWith(".json", StringComparison.OrdinalIgnoreCase) ||
+                     trim.EndsWith(".jsonl", StringComparison.OrdinalIgnoreCase) ||
+                     trim.EndsWith(".txt", StringComparison.OrdinalIgnoreCase) ||
+                     trim.EndsWith(".csv", StringComparison.OrdinalIgnoreCase) ||
+                     trim.Contains("\\") || trim.Contains("/"))
+                fileLines.Add(line);
+            else
+                headerLines.Add(line);
+        }
+
+        if (headerLines.Count > 0)
+        {
+            var hdrBox = new StackPanel();
+            hdrBox.Children.Add(Txt("■ 反馈包摘要", p.TitleCol, 12.5, true));
+            foreach (string l in headerLines)
+            {
+                var t = Txt(l, p.LabelCol, 12.5, false, true);
+                t.LineHeight = 19;
+                t.Margin = new Thickness(0, 2, 0, 0);
+                hdrBox.Children.Add(t);
+            }
+            DialogBody.Children.Add(new Border
+            {
+                Background = Ink(p.CardBg),
+                BorderBrush = Ink(p.CardBd),
+                BorderThickness = new Thickness(1),
+                Padding = new Thickness(10, 7, 10, 7),
+                Margin = new Thickness(0, 0, 0, 8),
+                Child = hdrBox
+            });
+        }
+
+        if (fileLines.Count > 0)
+        {
+            var filesBox = new StackPanel();
+            filesBox.Children.Add(Txt($"■ 拟写入文件清单（{fileLines.Count} 项）", p.GoodCol, 12.5, true));
+            foreach (string l in fileLines)
+            {
+                bool isPath = l.Contains(":\\") || l.StartsWith("\\\\");
+                var t = Txt("▸ " + l.TrimStart(), isPath ? p.PathCol : p.LabelCol, 12, false, true);
+                t.LineHeight = 18;
+                t.Margin = new Thickness(2, 2, 0, 0);
+                filesBox.Children.Add(t);
+            }
+            DialogBody.Children.Add(new Border
+            {
+                Background = Ink(p.CardBg),
+                BorderBrush = Ink(p.CardBd),
+                BorderThickness = new Thickness(1),
+                Padding = new Thickness(10, 7, 10, 7),
+                Margin = new Thickness(0, 0, 0, 8),
+                Child = filesBox
+            });
+        }
+
+        if (warnLines.Count > 0)
+        {
+            var warnBox = new StackPanel();
+            warnBox.Children.Add(Txt("▲ 隐私与缺项提醒", p.WarnCol, 12.5, true));
+            foreach (string l in warnLines)
+            {
+                var t = Txt("▸ " + l.TrimStart(), p.WarnCol, 12, false, true);
+                t.LineHeight = 18;
+                t.Margin = new Thickness(2, 2, 0, 0);
+                warnBox.Children.Add(t);
+            }
+            DialogBody.Children.Add(new Border
+            {
+                Background = Ink(DetailTokyoFrame ? "#231A26" : "#201006"),
+                BorderBrush = Ink(DetailTokyoFrame ? "#8E6454" : "#7A4818"),
+                BorderThickness = new Thickness(1),
+                Padding = new Thickness(10, 7, 10, 7),
+                Child = warnBox
+            });
+        }
+    }
+
+    void VisitRescue() => coordinator.FireAndForget(VisitRescueAsync);
+
+    async Task VisitRescueAsync()
+    {
+        if (RescueBusy || coordinator.HasActiveWrite || !host.EnableLiveDiskWorkflow || requesting || !Live || draft.Version == null)
+        {
+            RescueResult("请在可用目录完成救援安排。可直接生成本地反馈。");
+            return;
+        }
+        int page = scenePage;
+        long capturedEpoch = coordinator.Epoch;
+        var activeCopy = copy;
+        try
+        {
+            string bin = draft.Version.DirectoryPath;
+            var q = await RescueWork("读取本轮回执与回访历史", false,
+                ct => Task.Run(() => PluginTools.InterviewFor(bin, ct, activeCopy), ct));
+            if (page != scenePage || !coordinator.IsCurrent(capturedEpoch)) return;
+            ComboBox Choice(string[] values) => new() { ItemsSource = values, FontSize = 13.5 };
+            TextBox Field(int limit, string text = "") => new() {
+                MaxLength = limit, Text = text, FontSize = 13.5,
+                Style = (Style)Resources["EraFormTextBox"]
+            };
+            var symptom = Choice(PluginTools.Symptoms);
+            var answer = Choice(PluginTools.Answers);
+            var role = Choice(PluginTools.Roles);
+            role.SelectedIndex = 3;
+            var scene = Field(120);
+            var note = Field(400);
+            var tries = Field(9, "0");
+            var hits = Field(9, "0");
+            var bind = new CheckBox { Content = "确认对应局次 " + q.Session, IsEnabled = q.Session != "" };
+            var prior = q.History.GroupBy(v => (v.Attempt, v.Result.Session, v.Result.Action)).Select(g => g.Last()).ToArray();
+            var target = Choice(["新增本轮体验", .. prior.Select(v => $"更正第 {v.Number} 轮 {v.Result.Session} {v.Result.Action} · #{v.Revision}")]);
+            target.SelectedIndex = 0;
+            target.SelectionChanged += (_, _) => {
+                var old = target.SelectedIndex > 0 ? prior[target.SelectedIndex - 1].Result : null;
+                bind.IsChecked = false;
+                bind.IsEnabled = old == null && q.Session != "";
+                bind.Visibility = old == null ? Visibility.Visible : Visibility.Collapsed;
+                symptom.IsEnabled = old == null;
+                symptom.SelectedItem = old?.Action;
+                answer.SelectedItem = old?.Conclusion;
+                role.SelectedItem = old?.Role ?? "未知";
+                scene.Text = old?.Scene ?? "";
+                note.Text = old?.Actual ?? "";
+                tries.Text = (old?.Attempts ?? 0).ToString();
+                hits.Text = (old?.Reproduced ?? 0).ToString();
+            };
+            string[] historyLines = q.History.Select(v => $"第 {v.Number} 轮 · {v.Result.Action} {v.Result.Scene} {v.Result.Actual}").ToArray();
+            bool save = await OpenDialogAsync($"第 {q.Item.Round} 轮 · {q.Item.Policy}", EraDialogTone.Confirm, () =>
+                BuildVisitRescueBody(q.Observation, q.Table, historyLines, target, bind, symptom, answer, role, scene, tries, hits, note),
+                true, "保存并比较", "暂停", "⟦ 仅记录，不切换模式 ⟧");
+            if (!save || page != scenePage || !coordinator.IsCurrent(capturedEpoch)) return;
+            if (!int.TryParse(tries.Text, out int t) || !int.TryParse(hits.Text, out int h))
+                throw new FormatException("请输入整数次数。");
+            string action = symptom.Text, conclusion = answer.Text, where = scene.Text, who = role.Text, text = note.Text;
+            bool attach = bind.IsChecked == true;
+            var previous = target.SelectedIndex > 0 ? prior[target.SelectedIndex - 1] : null;
+            RescueResult(await RescueWork("核对并保存回访", true, _ => Task.Run(() =>
+                PluginTools.SaveVisit(bin, q, action, conclusion, where, who, t, h, text, attach, previous, activeCopy))));
+        }
+        catch (OperationCanceledException) { if (page == scenePage && !stopped) RescueResult("已取消读取回访。"); }
+        catch (Exception e) { if (page == scenePage && !stopped) RescueResult("回访未保存 · " + e.Message); }
+    }
+
+    void ExportRescue() => coordinator.FireAndForget(ExportRescueAsync);
+
+    async Task ExportRescueAsync()
+    {
+        if (RescueBusy || coordinator.HasActiveWrite || requesting || !host.EnableLiveDiskWorkflow) return;
+        int page = scenePage;
+        long capturedEpoch = coordinator.Epoch;
+        try
+        {
+            string? bin = EditingCopy ? null : gameBin ?? draft.Version?.DirectoryPath;
+            if (bin == null)
+            {
+                string? picked = PickFolder("选择游戏根目录或 Sources\\Bin（仅读取登记信息）");
+                if (picked != null) bin = PluginTools.ResolveUserSelectedBin(picked);
+            }
+            if (bin == null || page != scenePage || !coordinator.IsCurrent(capturedEpoch)) return;
+            var id = new ComboBox { IsEditable = true, MinWidth = 260, FontSize = 13.5 };
+            AutomationProperties.SetName(id, "救援编号");
+            try
+            {
+                var cases = await RescueWork("读取可用救援编号", false, ct => Task.Run(() => PluginTools.FeedbackCases(bin, ct), ct));
+                if (page != scenePage || !coordinator.IsCurrent(capturedEpoch)) return;
+                id.ItemsSource = cases.Select(x => x.ToString("N")).ToArray();
+                var current = cases.Contains(sceneId) ? sceneId : rescueState?.Last?.Case.Id ?? Guid.Empty;
+                id.Text = (cases.Contains(current) ? current : cases.Length == 1 ? cases[0] : Guid.Empty).ToString("N");
+            }
+            catch (OperationCanceledException) { if (page == scenePage && !stopped) RescueResult("已取消读取编号。"); return; }
+            catch (Exception) { if (page != scenePage || !coordinator.IsCurrent(capturedEpoch)) return; id.Text = Guid.Empty.ToString("N"); }
+            CheckBox Option(string label) => new() { Content = label };
+            var notes = Option("包含手写场景和备注（含更正前内容）");
+            var logs = Option("包含原始日志（可能有路径、联机信息）");
+            if (!await OpenDialogAsync("本地反馈 · 不上传", EraDialogTone.Warning, () =>
+                BuildExportRescueOptionsBody(id, notes, logs), true, "预览", "返回", "⟦ 导出反馈 ⟧")) return;
+            if (page != scenePage || !coordinator.IsCurrent(capturedEpoch)) return;
+            if (!Guid.TryParse(id.Text, out var key)) { RescueResult("救援编号格式错误"); return; }
+            var output = PickFolder("选择本地 ZIP 保存目录（游戏目录外或登记 Feedback）");
+            if (output == null || page != scenePage || !coordinator.IsCurrent(capturedEpoch)) return;
+
+            bool withNotes = notes.IsChecked == true, withLogs = logs.IsChecked == true;
+            RescueResult("正在核对反馈清单…");
+            var preview = await RescueWork("预览反馈清单", false, ct => PluginTools.PreviewRescuePackage(bin, output, key, withNotes, withLogs, cancel: ct));
+            if (!coordinator.IsCurrent(capturedEpoch) || page != scenePage || !RedOverlay.IsVisible) return;
+            if (!await OpenDialogAsync("确认生成本地 ZIP", EraDialogTone.Warning, () =>
+                BuildRescueZipPreviewBody(preview.Summary), true, "保存", "取消", "⟦ 清单核对 ⟧"))
+            {
+                if (page == scenePage && !stopped) RescueResult("已取消，未生成反馈包。");
+                return;
+            }
+            if (page == scenePage && coordinator.IsCurrent(capturedEpoch))
+            {
+                var result = await RescueWork("核对清单并写入 ZIP", true, _ => PluginTools.CreateRescuePackage(bin, output, key, withNotes, withLogs, preview.Digest));
+                if (page == scenePage && !stopped) RescueResult(result);
+            }
+        }
+        catch (OperationCanceledException) { if (page == scenePage && !stopped) RescueResult("已取消预览，未生成反馈包。"); }
+        catch (Exception e) { if (page == scenePage && !stopped) RescueResult("反馈未完成 · " + e.Message); }
+    }
+}

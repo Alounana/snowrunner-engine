@@ -1,0 +1,52 @@
+static int test_ice_life(void)
+{
+    int armed = ice_life_armed, solo = ice_solo, log = g_log_on, trace = g_trace_log, event = g_event_log;
+    int core = g_on[G_CORE], restore = g_ice_refreeze, diag = g_ice_diagnostic;
+    volatile unsigned *prev = g_phys_step_ptr;
+    unsigned step = 42;
+    g_phys_step_ptr = &step;
+    g_ice_diagnostic = 2;
+    g_ice_refreeze = 0;
+    ice_solo = g_log_on = g_trace_log = g_event_log = g_on[G_CORE] = 1;
+    ice_life_armed = 1;
+    int bad = !ice_life_on();
+    ice_solo = 0;
+    bad |= ice_life_on();
+    ice_solo = 1;
+    ice_life_armed = 0;
+    bad |= ice_life_on();
+    ice_life_armed = armed;
+    ice_solo = solo;
+    g_log_on = log;
+    g_trace_log = trace;
+    g_event_log = event;
+    g_on[G_CORE] = core;
+    g_ice_refreeze = restore;
+    g_ice_diagnostic = diag;
+    g_phys_step_ptr = prev;
+    if (bad) return 1;
+    uintptr_t body[80] = { 0 }, fixed[80] = { 0 }, world[10] = { 0 }, ci[12] = { 0 };
+    body[2] = fixed[2] = (uintptr_t)world;
+    world[7] = (uintptr_t)fixed;
+    ci[5] = (uintptr_t)body;
+    ci[6] = (uintptr_t)fixed;
+    fixed[44] = 5;
+    if (ice_life_fixed((uintptr_t)body, (uintptr_t)ci)) return 1;
+    ci[2] = body[37] = (uintptr_t)world;
+    if (!ice_life_fixed((uintptr_t)body, (uintptr_t)ci)) return 1;
+    fixed[2] = 0;
+    if (ice_life_fixed((uintptr_t)body, (uintptr_t)ci)) return 1;
+    IceLifeKey k = { .record = (uintptr_t)world, .plant = (uintptr_t)body, .body = (uintptr_t)body };
+    unsigned seq;
+    if (!ice_life_bind(&k, 1, 0, 0, &seq) || !k.gen) return 1;
+    unsigned gen = k.gen;
+    if (!ice_life_bind(&k, 0, 0, 1, &seq) || ice_life_bind(&k, 0, 0, 1, &seq) || !ice_life_bind(&k, 0, 0, 2, &seq))
+        return 1;
+    IceLifeKey exit_key = { .record = k.record };
+    if (!ice_life_bind(&exit_key, 0, 1, 0, &seq) || exit_key.gen != gen) return 1;
+    k.gen = 0;
+    if (!ice_life_bind(&k, 0, 0, 0, &seq) || k.gen) return 1;
+    if (!ice_life_bind(&k, 1, 0, 0, &seq) || k.gen == gen) return 1;
+    ice_life_bind(&exit_key, 0, 1, 0, &seq);
+    return 0;
+}

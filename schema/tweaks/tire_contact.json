@@ -1,0 +1,1963 @@
+{
+  "groups": [
+    {
+      "enum": "G_FALLEN_TREE",
+      "ini": "SmallFallenTreePass",
+      "default": 1
+    },
+    {
+      "enum": "G_TERRAIN_SMOOTH",
+      "ini": "TerrainContactSmooth",
+      "default": 1
+    },
+    {
+      "enum": "G_RUT_YIELD",
+      "ini": "RutYield",
+      "default": 1
+    },
+    {
+      "enum": "G_TERRAIN_TOI",
+      "ini": "TerrainToiFilter",
+      "default": 1
+    },
+    {
+      "enum": "G_IMPACT_RESHAPE",
+      "ini": "ImpactReshape",
+      "default": 1
+    },
+    {
+      "enum": "G_DEBRIS_IMPACT",
+      "ini": "DebrisImpactFix",
+      "default": 1
+    },
+    {
+      "enum": "G_WHEEL_SOFT_CLAMP",
+      "ini": "WheelSoftClamp",
+      "default": 1
+    },
+    {
+      "enum": "G_TIRE_PROG",
+      "ini": "TireProgressive",
+      "default": 1
+    },
+    {
+      "enum": "G_SEAM_WELD",
+      "ini": "SeamPseudoWeld",
+      "default": 1
+    },
+    {
+      "enum": "G_STATIC_SURF",
+      "ini": "StaticSurfaceFix",
+      "default": 1
+    },
+    {
+      "enum": "G_ASPHALT_SUPPORT",
+      "ini": "AsphaltSupport",
+      "default": 1
+    },
+    {
+      "enum": "G_HIGHWAY_FRIC",
+      "ini": "HighwayFrictionFix",
+      "default": 1
+    },
+    {
+      "enum": "G_STEER",
+      "ini": "SteerControl",
+      "default": 0
+    },
+    {
+      "enum": "G_ARTIC_STEER",
+      "ini": "ArticulatedSteer",
+      "default": 1
+    },
+    {
+      "enum": "G_CORNER_SLIP",
+      "ini": "CornerSlip",
+      "default": 1
+    }
+  ],
+  "fields": [
+    {
+      "key": "ImpactHardPenCap",
+      "field": "impact_hard_pen_cap",
+      "macro": "g_impact_hard_pen_cap",
+      "type": "float",
+      "kind": "float",
+      "default": 0.0025,
+      "min": 0.0005,
+      "max": 0.016,
+      "topology": false,
+      "ini_default": "0.0025"
+    },
+    {
+      "key": "ImpactLaunchVyThresh",
+      "field": "impact_launch_vy_thresh",
+      "macro": "g_impact_launch_vy_thresh",
+      "type": "float",
+      "kind": "float",
+      "default": 0.4,
+      "min": 0.15,
+      "max": 4.0,
+      "topology": false,
+      "ini_default": "0.40"
+    },
+    {
+      "key": "ImpactLaunchAngThresh",
+      "field": "impact_launch_ang_thresh",
+      "macro": "g_impact_launch_ang_thresh",
+      "type": "float",
+      "kind": "float",
+      "default": 0.55,
+      "min": 0.2,
+      "max": 6.0,
+      "topology": false,
+      "ini_default": "0.55"
+    },
+    {
+      "key": "ImpactBodyRise",
+      "field": "impact_body_rise",
+      "macro": "g_impact_body_rise",
+      "type": "int",
+      "kind": "bool",
+      "default": 1,
+      "min": 0.0,
+      "max": 1.0,
+      "topology": false,
+      "ini_default": "1"
+    },
+    {
+      "key": "ImpactLaunchDamp",
+      "field": "impact_launch_damp",
+      "macro": "g_impact_launch_damp",
+      "type": "float",
+      "kind": "float",
+      "default": 0.75,
+      "min": 0.0,
+      "max": 0.9,
+      "topology": false,
+      "ini_default": "0.75"
+    },
+    {
+      "key": "ImpactReboundDamp",
+      "field": "impact_rebound_damp",
+      "macro": "g_impact_rebound_damp",
+      "type": "float",
+      "kind": "float",
+      "default": 0.8,
+      "min": 0.0,
+      "max": 0.95,
+      "topology": false,
+      "ini_default": "0.80"
+    },
+    {
+      "key": "ImpactChassisFriction",
+      "field": "impact_chassis_fric",
+      "macro": "g_impact_chassis_fric",
+      "type": "float",
+      "kind": "float",
+      "default": 0.3,
+      "min": 0.05,
+      "max": 0.8,
+      "topology": false,
+      "ini_default": "0.30"
+    },
+    {
+      "key": "ImpactRotation",
+      "field": "impact_rotation",
+      "macro": "g_impact_rotation",
+      "type": "int",
+      "kind": "bool",
+      "default": 1,
+      "min": 0.0,
+      "max": 1.0,
+      "topology": false,
+      "ini_default": "1"
+    },
+    {
+      "key": "ImpactRotationScale",
+      "field": "impact_rotation_scale",
+      "macro": "g_impact_rotation_scale",
+      "type": "float",
+      "kind": "float",
+      "default": 1.0,
+      "min": 0.0,
+      "max": 5.0,
+      "topology": false,
+      "ini_default": "1.0"
+    },
+    {
+      "key": "ImpactSideFriction",
+      "field": "impact_side_friction",
+      "macro": "g_impact_side_friction",
+      "type": "int",
+      "kind": "bool",
+      "default": 1,
+      "min": 0.0,
+      "max": 1.0,
+      "topology": false,
+      "ini_default": "1"
+    },
+    {
+      "key": "ImpactWheelTerrainCap",
+      "field": "impact_wheel_terr_cap",
+      "macro": "g_impact_wheel_terr_cap",
+      "type": "float",
+      "kind": "float",
+      "default": 4.0,
+      "min": 1.0,
+      "max": 6.0,
+      "topology": false,
+      "ini_default": "4.00"
+    },
+    {
+      "key": "DebrisMaxMass",
+      "field": "debris_max_mass",
+      "macro": "g_debris_max_mass",
+      "type": "float",
+      "kind": "float",
+      "default": 500.0,
+      "min": 10.0,
+      "max": 5000.0,
+      "topology": false,
+      "ini_default": "500.0"
+    },
+    {
+      "key": "WheelStaticSoftMult",
+      "field": "wheel_static_soft_mult",
+      "macro": "g_wheel_static_soft_mult",
+      "type": "float",
+      "kind": "float",
+      "default": 10.0,
+      "min": 1.0,
+      "max": 10.0,
+      "topology": false,
+      "ini_default": "10.0"
+    },
+    {
+      "key": "WheelStaticImpCap",
+      "field": "wheel_static_imp_cap",
+      "macro": "g_wheel_static_imp_cap",
+      "type": "float",
+      "kind": "float",
+      "default": 3.0,
+      "min": 1.0,
+      "max": 5.0,
+      "topology": false,
+      "ini_default": "3.0"
+    },
+    {
+      "key": "TireProgStart",
+      "field": "tire_prog_start",
+      "macro": "g_tire_prog_start",
+      "type": "float",
+      "kind": "float",
+      "default": 0.08,
+      "min": 0.01,
+      "max": 0.25,
+      "topology": false,
+      "ini_default": "0.08"
+    },
+    {
+      "key": "TireProgFull",
+      "field": "tire_prog_full",
+      "macro": "g_tire_prog_full",
+      "type": "float",
+      "kind": "float",
+      "default": 0.22,
+      "min": 0.05,
+      "max": 0.5,
+      "topology": false,
+      "ini_default": "0.22"
+    },
+    {
+      "key": "TireProgStrength",
+      "field": "tire_prog_strength",
+      "macro": "g_tire_prog_strength",
+      "type": "float",
+      "kind": "float",
+      "default": 0.85,
+      "min": 0.0,
+      "max": 1.0,
+      "topology": false,
+      "ini_default": "0.85"
+    },
+    {
+      "key": "TireRimStopAccel",
+      "field": "tire_rim_stop_accel",
+      "macro": "g_tire_rim_stop_accel",
+      "type": "float",
+      "kind": "float",
+      "default": 60.0,
+      "min": 0.0,
+      "max": 300.0,
+      "topology": false,
+      "ini_default": "60.0"
+    },
+    {
+      "key": "SeamWeldCos",
+      "field": "seam_weld_cos",
+      "macro": "g_seam_weld_cos",
+      "type": "float",
+      "kind": "float",
+      "default": 0.88,
+      "min": 0.5,
+      "max": 0.98,
+      "topology": false,
+      "ini_default": "0.88"
+    },
+    {
+      "key": "SeamWeldStrength",
+      "field": "seam_weld_strength",
+      "macro": "g_seam_weld_strength",
+      "type": "float",
+      "kind": "float",
+      "default": 0.85,
+      "min": 0.0,
+      "max": 1.0,
+      "topology": false,
+      "ini_default": "0.85"
+    },
+    {
+      "key": "StaticSurfFriction",
+      "field": "static_surf_friction",
+      "macro": "g_static_surf_friction",
+      "type": "float",
+      "kind": "float",
+      "default": 0.9,
+      "min": 0.1,
+      "max": 3.0,
+      "topology": false,
+      "ini_default": "0.90"
+    },
+    {
+      "key": "StaticSurfRestitution",
+      "field": "static_surf_restitution",
+      "macro": "g_static_surf_restitution",
+      "type": "float",
+      "kind": "float",
+      "default": 0.03,
+      "min": 0.0,
+      "max": 1.0,
+      "topology": false,
+      "ini_default": "0.03"
+    },
+    {
+      "key": "StaticSurfFrictionFix",
+      "field": "static_surf_friction_fix",
+      "macro": "g_static_surf_friction_fix",
+      "type": "int",
+      "kind": "bool",
+      "default": 1,
+      "min": 0.0,
+      "max": 1.0,
+      "topology": false,
+      "ini_default": "1"
+    },
+    {
+      "key": "StaticSurfRestitutionFix",
+      "field": "static_surf_restitution_fix",
+      "macro": "g_static_surf_restitution_fix",
+      "type": "int",
+      "kind": "bool",
+      "default": 1,
+      "min": 0.0,
+      "max": 1.0,
+      "topology": false,
+      "ini_default": "1"
+    },
+    {
+      "key": "AsphaltSoftMult",
+      "field": "asphalt_soft_mult",
+      "macro": "g_asphalt_soft_mult",
+      "type": "float",
+      "kind": "float",
+      "default": 2.0,
+      "min": 1.0,
+      "max": 10.0,
+      "topology": false,
+      "ini_default": "2.0"
+    },
+    {
+      "key": "AsphaltSoftCap",
+      "field": "asphalt_soft_cap",
+      "macro": "g_asphalt_soft_cap",
+      "type": "float",
+      "kind": "float",
+      "default": 0.65,
+      "min": 0.15,
+      "max": 1.0,
+      "topology": false,
+      "ini_default": "0.65"
+    },
+    {
+      "key": "HighwayFricPeakMult",
+      "field": "hwy_fric_peak_mult",
+      "macro": "g_hwy_fric_peak_mult",
+      "type": "float",
+      "kind": "float",
+      "default": 2.2,
+      "min": 1.0,
+      "max": 6.0,
+      "topology": false,
+      "ini_default": "2.20"
+    },
+    {
+      "key": "HighwayFricPeakCap",
+      "field": "hwy_fric_peak_cap",
+      "macro": "g_hwy_fric_peak_cap",
+      "type": "float",
+      "kind": "float",
+      "default": 3.0,
+      "min": 1.0,
+      "max": 6.0,
+      "topology": false,
+      "ini_default": "3.00"
+    },
+    {
+      "key": "HighwayFricSlipFloor",
+      "field": "hwy_fric_slip_floor",
+      "macro": "g_hwy_fric_slip_floor",
+      "type": "float",
+      "kind": "float",
+      "default": 0.35,
+      "min": 0.0,
+      "max": 1.0,
+      "topology": false,
+      "ini_default": "0.35"
+    },
+    {
+      "key": "SteerLowSpeed",
+      "field": "steer_low_kmh",
+      "macro": "g_steer_low_kmh",
+      "type": "float",
+      "kind": "float",
+      "default": 15.0,
+      "min": 2.0,
+      "max": 40.0,
+      "topology": false,
+      "ini_default": "15.0"
+    },
+    {
+      "key": "SteerHighSpeed",
+      "field": "steer_high_kmh",
+      "macro": "g_steer_high_kmh",
+      "type": "float",
+      "kind": "float",
+      "default": 45.0,
+      "min": 20.0,
+      "max": 100.0,
+      "topology": false,
+      "ini_default": "45.0"
+    },
+    {
+      "key": "SteerHighMaxScale",
+      "field": "steer_high_max",
+      "macro": "g_steer_high_max",
+      "type": "float",
+      "kind": "float",
+      "default": 0.6,
+      "min": 0.25,
+      "max": 1.0,
+      "topology": false,
+      "ini_default": "0.60"
+    },
+    {
+      "key": "SteerHighRate",
+      "field": "steer_high_rate",
+      "macro": "g_steer_high_rate",
+      "type": "float",
+      "kind": "float",
+      "default": 0.55,
+      "min": 0.15,
+      "max": 5.0,
+      "topology": false,
+      "ini_default": "0.55"
+    },
+    {
+      "key": "SteerAngleLimit",
+      "field": "steer_angle_limit",
+      "macro": "g_steer_angle_limit",
+      "type": "int",
+      "kind": "bool",
+      "default": 1,
+      "min": 0.0,
+      "max": 1.0,
+      "topology": false,
+      "ini_default": "1"
+    },
+    {
+      "key": "SteerRateLimit",
+      "field": "steer_rate_limit",
+      "macro": "g_steer_rate_limit",
+      "type": "int",
+      "kind": "bool",
+      "default": 1,
+      "min": 0.0,
+      "max": 1.0,
+      "topology": false,
+      "ini_default": "1"
+    },
+    {
+      "key": "CornerSlipDrop",
+      "field": "corner_slip_drop",
+      "macro": "g_corner_slip_drop",
+      "type": "float",
+      "kind": "float",
+      "default": 0.28,
+      "min": 0.0,
+      "max": 0.6,
+      "topology": false,
+      "ini_default": "0.28"
+    },
+    {
+      "key": "CornerLatGripAsphalt",
+      "field": "corner_lat_asphalt",
+      "macro": "g_corner_lat_asphalt",
+      "type": "float",
+      "kind": "float",
+      "default": 1.0,
+      "min": 0.4,
+      "max": 2.0,
+      "topology": false,
+      "ini_default": "1.00"
+    },
+    {
+      "key": "CornerLatGripDirt",
+      "field": "corner_lat_dirt",
+      "macro": "g_corner_lat_dirt",
+      "type": "float",
+      "kind": "float",
+      "default": 0.95,
+      "min": 0.3,
+      "max": 1.8,
+      "topology": false,
+      "ini_default": "0.95"
+    },
+    {
+      "key": "ScoutDrift",
+      "field": "scout_drift_on",
+      "macro": "g_scout_drift_on",
+      "type": "int",
+      "kind": "bool",
+      "default": 1,
+      "min": 0.0,
+      "max": 1.0,
+      "topology": false,
+      "ini_default": "1"
+    },
+    {
+      "key": "ScoutDriftRearGrip",
+      "field": "scout_drift_rear",
+      "macro": "g_scout_drift_rear",
+      "type": "float",
+      "kind": "float",
+      "default": 0.5,
+      "min": 0.2,
+      "max": 0.85,
+      "topology": false,
+      "ini_default": "0.50"
+    },
+    {
+      "key": "TerrainFlow",
+      "field": "tflow_on",
+      "macro": "g_tflow_on",
+      "type": "int",
+      "kind": "bool",
+      "default": 1,
+      "min": 0.0,
+      "max": 1.0,
+      "topology": false,
+      "ini_default": "1"
+    },
+    {
+      "key": "TerrainFlowRecovery",
+      "field": "tflow_recovery",
+      "macro": "g_tflow_recovery",
+      "type": "int",
+      "kind": "bool",
+      "default": 1,
+      "min": 0.0,
+      "max": 1.0,
+      "topology": false,
+      "ini_default": "1"
+    },
+    {
+      "key": "TerrainFlowFastCarry",
+      "field": "tflow_fast_carry",
+      "macro": "g_tflow_fast_carry",
+      "type": "int",
+      "kind": "bool",
+      "default": 1,
+      "min": 0.0,
+      "max": 1.0,
+      "topology": false,
+      "ini_default": "1"
+    },
+    {
+      "key": "TerrainFlowFrontOnly",
+      "field": "tflow_front_only",
+      "macro": "g_tflow_front_only",
+      "type": "int",
+      "kind": "bool",
+      "default": 1,
+      "min": 0.0,
+      "max": 1.0,
+      "topology": false,
+      "ini_default": "1"
+    },
+    {
+      "key": "TerrainFlowLossOnly",
+      "field": "tflow_loss_only",
+      "macro": "g_tflow_loss_only",
+      "type": "int",
+      "kind": "bool",
+      "default": 1,
+      "min": 0.0,
+      "max": 1.0,
+      "topology": false,
+      "ini_default": "1"
+    },
+    {
+      "key": "TerrainFlowForward",
+      "field": "tflow_forward",
+      "macro": "g_tflow_forward",
+      "type": "int",
+      "kind": "bool",
+      "default": 1,
+      "min": 0.0,
+      "max": 1.0,
+      "topology": false,
+      "ini_default": "1"
+    },
+    {
+      "key": "TerrainFlowCarry",
+      "field": "tflow_carry",
+      "macro": "g_tflow_carry",
+      "type": "float",
+      "kind": "float",
+      "default": 0.78,
+      "min": 0.0,
+      "max": 0.95,
+      "topology": false,
+      "ini_default": "0.78"
+    },
+    {
+      "key": "TerrainFlowAntiStub",
+      "field": "tflow_anti_stub",
+      "macro": "g_tflow_anti_stub",
+      "type": "float",
+      "kind": "float",
+      "default": 0.38,
+      "min": 0.0,
+      "max": 0.95,
+      "topology": false,
+      "ini_default": "0.38"
+    },
+    {
+      "key": "TerrainFlowSoftFloor",
+      "field": "tflow_soft_floor",
+      "macro": "g_tflow_soft_floor",
+      "type": "float",
+      "kind": "float",
+      "default": 0.14,
+      "min": 0.0,
+      "max": 0.35,
+      "topology": false,
+      "ini_default": "0.14"
+    },
+    {
+      "key": "TerrainFlowNoseLift",
+      "field": "tflow_nose_lift",
+      "macro": "g_tflow_nose_lift",
+      "type": "float",
+      "kind": "float",
+      "default": 2.2,
+      "min": 0.0,
+      "max": 6.0,
+      "topology": false,
+      "ini_default": "2.20"
+    },
+    {
+      "key": "ChassisSkid",
+      "field": "chassis_skid_on",
+      "macro": "g_chassis_skid_on",
+      "type": "int",
+      "kind": "bool",
+      "default": 1,
+      "min": 0.0,
+      "max": 1.0,
+      "topology": true,
+      "ini_default": "1"
+    },
+    {
+      "key": "ChassisFloorAllowance",
+      "field": "chassis_floor_allow",
+      "macro": "g_chassis_floor_allow",
+      "type": "float",
+      "kind": "float",
+      "default": 0.15,
+      "min": 0.0,
+      "max": 0.25,
+      "topology": false,
+      "ini_default": "0.15"
+    },
+    {
+      "key": "ChassisSkidFriction",
+      "field": "chassis_skid_fric",
+      "macro": "g_chassis_skid_fric",
+      "type": "float",
+      "kind": "float",
+      "default": 0.05,
+      "min": 0.02,
+      "max": 0.5,
+      "topology": false,
+      "ini_default": "0.05"
+    },
+    {
+      "key": "ChassisSkidLift",
+      "field": "chassis_skid_lift",
+      "macro": "g_chassis_skid_lift",
+      "type": "float",
+      "kind": "float",
+      "default": 0.35,
+      "min": 0.0,
+      "max": 0.8,
+      "topology": false,
+      "ini_default": "0.35"
+    },
+    {
+      "key": "DirtSlopeYaw",
+      "field": "dirt_slope_yaw",
+      "macro": "g_dirt_slope_yaw",
+      "type": "int",
+      "kind": "bool",
+      "default": 1,
+      "min": 0.0,
+      "max": 1.0,
+      "topology": false,
+      "ini_default": "1"
+    },
+    {
+      "key": "DirtSlopeYawScale",
+      "field": "dirt_slope_yaw_scale",
+      "macro": "g_dirt_slope_yaw_scale",
+      "type": "float",
+      "kind": "float",
+      "default": 1.0,
+      "min": 0.0,
+      "max": 5.0,
+      "topology": false,
+      "ini_default": "1.0"
+    },
+    {
+      "key": "DirtSlopeSide",
+      "field": "dirt_slope_side",
+      "macro": "g_dirt_slope_side",
+      "type": "int",
+      "kind": "bool",
+      "default": 1,
+      "min": 0.0,
+      "max": 1.0,
+      "topology": false,
+      "ini_default": "1"
+    },
+    {
+      "key": "DirtSlopeSideScale",
+      "field": "dirt_slope_side_scale",
+      "macro": "g_dirt_slope_side_scale",
+      "type": "float",
+      "kind": "float",
+      "default": 1.0,
+      "min": 0.0,
+      "max": 5.0,
+      "topology": false,
+      "ini_default": "1.0"
+    },
+    {
+      "key": "DirtSlopeRollback",
+      "field": "dirt_slope_rollback",
+      "macro": "g_dirt_slope_rollback",
+      "type": "int",
+      "kind": "bool",
+      "default": 1,
+      "min": 0.0,
+      "max": 1.0,
+      "topology": false,
+      "ini_default": "1"
+    },
+    {
+      "key": "DirtSlopeRollbackRatio",
+      "field": "dirt_slope_rollback_ratio",
+      "macro": "g_dirt_slope_rollback_ratio",
+      "type": "float",
+      "kind": "float",
+      "default": 0.95,
+      "min": 0.0,
+      "max": 1.0,
+      "topology": false,
+      "ini_default": "0.95"
+    },
+    {
+      "key": "DirtSlopeLift",
+      "field": "dirt_slope_lift",
+      "macro": "g_dirt_slope_lift",
+      "type": "int",
+      "kind": "bool",
+      "default": 1,
+      "min": 0.0,
+      "max": 1.0,
+      "topology": false,
+      "ini_default": "1"
+    },
+    {
+      "key": "DirtSlopeLiftScale",
+      "field": "dirt_slope_lift_scale",
+      "macro": "g_dirt_slope_lift_scale",
+      "type": "float",
+      "kind": "float",
+      "default": 1.0,
+      "min": 0.0,
+      "max": 3.0,
+      "topology": false,
+      "ini_default": "1.0"
+    },
+    {
+      "key": "DirtSlopeCarry",
+      "field": "dirt_slope_carry",
+      "macro": "g_dirt_slope_carry",
+      "type": "int",
+      "kind": "bool",
+      "default": 1,
+      "min": 0.0,
+      "max": 1.0,
+      "topology": false,
+      "ini_default": "1"
+    },
+    {
+      "key": "DirtSlopeCarryScale",
+      "field": "dirt_slope_carry_scale",
+      "macro": "g_dirt_slope_carry_scale",
+      "type": "float",
+      "kind": "float",
+      "default": 1.0,
+      "min": 0.0,
+      "max": 5.0,
+      "topology": false,
+      "ini_default": "1.0"
+    }
+  ],
+  "ini_blocks": {
+    "impact_reshape": [
+      {
+        "kind": "comment",
+        "lines": [
+          "",
+          "; 碰撞反作用力重塑（默认 1 开启，60Hz/240Hz 通用，与 240Hz 模块零冲突）：",
+          ";   1) 截断硬接触 0..16.67 mm 的 +2.40 m/s 伪弹性排斥尖峰并消除悬崖；",
+          ";   2) 清零车体/轮胎（含 TOI）碰撞静态面弹性，撞击/滑动时压低车体摩擦防撑杆跳（不截断刚体阻挡脉冲，绝不卡墙穿模）；",
+          ";   3) 45ms 滑动基线 + 撞后倒弹逆向吸收 + 多节车架同步阻尼，消平大车撞坡/撞墙反方向弹飞动能，不卡墙不吞轮；",
+          ";   4) 轮胎深压地形（>=25% R）极端脉冲平滑封顶。"
+        ]
+      },
+      {
+        "kind": "group",
+        "enum": "G_IMPACT_RESHAPE"
+      },
+      {
+        "kind": "comment",
+        "lines": [
+          "",
+          "; 地图预置小倒木允许车身和车轮穿过。设为 0 恢复原版碰撞，不调整立树和绞盘。"
+        ]
+      },
+      {
+        "kind": "group",
+        "enum": "G_FALLEN_TREE"
+      },
+      {
+        "kind": "comment",
+        "lines": [
+          "; 硬接触单步回弹穿透阈值（默认 0.0025 米，范围 0.0005 - 0.0160）：越小硬碰撞弹跳尖峰越弱"
+        ]
+      },
+      {
+        "kind": "field",
+        "key": "ImpactHardPenCap"
+      },
+      {
+        "kind": "comment",
+        "lines": [
+          "; 触发弹飞吸收的 45ms 滑窗向上突增速度门槛（默认 0.40 m/s，范围 0.15 - 4.00）"
+        ]
+      },
+      {
+        "kind": "field",
+        "key": "ImpactLaunchVyThresh"
+      },
+      {
+        "kind": "comment",
+        "lines": [
+          "; 触发弹飞吸收的 45ms 滑窗角速度突增门槛（默认 0.55 rad/s，范围 0.20 - 6.00）"
+        ]
+      },
+      {
+        "kind": "field",
+        "key": "ImpactLaunchAngThresh"
+      },
+      {
+        "kind": "comment",
+        "lines": [
+          "; 超出门槛的撞击向上/角速度弹飞吸收比例（默认 0.75，范围 0.00 - 0.90）：越大吸收越多"
+        ]
+      },
+      {
+        "kind": "field",
+        "key": "ImpactLaunchDamp"
+      },
+      {
+        "kind": "comment",
+        "lines": [
+          "; 主车架直接受撞后，只吸收超出坡面随动的上冲。依赖 ImpactReshape，0 恢复原弹飞抑制。"
+        ]
+      },
+      {
+        "kind": "field",
+        "key": "ImpactBodyRise"
+      },
+      {
+        "kind": "comment",
+        "lines": [
+          "; 撞后水平反方向弹退吸收比例（默认 0.80，范围 0.00 - 0.95）：专门抑制下坡撞土坡/障碍反方向弹飞"
+        ]
+      },
+      {
+        "kind": "field",
+        "key": "ImpactReboundDamp"
+      },
+      {
+        "kind": "comment",
+        "lines": [
+          "; 车体撞击/滑动时的静态面摩擦上限（默认 0.30，范围 0.05 - 0.80）：压低侧擦挂墙撑杆跳与翻车趋势"
+        ]
+      },
+      {
+        "kind": "field",
+        "key": "ImpactChassisFriction"
+      },
+      {
+        "kind": "comment",
+        "lines": [
+          "; 撞击后抑制翻滚和俯仰，依赖 ImpactReshape（默认 1，0 关闭）"
+        ]
+      },
+      {
+        "kind": "field",
+        "key": "ImpactRotation"
+      },
+      {
+        "kind": "comment",
+        "lines": [
+          "; 旋转抑制相对 ImpactLaunchDamp 的倍率，保留单步限幅（默认 1.0，范围 0.0 - 5.0）"
+        ]
+      },
+      {
+        "kind": "field",
+        "key": "ImpactRotationScale"
+      },
+      {
+        "kind": "comment",
+        "lines": [
+          "; 限制侧擦摩擦，依赖 ImpactReshape，不改变底盘护板（默认 1，0 关闭）"
+        ]
+      },
+      {
+        "kind": "field",
+        "key": "ImpactSideFriction"
+      },
+      {
+        "kind": "comment",
+        "lines": [
+          "; 轮胎压入地形 >=25% R 时的等效 u 上限（默认 4.00，范围 1.00 - 6.00）：封顶深压地形极端反冲"
+        ]
+      },
+      {
+        "kind": "field",
+        "key": "ImpactWheelTerrainCap"
+      }
+    ],
+    "debris_soft_clamp": [
+      {
+        "kind": "comment",
+        "lines": [
+          "; 2. 动态碎石/小树枝擦碰防暴毙（默认 1）：",
+          ";    修复原版撞小质量动态物体按 3D 全速度而非撞击法向速度计算伤害的 Bug，并按质量比衰减。"
+        ]
+      },
+      {
+        "kind": "group",
+        "enum": "G_DEBRIS_IMPACT"
+      },
+      {
+        "kind": "comment",
+        "lines": [
+          "; 触发碎石/树枝防暴毙修正的动态物体质量上限（默认 500.0 kg，范围 10.0 - 5000.0）：小于该质量的动态杂物触发修正（共用下方夹紧）"
+        ]
+      },
+      {
+        "kind": "field",
+        "key": "DebrisMaxMass"
+      },
+      {
+        "kind": "comment",
+        "lines": [
+          "; 3. 车轮深陷碎石/树枝/静物防无限冲量弹飞（默认 1）：",
+          ";    防止小树枝/碎石/桥缝尖端深刺入轮胎 >=25% 时把 m_maxImpulsePerStep 设为 0（无上限）导致平坦路面悬架突然炸弹。"
+        ]
+      },
+      {
+        "kind": "group",
+        "enum": "G_WHEEL_SOFT_CLAMP"
+      },
+      {
+        "kind": "comment",
+        "lines": [
+          "; 硬质非地形静态物硬化倍率（默认 10.0 = 原版静态硬度，范围 1.0 - 10.0）：控制车库地板/路肩等接触柔度（调小会偏软下沉）"
+        ]
+      },
+      {
+        "kind": "field",
+        "key": "WheelStaticSoftMult"
+      },
+      {
+        "kind": "comment",
+        "lines": [
+          "; 静物表面深压 >=25% R 时冲量天花板（默认 3.0× = 75% R，范围 1.0 - 5.0）：保持有限物理上限消除无限冲量炸车"
+        ]
+      },
+      {
+        "kind": "field",
+        "key": "WheelStaticImpCap"
+      }
+    ],
+    "tire_seam": [
+      {
+        "kind": "comment",
+        "lines": [
+          "",
+          "; ----------------------------------------------------------------------------",
+          "; 【十四、联机核心网码与远端同步模块 / Co-op Netcode & Sync】",
+          "; ----------------------------------------------------------------------------",
+          "; 注：CoopNetFix / CoopSyncFix 及相关参数已独立迁出至 SR_Coop.ini（SR_Coop 模块，Ctrl+F8 单独 A/B 切换）。",
+          "",
+          "; ----------------------------------------------------------------------------",
+          "; 【十六、渐进胎壁刚度 + 轮毂止点 & 桥缝伪边缘软焊接 / Tire Progressive & Seam Pseudo-Weld】",
+          "; ----------------------------------------------------------------------------",
+          "; 1. 渐进胎壁刚度 + 轮毂弹性止点（TireProgressive，默认 1）：",
+          ";    仅作用于静态网格（桥梁/车库/岩石）与铺装公路覆盖层（IsStaticSoil），完全排除野外裸土/泥雪高程地形以保留 100% 越野轮胎冗余；",
+          ";    浅压保持原版软度，深压逐步增强垂向支撑与轮毂弹性托底，消除柏油路/桥面重载穿模。"
+        ]
+      },
+      {
+        "kind": "group",
+        "enum": "G_TIRE_PROG"
+      },
+      {
+        "kind": "comment",
+        "lines": [
+          "; 开始渐进增硬的真实胎冠压入比例（默认 0.08 = 8% 胎径，范围 0.01 - 0.25）：<= 此压深完全保留 100% 原版胎软度"
+        ]
+      },
+      {
+        "kind": "field",
+        "key": "TireProgStart"
+      },
+      {
+        "kind": "comment",
+        "lines": [
+          "; 达到最大胎壁硬化与轮毂止点的压入比例（默认 0.22 = 22% 胎径，范围 0.05 - 0.50）"
+        ]
+      },
+      {
+        "kind": "field",
+        "key": "TireProgFull"
+      },
+      {
+        "kind": "comment",
+        "lines": [
+          "; 满压时叠加补强比例（默认 0.85，范围 0.00 - 1.00）：向 1.0 硬支撑逼近的比例，0.85 兼具支撑力与余量"
+        ]
+      },
+      {
+        "kind": "field",
+        "key": "TireProgStrength"
+      },
+      {
+        "kind": "comment",
+        "lines": [
+          "; 轮毂弹性止点峰值加速度上限（默认 60.0 m/s^2，范围 0.0 - 300.0）：防止重载单轮压扁直接穿进桥面或土层"
+        ]
+      },
+      {
+        "kind": "field",
+        "key": "TireRimStopAccel"
+      },
+      {
+        "kind": "comment",
+        "lines": [
+          "; TerrainContactSmooth（默认 1）按实时地形平滑玩家轮胎接触法线，陡坡、近竖直坎边和深压时逐渐退让。",
+          "; RutYield（默认 1）随 TerrainContactSmooth 生效。干土转向出浅辙时减轻土棱回推，短时保留同车压过的效果。关闭可单独对比。不会修改地图。",
+          "; TerrainToiFilter（默认 1）仅拦截当前玩家车轮与高度场之间的 TOI 入队，桥梁、岩石和底盘保留原碰撞。"
+        ]
+      },
+      {
+        "kind": "group",
+        "enum": "G_TERRAIN_SMOOTH"
+      },
+      {
+        "kind": "group",
+        "enum": "G_RUT_YIELD"
+      },
+      {
+        "kind": "group",
+        "enum": "G_TERRAIN_TOI"
+      },
+      {
+        "kind": "comment",
+        "lines": [
+          "; 2. 桥缝/公路伪边缘运行时软焊接（SeamPseudoWeld，默认 1）：",
+          ";    仅对静态网格（桥梁/水泥板/车库）与铺装公路（IsStaticSoil）上、轮胎底部浅压滚动时冒出的异常偏斜伪边缘法线，",
+          ";    平滑偏转回轮胎径向法线并同步修正分离速度，消除平路/桥缝鬼畜爆胎与炸悬架。"
+        ]
+      },
+      {
+        "kind": "group",
+        "enum": "G_SEAM_WELD"
+      },
+      {
+        "kind": "comment",
+        "lines": [
+          "; 触发伪边缘过滤的法线夹角余弦阈值（默认 0.88，范围 0.50 - 0.98）：越接近 1.0 判定越严格、仅过滤最明显的接缝错位"
+        ]
+      },
+      {
+        "kind": "field",
+        "key": "SeamWeldCos"
+      },
+      {
+        "kind": "comment",
+        "lines": [
+          "; 伪边缘法线拉回轮胎径向的融合强度（默认 0.85，范围 0.00 - 1.00）：越大桥缝越平顺不咯噔，同时保留真实台阶阻挡"
+        ]
+      },
+      {
+        "kind": "field",
+        "key": "SeamWeldStrength"
+      }
+    ],
+    "static_asphalt_highway": [
+      {
+        "kind": "comment",
+        "lines": [
+          "",
+          "; ----------------------------------------------------------------------------",
+          "; 【十七、静态岩石/木桥去肥皂去弹跳 & 铺装公路独立支撑 / StaticSurfaceFix, AsphaltSupport & HighwayFrictionFix】",
+          "; ----------------------------------------------------------------------------",
+          "; 1. 静态模型默认肥皂摩擦与橡皮球弹跳修复（StaticSurfaceFix，默认 1）：",
+          ";    仅升级未在 XML 中显式指定材质参数的静态网格（MOTION_FIXED 且 mass<=0，保留冰面/自定义 XML 值），",
+          ";    修正 Havok 构造函数默认 friction=0.50（木桥滑如肥皂）/ restitution=0.40（岩石弹跳如橡皮球）。"
+        ]
+      },
+      {
+        "kind": "group",
+        "enum": "G_STATIC_SURF"
+      },
+      {
+        "kind": "comment",
+        "lines": [
+          "; 静态无标注模型默认摩擦系数（默认 0.90，范围 0.10 - 3.00；原版 0.50）：提升干木桥/混凝土板/岩石正常咬地抓地"
+        ]
+      },
+      {
+        "kind": "field",
+        "key": "StaticSurfFriction"
+      },
+      {
+        "kind": "comment",
+        "lines": [
+          "; 静态无标注模型默认恢复弹性系数（默认 0.03，范围 0.00 - 1.00；原版 0.40）：消除碾压岩石与上桥时的无故蹦跳"
+        ]
+      },
+      {
+        "kind": "field",
+        "key": "StaticSurfRestitution"
+      },
+      {
+        "kind": "comment",
+        "lines": [
+          "; StaticSurfaceFix 下独立修正静态表面摩擦（默认 1，0 关闭）"
+        ]
+      },
+      {
+        "kind": "field",
+        "key": "StaticSurfFrictionFix"
+      },
+      {
+        "kind": "comment",
+        "lines": [
+          "; StaticSurfaceFix 下独立修正回弹。关闭保留原接触值，ImpactReshape 仍可清零回弹（默认 1，0 关闭）"
+        ]
+      },
+      {
+        "kind": "field",
+        "key": "StaticSurfRestitutionFix"
+      },
+      {
+        "kind": "comment",
+        "lines": [
+          "; 2. 铺装公路（cdt IsStaticSoil）独立浅压支撑增强（AsphaltSupport，默认 1）：",
+          ";    仅在带 property 119 的 Layer 1 铺装路面覆盖层上适度硬化基础支撑，不碰野外泥土/雪地高程地形。"
+        ]
+      },
+      {
+        "kind": "group",
+        "enum": "G_ASPHALT_SUPPORT"
+      },
+      {
+        "kind": "comment",
+        "lines": [
+          "; 铺装公路基础软度 m_tau 硬化倍率（默认 2.0，范围 1.0 - 10.0）：减少满载卡车驶上沥青公路时的路面下陷发飘"
+        ]
+      },
+      {
+        "kind": "field",
+        "key": "AsphaltSoftMult"
+      },
+      {
+        "kind": "comment",
+        "lines": [
+          "; 铺装公路浅压硬化上限封顶（默认 0.65，范围 0.15 - 1.00）：防止路面过硬变成刚体颠簸（保留路肩胶胎感）"
+        ]
+      },
+      {
+        "kind": "field",
+        "key": "AsphaltSoftCap"
+      },
+      {
+        "kind": "comment",
+        "lines": [
+          "; 3. 高速公路“6.0 摩擦悬崖”与颠簸失抓修复（HighwayFrictionFix，默认 1）：",
+          ";    改用路面切平面 2D 速度投影消除压坑垂直弹跳（vy）拉低抓地，按胎质比例取代原版一律 6.0 峰值，",
+          ";    并在大侧滑时保留可控抓地过渡，避免高速稍微一偏方向就从 6.0 雪崩摔成失控甩尾。"
+        ]
+      },
+      {
+        "kind": "group",
+        "enum": "G_HIGHWAY_FRIC"
+      },
+      {
+        "kind": "comment",
+        "lines": [
+          "; 高速柏油峰值摩擦按胎质基础摩擦的放大倍率（默认 2.20，范围 1.00 - 6.00）"
+        ]
+      },
+      {
+        "kind": "field",
+        "key": "HighwayFricPeakMult"
+      },
+      {
+        "kind": "comment",
+        "lines": [
+          "; 高速柏油峰值摩擦绝对上限封顶（默认 3.00，范围 1.00 - 6.00；原版一律 6.00）：数值更低转弯更难直接翘轮撬翻"
+        ]
+      },
+      {
+        "kind": "field",
+        "key": "HighwayFricPeakCap"
+      },
+      {
+        "kind": "comment",
+        "lines": [
+          "; 大侧滑时轮胎横向抓地力过渡保底比例（默认 0.35，范围 0.00 - 1.00）：防止大角度甩尾时摩擦力骤降到底失控打转"
+        ]
+      },
+      {
+        "kind": "field",
+        "key": "HighwayFricSlipFloor"
+      }
+    ],
+    "steer_corner": [
+      {
+        "kind": "comment",
+        "lines": [
+          "",
+          "; ----------------------------------------------------------------------------",
+          "; 【十九、高速车速感应转向、弯道横滑泄力与起步防窜 / Steering, CornerSlip & Launch】",
+          "; （已从 240Hz 模块迁移至本插件，同时兼容 60Hz 原版与 240Hz 模块）",
+          "; ----------------------------------------------------------------------------",
+          "; 车速感应转向限舵开关（默认 0 关闭）：低速保持 100% 满舵灵活，高速自动放缓进弯打舵角速度并收紧最大舵角，回正保留 3 倍快释救车。"
+        ]
+      },
+      {
+        "kind": "group",
+        "enum": "G_STEER"
+      },
+      {
+        "kind": "comment",
+        "lines": [
+          "; 保持 100% 满舵与满速的低速上限（默认 15.0 km/h，范围 2.0 - 40.0）：低于此速绝不干涉越野/倒库窄道打轮"
+        ]
+      },
+      {
+        "kind": "field",
+        "key": "SteerLowSpeed"
+      },
+      {
+        "kind": "comment",
+        "lines": [
+          "; 转向限制达到目标强度的车速阈值（默认 45.0 km/h，范围 20.0 - 100.0）：Low->High 之间随车速平滑过渡"
+        ]
+      },
+      {
+        "kind": "field",
+        "key": "SteerHighSpeed"
+      },
+      {
+        "kind": "comment",
+        "lines": [
+          "; >= SteerHighSpeed 时的最大舵角缩放比（默认 0.60，范围 0.25 - 1.00）：0.60 = 高速收紧到 60% 舵角防猛拐甩翻；1.00 = 不减最大舵角"
+        ]
+      },
+      {
+        "kind": "field",
+        "key": "SteerHighMaxScale"
+      },
+      {
+        "kind": "comment",
+        "lines": [
+          "; >= SteerHighSpeed 时的进弯最大打舵角速度（默认 0.55 rad/s，范围 0.15 - 5.00）：越小键盘高速点按越不贼（反打回正永远保留 3× 快释）"
+        ]
+      },
+      {
+        "kind": "field",
+        "key": "SteerHighRate"
+      },
+      {
+        "kind": "comment",
+        "lines": [
+          "; SteerControl 下高速缩小普通车最大舵角，不影响铰接车（默认 1，0 关闭）"
+        ]
+      },
+      {
+        "kind": "field",
+        "key": "SteerAngleLimit"
+      },
+      {
+        "kind": "comment",
+        "lines": [
+          "; SteerControl 下高速限制普通车打舵速率，关闭后直接跟随目标舵角，不影响铰接车（默认 1，0 关闭）"
+        ]
+      },
+      {
+        "kind": "field",
+        "key": "SteerRateLimit"
+      },
+      {
+        "kind": "comment",
+        "lines": [
+          "; 折腰转向车（CAT 745C / Azov 42-20 / Kirovets 等）车速感应限舵开关（默认 1 开启，直接复用上方 Steer* 速度与舵角参数）："
+        ]
+      },
+      {
+        "kind": "group",
+        "enum": "G_ARTIC_STEER"
+      },
+      {
+        "kind": "comment",
+        "lines": [
+          "",
+          "; 轮胎摩擦椭圆与土路行驶（默认 1）。30 km/h 及以下不削减侧向抓地，30～60 km/h 线性渐入至原强度。按轮胎侧偏、空转和泥水深度调整，冰面、倒车和深泥水退让。",
+          ";   保留纵向牵引上限。TerrainContactSmooth 开启时，玩家车轮滚过干土地形的细碎起伏会额外缓冲。"
+        ]
+      },
+      {
+        "kind": "group",
+        "enum": "G_CORNER_SLIP"
+      },
+      {
+        "kind": "comment",
+        "lines": [
+          "; 过弯泄力（默认 0.28，范围 0.00 - 0.60）。越大越容易带油起滑。设 0 保留路面差异、手刹和侧翻保护。"
+        ]
+      },
+      {
+        "kind": "field",
+        "key": "CornerSlipDrop"
+      },
+      {
+        "kind": "comment",
+        "lines": [
+          "; 干柏油路面基准横向抓地系数（默认 1.00 G，对应原版全地形胎 BFA=1.5 基准，范围 0.40 - 2.00）：实际极限按 sqrt(BFA/1.5) 随胎质缩放"
+        ]
+      },
+      {
+        "kind": "field",
+        "key": "CornerLatGripAsphalt"
+      },
+      {
+        "kind": "comment",
+        "lines": [
+          "; 干土路/碎石路面基准横向抓地系数（默认 0.95 G，对应原版越野/泥胎 BF=2.0 基准，范围 0.30 - 1.80）：实际极限按 sqrt(BF/2.0) 随胎质缩放"
+        ]
+      },
+      {
+        "kind": "field",
+        "key": "CornerLatGripDirt"
+      },
+      {
+        "kind": "comment",
+        "lines": [
+          "; 搜寻车额外动力甩尾与手刹漂移（默认 1）。普通卡车仍保留按轮胎实际滑移计算的过弯泄力。"
+        ]
+      },
+      {
+        "kind": "field",
+        "key": "ScoutDrift"
+      },
+      {
+        "kind": "comment",
+        "lines": [
+          "; 小车起漂时后轴横向抓地比例系数（默认 0.50，范围 0.20 - 0.85）：相对当前轮胎 base_lat 的比例，越小越易拉出漂移角"
+        ]
+      },
+      {
+        "kind": "field",
+        "key": "ScoutDriftRearGrip"
+      }
+    ],
+    "terrain_flow": [
+      {
+        "kind": "comment",
+        "lines": [
+          "",
+          "; *** Launch / LaunchMinScale / LaunchRampAngVel / ShiftKickScale 已迁回 240Hz.ini ***",
+          "",
+          "; ----------------------------------------------------------------------------",
+          "; 【二十、软悬挂越野防磕停与地形顺滑通过 / TerrainFlow】",
+          "; ----------------------------------------------------------------------------",
+          "; 针对极软悬挂车辆在大起伏/沟坎/下坡接平处前轮打底并被前杠或地形反力瞬间逼停的问题（默认 1 开启，强力顺滑预设）：",
+          ";   A 层（深压缩防崩溃）+ B 层（真撞墙射线识别 + 油门顺滑保速防逼停 + 轻微抬头）+ C 层（可滚过凹凸的向后反力偏转滑过）。"
+        ]
+      },
+      {
+        "kind": "field",
+        "key": "TerrainFlow"
+      },
+      {
+        "kind": "comment",
+        "lines": [
+          "; 越坎水平补速和短时稳向（默认 1，可热切）。设 0 同时关闭擦坡前向补速，保留脱坑上抬、抬头和接触修正。"
+        ]
+      },
+      {
+        "kind": "field",
+        "key": "TerrainFlowForward"
+      },
+      {
+        "kind": "comment",
+        "lines": [
+          "; 车速已自行回升时削减后续水平补速。依赖 TerrainFlowForward，0 恢复原补速。"
+        ]
+      },
+      {
+        "kind": "field",
+        "key": "TerrainFlowRecovery"
+      },
+      {
+        "kind": "comment",
+        "lines": [
+          "; 高速直行给油遇阻时提前用掉部分已有补速额度，单步最多多补 25%。依赖 TerrainFlowForward，0 恢复 R4.8。"
+        ]
+      },
+      {
+        "kind": "field",
+        "key": "TerrainFlowFastCarry"
+      },
+      {
+        "kind": "comment",
+        "lines": [
+          "; 默认开启。前轴触底增强仅沿用前轴压缩记忆，一般越坎仍看全车。0 保持原行为。"
+        ]
+      },
+      {
+        "kind": "field",
+        "key": "TerrainFlowFrontOnly"
+      },
+      {
+        "kind": "comment",
+        "lines": [
+          "; 默认开启。纵向越坎仅按新增掉速补偿，历史均速只能限制释放。0 恢复原保速逻辑。"
+        ]
+      },
+      {
+        "kind": "field",
+        "key": "TerrainFlowLossOnly"
+      },
+      {
+        "kind": "comment",
+        "lines": [
+          "; 带油越坎时分步补回损失的速度（默认比例 0.78，范围 0.00 - 0.95）。短时参考入坎前行进方向，转向时让出控制。"
+        ]
+      },
+      {
+        "kind": "field",
+        "key": "TerrainFlowCarry"
+      },
+      {
+        "kind": "comment",
+        "lines": [
+          "; 车轮底部磕碰向后顶胎法线向轮轴上方滑过偏转力度（默认 0.38，范围 0.00 - 0.95）"
+        ]
+      },
+      {
+        "kind": "field",
+        "key": "TerrainFlowAntiStub"
+      },
+      {
+        "kind": "comment",
+        "lines": [
+          "; 极软悬挂深压缩末段（>62% 行程）绝对刚度保底（默认 0.14，范围 0.00 - 0.35）"
+        ]
+      },
+      {
+        "kind": "field",
+        "key": "TerrainFlowSoftFloor"
+      },
+      {
+        "kind": "comment",
+        "lines": [
+          "; 前轴深压缩急冲抬头抗点头扭矩上限（默认 2.20 rad/s²，范围 0.00 - 6.00）"
+        ]
+      },
+      {
+        "kind": "field",
+        "key": "TerrainFlowNoseLift"
+      }
+    ],
+    "chassis_skid": [
+      {
+        "kind": "comment",
+        "lines": [
+          "",
+          "; ----------------------------------------------------------------------------",
+          "; 【二十一、底盘地板容差与护板滑行 / ChassisSkid】",
+          "; ----------------------------------------------------------------------------",
+          "; 底盘护板单步冲量上限随实际物理步长连续缩放，60 和 240 Hz 沿用原有标定。",
+          "; 解决长前悬/矮下巴车前杠或腹板磕地瞬间拍死的问题（仅作用于行驶中正立车身接触地面/斜坡，不影响撞墙/撞树/停车/翻车）："
+        ]
+      },
+      {
+        "kind": "field",
+        "key": "ChassisSkid"
+      },
+      {
+        "kind": "comment",
+        "lines": [
+          "; 土路/泥地等地形地板缓冲容量（默认 0.15 米，范围 0.00 - 0.25；硬岩/桥面自动缩至 0.65 倍）"
+        ]
+      },
+      {
+        "kind": "field",
+        "key": "ChassisFloorAllowance"
+      },
+      {
+        "kind": "comment",
+        "lines": [
+          "; 底盘/前杠触地护板滑行摩擦上限（默认 0.05，范围 0.02 - 0.50；原版约 0.50-0.90）"
+        ]
+      },
+      {
+        "kind": "field",
+        "key": "ChassisSkidFriction"
+      },
+      {
+        "kind": "comment",
+        "lines": [
+          "; 前杠顶到土坡棱角时的轻度上滑法线引导（默认 0.35，范围 0.00 - 0.80；严格封顶 <=+0.18 防弹飞）"
+        ]
+      },
+      {
+        "kind": "field",
+        "key": "ChassisSkidLift"
+      },
+      {
+        "kind": "comment",
+        "lines": [
+          "; 底盘防卡下的土坡车头纠偏，打方向时退让（默认 1，0 关闭）"
+        ]
+      },
+      {
+        "kind": "field",
+        "key": "DirtSlopeYaw"
+      },
+      {
+        "kind": "comment",
+        "lines": [
+          "; 土坡车头纠偏强度倍率（默认 1.0，范围 0.0 - 5.0）"
+        ]
+      },
+      {
+        "kind": "field",
+        "key": "DirtSlopeYawScale"
+      },
+      {
+        "kind": "comment",
+        "lines": [
+          "; 土坡抑制横向滑移，依赖 ChassisSkid（默认 1，0 关闭）"
+        ]
+      },
+      {
+        "kind": "field",
+        "key": "DirtSlopeSide"
+      },
+      {
+        "kind": "comment",
+        "lines": [
+          "; 土坡横滑抑制强度倍率（默认 1.0，范围 0.0 - 5.0）"
+        ]
+      },
+      {
+        "kind": "field",
+        "key": "DirtSlopeSideScale"
+      },
+      {
+        "kind": "comment",
+        "lines": [
+          "; 土坡防倒滑，依赖 ChassisSkid，主动倒车不干预（默认 1，0 关闭）"
+        ]
+      },
+      {
+        "kind": "field",
+        "key": "DirtSlopeRollback"
+      },
+      {
+        "kind": "comment",
+        "lines": [
+          "; 每次抵消的倒滑速度比例，1 最多减到静止（默认 0.95，范围 0.0 - 1.0）"
+        ]
+      },
+      {
+        "kind": "field",
+        "key": "DirtSlopeRollbackRatio"
+      },
+      {
+        "kind": "comment",
+        "lines": [
+          "; 土坡坑沿上托、补速附带上抬和抬头，依赖 ChassisSkid（默认 1，0 关闭）"
+        ]
+      },
+      {
+        "kind": "field",
+        "key": "DirtSlopeLift"
+      },
+      {
+        "kind": "comment",
+        "lines": [
+          "; 土坡上抬倍率，前杠接触引导仍由 ChassisSkidLift 控制（默认 1.0，范围 0.0 - 3.0）"
+        ]
+      },
+      {
+        "kind": "field",
+        "key": "DirtSlopeLiftScale"
+      },
+      {
+        "kind": "comment",
+        "lines": [
+          "; 土坡前进补速，依赖 ChassisSkid，普通越坎独立（默认 1，0 关闭）"
+        ]
+      },
+      {
+        "kind": "field",
+        "key": "DirtSlopeCarry"
+      },
+      {
+        "kind": "comment",
+        "lines": [
+          "; 土坡补速倍率，受损速和剩余预算限制（默认 1.0，范围 0.0 - 5.0）"
+        ]
+      },
+      {
+        "kind": "field",
+        "key": "DirtSlopeCarryScale"
+      }
+    ]
+  },
+  "log_groups": [
+    {
+      "id": "steer",
+      "steps": [
+        {
+          "op": "s",
+          "text": "steer: on="
+        },
+        {
+          "op": "u",
+          "expr": "(unsigned int)g_on[G_STEER]"
+        },
+        {
+          "op": "s",
+          "text": " (km/h="
+        },
+        {
+          "op": "f2",
+          "expr": "g_steer_low_kmh"
+        },
+        {
+          "op": "s",
+          "text": "->"
+        },
+        {
+          "op": "f2",
+          "expr": "g_steer_high_kmh"
+        },
+        {
+          "op": "s",
+          "text": " max="
+        },
+        {
+          "op": "f2",
+          "expr": "g_steer_high_max"
+        },
+        {
+          "op": "s",
+          "text": " rate="
+        },
+        {
+          "op": "f2",
+          "expr": "g_steer_high_rate"
+        },
+        {
+          "op": "s",
+          "text": ")"
+        },
+        {
+          "op": "s",
+          "text": "  artic_steer="
+        },
+        {
+          "op": "u",
+          "expr": "(unsigned int)g_on[G_ARTIC_STEER]"
+        },
+        {
+          "op": "s",
+          "text": "  slip: on="
+        },
+        {
+          "op": "u",
+          "expr": "(unsigned int)g_on[G_CORNER_SLIP]"
+        },
+        {
+          "op": "s",
+          "text": " drop="
+        },
+        {
+          "op": "f2",
+          "expr": "g_corner_slip_drop"
+        },
+        {
+          "op": "s",
+          "text": " lat_asp="
+        },
+        {
+          "op": "f2",
+          "expr": "g_corner_lat_asphalt"
+        },
+        {
+          "op": "s",
+          "text": " lat_dirt="
+        },
+        {
+          "op": "f2",
+          "expr": "g_corner_lat_dirt"
+        },
+        {
+          "op": "s",
+          "text": " drift="
+        },
+        {
+          "op": "u",
+          "expr": "(unsigned int)g_scout_drift_on"
+        },
+        {
+          "op": "s",
+          "text": " rear="
+        },
+        {
+          "op": "f2",
+          "expr": "g_scout_drift_rear"
+        }
+      ]
+    },
+    {
+      "id": "tire_prog",
+      "steps": [
+        {
+          "op": "s",
+          "text": "tire_prog: on="
+        },
+        {
+          "op": "u",
+          "expr": "(unsigned int)g_on[G_TIRE_PROG]"
+        },
+        {
+          "op": "s",
+          "text": " start="
+        },
+        {
+          "op": "f2",
+          "expr": "g_tire_prog_start"
+        },
+        {
+          "op": "s",
+          "text": " full="
+        },
+        {
+          "op": "f2",
+          "expr": "g_tire_prog_full"
+        },
+        {
+          "op": "s",
+          "text": " str="
+        },
+        {
+          "op": "f2",
+          "expr": "g_tire_prog_strength"
+        },
+        {
+          "op": "s",
+          "text": " rim_acc="
+        },
+        {
+          "op": "f2",
+          "expr": "g_tire_rim_stop_accel"
+        },
+        {
+          "op": "s",
+          "text": "  seam_weld: on="
+        },
+        {
+          "op": "u",
+          "expr": "(unsigned int)g_on[G_SEAM_WELD]"
+        },
+        {
+          "op": "s",
+          "text": " cos="
+        },
+        {
+          "op": "f2",
+          "expr": "g_seam_weld_cos"
+        },
+        {
+          "op": "s",
+          "text": " str="
+        },
+        {
+          "op": "f2",
+          "expr": "g_seam_weld_strength"
+        }
+      ]
+    },
+    {
+      "id": "static_surf",
+      "steps": [
+        {
+          "op": "s",
+          "text": "static_surf: on="
+        },
+        {
+          "op": "u",
+          "expr": "(unsigned int)g_on[G_STATIC_SURF]"
+        },
+        {
+          "op": "s",
+          "text": " fric="
+        },
+        {
+          "op": "f2",
+          "expr": "g_static_surf_friction"
+        },
+        {
+          "op": "s",
+          "text": " rest="
+        },
+        {
+          "op": "f2",
+          "expr": "g_static_surf_restitution"
+        },
+        {
+          "op": "s",
+          "text": "  asphalt: on="
+        },
+        {
+          "op": "u",
+          "expr": "(unsigned int)g_on[G_ASPHALT_SUPPORT]"
+        },
+        {
+          "op": "s",
+          "text": " mult="
+        },
+        {
+          "op": "f2",
+          "expr": "g_asphalt_soft_mult"
+        },
+        {
+          "op": "s",
+          "text": " cap="
+        },
+        {
+          "op": "f2",
+          "expr": "g_asphalt_soft_cap"
+        },
+        {
+          "op": "s",
+          "text": "  wheel_stat_imp_cap="
+        },
+        {
+          "op": "f2",
+          "expr": "g_wheel_static_imp_cap"
+        },
+        {
+          "op": "s",
+          "text": "  hwy_fric: on="
+        },
+        {
+          "op": "u",
+          "expr": "(unsigned int)g_on[G_HIGHWAY_FRIC]"
+        },
+        {
+          "op": "s",
+          "text": " peak_mult="
+        },
+        {
+          "op": "f2",
+          "expr": "g_hwy_fric_peak_mult"
+        },
+        {
+          "op": "s",
+          "text": " peak_cap="
+        },
+        {
+          "op": "f2",
+          "expr": "g_hwy_fric_peak_cap"
+        },
+        {
+          "op": "s",
+          "text": " slip_floor="
+        },
+        {
+          "op": "f2",
+          "expr": "g_hwy_fric_slip_floor"
+        }
+      ]
+    }
+  ]
+}

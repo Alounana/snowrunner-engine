@@ -1,0 +1,805 @@
+{
+  "groups": [
+    {
+      "enum": "G_CRANE_LIFT",
+      "ini": "CraneLift",
+      "default": 1
+    },
+    {
+      "enum": "G_QUICK_WINCH",
+      "ini": "QuickWinchSmart",
+      "default": 1
+    },
+    {
+      "enum": "G_CAM_SPRING_ARM",
+      "ini": "CameraSpringArm",
+      "default": 1
+    },
+    {
+      "enum": "G_COCKPIT_SPEED_SHIFT",
+      "ini": "CockpitSpeedShiftFix",
+      "default": 1
+    },
+    {
+      "enum": "G_TOW_ASSIST",
+      "ini": "TowAssist",
+      "default": 1
+    },
+    {
+      "enum": "G_TOW_SNAP",
+      "ini": "TowSnapTolerance",
+      "default": 1
+    },
+    {
+      "enum": "G_TOW_STEER_TRAIL",
+      "ini": "TowSteerTrail",
+      "default": 1
+    }
+  ],
+  "fields": [
+    {
+      "key": "CraneForceMult",
+      "field": "crane_force_mult",
+      "macro": "g_crane_force_mult",
+      "type": "float",
+      "kind": "float",
+      "default": 1.0,
+      "min": 0.1,
+      "max": 10.0,
+      "topology": false,
+      "ini_default": "1.0"
+    },
+    {
+      "key": "CraneRefLength",
+      "field": "crane_ref_len",
+      "macro": "g_crane_ref_len",
+      "type": "float",
+      "kind": "float",
+      "default": 2.0,
+      "min": 0.5,
+      "max": 10.0,
+      "topology": false,
+      "ini_default": "2.0"
+    },
+    {
+      "key": "CraneLengthComp",
+      "field": "crane_len_comp",
+      "macro": "g_crane_len_comp",
+      "type": "float",
+      "kind": "float",
+      "default": 1.2,
+      "min": 0.0,
+      "max": 3.0,
+      "topology": false,
+      "ini_default": "1.2"
+    },
+    {
+      "key": "CraneMaxMult",
+      "field": "crane_max_mult",
+      "macro": "g_crane_max_mult",
+      "type": "float",
+      "kind": "float",
+      "default": 8.0,
+      "min": 1.0,
+      "max": 20.0,
+      "topology": false,
+      "ini_default": "8.0"
+    },
+    {
+      "key": "CraneMinTau",
+      "field": "crane_min_tau",
+      "macro": "g_crane_min_tau",
+      "type": "float",
+      "kind": "float",
+      "default": 0.5,
+      "min": 0.0,
+      "max": 1.0,
+      "topology": false,
+      "ini_default": "0.5"
+    },
+    {
+      "key": "CraneLoadSpeedMult",
+      "field": "crane_load_speed",
+      "macro": "g_crane_load_speed",
+      "type": "float",
+      "kind": "float",
+      "default": 1.5,
+      "min": 0.1,
+      "max": 5.0,
+      "topology": false,
+      "ini_default": "1.5"
+    },
+    {
+      "key": "QuickWinchWeakThreshold",
+      "field": "qw_weak_thresh",
+      "macro": "g_qw_weak_thresh",
+      "type": "float",
+      "kind": "float",
+      "default": 5000.0,
+      "min": 0.0,
+      "max": 1000000.0,
+      "topology": false,
+      "ini_default": "5000.0"
+    },
+    {
+      "key": "QuickWinchStrongThreshold",
+      "field": "qw_strong_thresh",
+      "macro": "g_qw_strong_thresh",
+      "type": "float",
+      "kind": "float",
+      "default": 100000.0,
+      "min": 0.0,
+      "max": 1000000.0,
+      "topology": false,
+      "ini_default": "100000.0"
+    },
+    {
+      "key": "QuickWinchWeakPenalty",
+      "field": "qw_weak_penalty",
+      "macro": "g_qw_weak_penalty",
+      "type": "float",
+      "kind": "float",
+      "default": 100.0,
+      "min": 0.0,
+      "max": 1000.0,
+      "topology": false,
+      "ini_default": "100.0"
+    },
+    {
+      "key": "QuickWinchMediumPenalty",
+      "field": "qw_medium_penalty",
+      "macro": "g_qw_medium_penalty",
+      "type": "float",
+      "kind": "float",
+      "default": 0.5,
+      "min": 0.0,
+      "max": 1000.0,
+      "topology": false,
+      "ini_default": "0.50"
+    },
+    {
+      "key": "CameraArmMinDist",
+      "field": "cam_arm_min_dist",
+      "macro": "g_cam_arm_min_dist",
+      "type": "float",
+      "kind": "float",
+      "default": 1.8,
+      "min": 0.5,
+      "max": 8.0,
+      "topology": false,
+      "ini_default": "1.80"
+    },
+    {
+      "key": "CameraArmMargin",
+      "field": "cam_arm_margin",
+      "macro": "g_cam_arm_margin",
+      "type": "float",
+      "kind": "float",
+      "default": 0.35,
+      "min": 0.05,
+      "max": 2.0,
+      "topology": false,
+      "ini_default": "0.35"
+    },
+    {
+      "key": "CameraArmRadius",
+      "field": "cam_arm_radius",
+      "macro": "g_cam_arm_radius",
+      "type": "float",
+      "kind": "float",
+      "default": 0.25,
+      "min": 0.0,
+      "max": 1.0,
+      "topology": false,
+      "ini_default": "0.25"
+    },
+    {
+      "key": "CameraArmInTime",
+      "field": "cam_arm_in_time",
+      "macro": "g_cam_arm_in_time",
+      "type": "float",
+      "kind": "float",
+      "default": 0.035,
+      "min": 0.005,
+      "max": 0.5,
+      "topology": false,
+      "ini_default": "0.035"
+    },
+    {
+      "key": "CameraArmOutTime",
+      "field": "cam_arm_out_time",
+      "macro": "g_cam_arm_out_time",
+      "type": "float",
+      "kind": "float",
+      "default": 0.25,
+      "min": 0.05,
+      "max": 2.0,
+      "topology": false,
+      "ini_default": "0.25"
+    },
+    {
+      "key": "CameraArmHoldTime",
+      "field": "cam_arm_hold_time",
+      "macro": "g_cam_arm_hold_time",
+      "type": "float",
+      "kind": "float",
+      "default": 0.1,
+      "min": 0.0,
+      "max": 1.0,
+      "topology": false,
+      "ini_default": "0.10"
+    },
+    {
+      "key": "TowAssistThrottle",
+      "field": "tow_assist_throttle",
+      "macro": "g_tow_assist_throttle",
+      "type": "float",
+      "kind": "float",
+      "default": 0.85,
+      "min": 0.0,
+      "max": 1.0,
+      "topology": false,
+      "ini_default": "0.85"
+    },
+    {
+      "key": "TowPullThrottle",
+      "field": "tow_pull_throttle",
+      "macro": "g_tow_pull_throttle",
+      "type": "float",
+      "kind": "float",
+      "default": 0.75,
+      "min": 0.3,
+      "max": 1.0,
+      "topology": true,
+      "ini_default": "0.75"
+    },
+    {
+      "key": "TowSnapMult",
+      "field": "tow_snap_mult",
+      "macro": "g_tow_snap_mult",
+      "type": "float",
+      "kind": "float",
+      "default": 2.0,
+      "min": 0.5,
+      "max": 10.0,
+      "topology": false,
+      "ini_default": "2.00"
+    },
+    {
+      "key": "TowSnapGraceTime",
+      "field": "tow_snap_grace_time",
+      "macro": "g_tow_snap_grace_time",
+      "type": "float",
+      "kind": "float",
+      "default": 0.6,
+      "min": 0.0,
+      "max": 3.0,
+      "topology": false,
+      "ini_default": "0.60"
+    },
+    {
+      "key": "TowTrailLookahead",
+      "field": "tow_trail_lookahead",
+      "macro": "g_tow_trail_lookahead",
+      "type": "float",
+      "kind": "float",
+      "default": 4.5,
+      "min": 2.0,
+      "max": 12.0,
+      "topology": false,
+      "ini_default": "4.50"
+    }
+  ],
+  "ini_blocks": {
+    "crane": [
+      {
+        "kind": "comment",
+        "lines": [
+          "",
+          "; ----------------------------------------------------------------------------",
+          "; 【四、随车吊/吊机恒力抬杆 / Crane Lift】",
+          "; ----------------------------------------------------------------------------",
+          "; 原理：游戏原版在吊臂伸长后抬不起货，是因为力臂变长但马达力矩不变。",
+          ";   本功能会实时测量吊臂伸出的水平距离 r（米）：",
+          ";     总抬杆力矩倍率 = CraneForceMult × (r / CraneRefLength) ^ CraneLengthComp",
+          ";   （当臂长 <= CraneRefLength 时不额外补力，只乘 CraneForceMult，防止收短时过猛甩车）",
+          ";   举例（默认配置）：2米内=1.0倍，伸到4米=2.3倍，伸到6米=3.7倍，伸到8米=5.3倍。",
+          ";",
+          "; 各参数怎么调（全部支持 60Hz 原版与 240Hz 模块）：",
+          ";   1. CraneLift          总开关（1=开启，0=还原游戏原版）。",
+          ";   2. CraneForceMult     基础力量（默认 1.0，范围 0.1-10.0）：控制所有长度下的整体劲头。",
+          ";                         调大=近处和远处一起更有劲；觉得近处也软就调到 1.5~2.0。",
+          ";   3. CraneRefLength     起补臂长（默认 2.0，范围 0.5-10.0，单位米）：伸超这个距离才开始补力。",
+          ";                         调小(如1.5)=更早发力更猛；调大(如3.0)=近处温和、很远才补。",
+          ";   4. CraneLengthComp    伸长补力斜率（默认 1.2，范围 0.0-3.0）：最核心手感参数。",
+          ";                         0.0=不随长度补力；1.0=理论恒力；1.2=推荐(多补20%抵消吊臂自重)；",
+          ";                         如果伸长后还是抬不动，重点把这个往大调（如 1.4~1.6）。",
+          ";   5. CraneMaxMult       最大力矩封顶（默认 8.0，范围 1.0-20.0）：防止大吊机伸满时力矩暴走抖动。",
+          ";   6. CraneMinTau        防下垂硬度（默认 0.5，范围 0.0-1.0；0=不干预）：",
+          ";                         按 60Hz 标定，最低硬度随物理步长等比例缩放，调为 0 后撤回本项调整。",
+          ";   7. CraneLoadSpeedMult 挂货后移动速度（默认 1.5，范围 0.1-5.0）：",
+          ";                         原版挂上货后按键抬杆会强制变慢一半(0.5x)；2.0=恢复跟空钩一样快，1.0=原版。",
+          ";",
+          "; 三套懒人预设（直接抄下面数值即可）：",
+          ";   [保守稳重] CraneForceMult=1.0, CraneRefLength=2.0, CraneLengthComp=1.0, CraneMaxMult=6.0,  CraneMinTau=0.4, CraneLoadSpeedMult=1.5",
+          ";   [推荐默认] CraneForceMult=1.0, CraneRefLength=2.0, CraneLengthComp=1.2, CraneMaxMult=8.0,  CraneMinTau=0.5, CraneLoadSpeedMult=2.0",
+          ";   [大力爽玩] CraneForceMult=1.5, CraneRefLength=1.5, CraneLengthComp=1.5, CraneMaxMult=15.0, CraneMinTau=0.7, CraneLoadSpeedMult=2.0"
+        ]
+      },
+      {
+        "kind": "group",
+        "enum": "G_CRANE_LIFT"
+      },
+      {
+        "kind": "field",
+        "key": "CraneForceMult"
+      },
+      {
+        "kind": "field",
+        "key": "CraneRefLength"
+      },
+      {
+        "kind": "field",
+        "key": "CraneLengthComp"
+      },
+      {
+        "kind": "field",
+        "key": "CraneMaxMult"
+      },
+      {
+        "kind": "field",
+        "key": "CraneMinTau"
+      },
+      {
+        "kind": "field",
+        "key": "CraneLoadSpeedMult"
+      }
+    ],
+    "quick_winch": [
+      {
+        "kind": "comment",
+        "lines": [
+          "",
+          "; ----------------------------------------------------------------------------",
+          "; 【五、智能快速绞盘 / Quick Winch Smart】",
+          "; ----------------------------------------------------------------------------",
+          "; 实时读取内存中每棵植物的根部断裂阈值 BreakOffThreshold（自动兼容你自己的 XML 魔改数值），",
+          "; 按“牢靠大树/电线杆/车辆 > 可拉动中等树 >> 一碰就断小树苗/灌木”分级加罚排序（四下无大树时仍可兜底）："
+        ]
+      },
+      {
+        "kind": "group",
+        "enum": "G_QUICK_WINCH"
+      },
+      {
+        "kind": "comment",
+        "lines": [
+          "; 脆树苗/灌木断裂阈值上限（默认 5000.0，范围 0 - 1000000）：低于此值视为易折脆树（原版小树 300~1000，中等树约 25000）"
+        ]
+      },
+      {
+        "kind": "field",
+        "key": "QuickWinchWeakThreshold"
+      },
+      {
+        "kind": "comment",
+        "lines": [
+          "; 铁树/牢靠大树断裂阈值下限（默认 100000.0，范围 0 - 1000000）：达到此值（或无断裂上限）视为拉不断的锚点（0 罚分）"
+        ]
+      },
+      {
+        "kind": "field",
+        "key": "QuickWinchStrongThreshold"
+      },
+      {
+        "kind": "comment",
+        "lines": [
+          "; 脆树苗/灌木罚分系数（默认 100.0，范围 0 - 1000）：越大越优先跳过脆树，仍可作为四下无树时的保底目标"
+        ]
+      },
+      {
+        "kind": "field",
+        "key": "QuickWinchWeakPenalty"
+      },
+      {
+        "kind": "comment",
+        "lines": [
+          "; 中等可拔断树木轻度罚分（默认 0.50，范围 0 - 1000）：优先拉大树；但屏幕中心正对中树且大树很偏时仍抓中树"
+        ]
+      },
+      {
+        "kind": "field",
+        "key": "QuickWinchMediumPenalty"
+      }
+    ],
+    "camera_cockpit": [
+      {
+        "kind": "comment",
+        "lines": [
+          "",
+          "; ----------------------------------------------------------------------------",
+          "; 【九、第三人称弹簧臂防穿墙与第一人称视角修复 / Camera Spring Arm & Cockpit】",
+          "; ----------------------------------------------------------------------------",
+          "; 替换原版碰到树干/建筑/电线杆时乱往天上顶 32m 与强推 24m 导致疯狂抽搐的算法：",
+          "; 改为从观察目标向相机沿视线发射 5 条微锥形射线，命中障碍物后顺滑拉近并带快缩慢放阻尼。"
+        ]
+      },
+      {
+        "kind": "group",
+        "enum": "G_CAM_SPRING_ARM"
+      },
+      {
+        "kind": "comment",
+        "lines": [
+          "; 相机避障拉近的最近距离下限（默认 1.80 米，范围 0.5 - 8.0）：避免林间障碍把镜头糊进驾驶室穿模"
+        ]
+      },
+      {
+        "kind": "field",
+        "key": "CameraArmMinDist"
+      },
+      {
+        "kind": "comment",
+        "lines": [
+          "; 镜头与障碍物碰撞面之间的安全留边距离（默认 0.35 米，范围 0.05 - 2.0）：越大越不容易擦边穿墙闪黑"
+        ]
+      },
+      {
+        "kind": "field",
+        "key": "CameraArmMargin"
+      },
+      {
+        "kind": "comment",
+        "lines": [
+          "; 五射线微锥形探针扩散半径（默认 0.25 米，范围 0.0 - 1.0）：防止细树干/电线杆从单射线缝隙漏检闪穿"
+        ]
+      },
+      {
+        "kind": "field",
+        "key": "CameraArmRadius"
+      },
+      {
+        "kind": "comment",
+        "lines": [
+          "; 碰到遮挡物时镜头缩近时间常数（默认 0.035 秒，范围 0.005 - 0.5）：越小遇到遮挡收得越果断"
+        ]
+      },
+      {
+        "kind": "field",
+        "key": "CameraArmInTime"
+      },
+      {
+        "kind": "comment",
+        "lines": [
+          "; 遮挡消失后镜头缓慢放回原距时间常数（默认 0.25 秒，范围 0.05 - 2.0）：越大穿过树林后越顺滑不突兀拉远"
+        ]
+      },
+      {
+        "kind": "field",
+        "key": "CameraArmOutTime"
+      },
+      {
+        "kind": "comment",
+        "lines": [
+          "; 离开遮挡物后的防抖保持时间（默认 0.10 秒，范围 0.0 - 1.0）：避免在树干边缘反复进出缩放抽搐"
+        ]
+      },
+      {
+        "kind": "field",
+        "key": "CameraArmHoldTime"
+      },
+      {
+        "kind": "comment",
+        "lines": [
+          "",
+          "; 屏蔽驾驶室第一人称视角随车速前后偏移（默认 1）：",
+          ";   消除原版与 240Hz 下因速度前瞻（+25ms*v）与 StActions 单步及相机低通滞后产生的",
+          ";   加速后缩、倒车后伸或高速脖子过于靠前现象，兼容 60Hz 与 240Hz，保留路面颠簸平滑。"
+        ]
+      },
+      {
+        "kind": "group",
+        "enum": "G_COCKPIT_SPEED_SHIFT"
+      }
+    ],
+    "tow_assist": [
+      {
+        "kind": "comment",
+        "lines": [
+          "",
+          "; ----------------------------------------------------------------------------",
+          "; 【十一、绞盘拖车 AI 辅助与碎石/树枝防暴毙 / Tow Assist & Debris】",
+          "; ----------------------------------------------------------------------------",
+          "; 1. 被拖车引擎辅助增强（默认 1）：",
+          ";    解决原版前车陷泥时后车目标速度=0 不出力、以及按住收绳时后车油门被锁死在 30% 的问题。"
+        ]
+      },
+      {
+        "kind": "group",
+        "enum": "G_TOW_ASSIST"
+      },
+      {
+        "kind": "comment",
+        "lines": [
+          "; 前车给油陷泥时的后车保底辅助油门（默认 0.85，范围 0.00 - 1.00）：前车缓慢推进时后车同步跟进出力"
+        ]
+      },
+      {
+        "kind": "field",
+        "key": "TowAssistThrottle"
+      },
+      {
+        "kind": "comment",
+        "lines": [
+          "; 按住收绳（Pull）时后车配合输出油门（默认 0.75，范围 0.30 - 1.00；原版锁死 0.30）：调大收绳合拉更有劲"
+        ]
+      },
+      {
+        "kind": "field",
+        "key": "TowPullThrottle"
+      }
+    ],
+    "tow_snap_trail": [
+      {
+        "kind": "comment",
+        "lines": [
+          "; 4. 车拖车过拉伸防误断绳容差与联机缓冲（默认 1）："
+        ]
+      },
+      {
+        "kind": "group",
+        "enum": "G_TOW_SNAP"
+      },
+      {
+        "kind": "comment",
+        "lines": [
+          "; 瞬时拉伸允许余量倍率（默认 2.00，范围 0.50 - 10.0）：放大短时剧烈拉扯容错，减少颠簸急停秒断"
+        ]
+      },
+      {
+        "kind": "field",
+        "key": "TowSnapMult"
+      },
+      {
+        "kind": "comment",
+        "lines": [
+          "; 连续超限缓冲时间（默认 0.60 秒，范围 0.00 - 3.00）：防联机慢半拍瞬断（超过 15m 绝对安全距离仍直接断开）"
+        ]
+      },
+      {
+        "kind": "field",
+        "key": "TowSnapGraceTime"
+      },
+      {
+        "kind": "comment",
+        "lines": [
+          "; 5. 被拖车轨迹循迹防切内弯（默认 1）：",
+          ";    记录前车实际车辙轨迹，后车沿历史轨迹前瞻行驶，彻底消除过弯死瞄前车质心直切弯心挂树的问题（倒拖自动退回原版）。"
+        ]
+      },
+      {
+        "kind": "group",
+        "enum": "G_TOW_STEER_TRAIL"
+      },
+      {
+        "kind": "comment",
+        "lines": [
+          "; 被拖车沿前车历史车辙的前瞻预瞄距离（默认 4.50 米，范围 2.00 - 12.0）：长挂车可适当调大 5.5~7.0 防切角"
+        ]
+      },
+      {
+        "kind": "field",
+        "key": "TowTrailLookahead"
+      }
+    ]
+  },
+  "log_groups": [
+    {
+      "id": "crane_lift",
+      "steps": [
+        {
+          "op": "s",
+          "text": "crane_lift: on="
+        },
+        {
+          "op": "u",
+          "expr": "(unsigned int)g_on[G_CRANE_LIFT]"
+        },
+        {
+          "op": "s",
+          "text": " force="
+        },
+        {
+          "op": "f2",
+          "expr": "g_crane_force_mult"
+        },
+        {
+          "op": "s",
+          "text": " ref_r="
+        },
+        {
+          "op": "f2",
+          "expr": "g_crane_ref_len"
+        },
+        {
+          "op": "s",
+          "text": " comp="
+        },
+        {
+          "op": "f2",
+          "expr": "g_crane_len_comp"
+        },
+        {
+          "op": "s",
+          "text": " max="
+        },
+        {
+          "op": "f2",
+          "expr": "g_crane_max_mult"
+        },
+        {
+          "op": "s",
+          "text": " min_tau="
+        },
+        {
+          "op": "f2",
+          "expr": "g_crane_min_tau"
+        },
+        {
+          "op": "s",
+          "text": " load_spd="
+        },
+        {
+          "op": "f2",
+          "expr": "g_crane_load_speed"
+        }
+      ]
+    },
+    {
+      "id": "quick_winch",
+      "steps": [
+        {
+          "op": "s",
+          "text": "quick_winch: on="
+        },
+        {
+          "op": "u",
+          "expr": "(unsigned int)g_on[G_QUICK_WINCH]"
+        },
+        {
+          "op": "s",
+          "text": " weak_th="
+        },
+        {
+          "op": "f2",
+          "expr": "g_qw_weak_thresh"
+        },
+        {
+          "op": "s",
+          "text": " strong_th="
+        },
+        {
+          "op": "f2",
+          "expr": "g_qw_strong_thresh"
+        },
+        {
+          "op": "s",
+          "text": " weak_pen="
+        },
+        {
+          "op": "f2",
+          "expr": "g_qw_weak_penalty"
+        },
+        {
+          "op": "s",
+          "text": " med_pen="
+        },
+        {
+          "op": "f2",
+          "expr": "g_qw_medium_penalty"
+        }
+      ]
+    },
+    {
+      "id": "tow_assist",
+      "steps": [
+        {
+          "op": "s",
+          "text": "tow_assist: on="
+        },
+        {
+          "op": "u",
+          "expr": "(unsigned int)g_on[G_TOW_ASSIST]"
+        },
+        {
+          "op": "s",
+          "text": " assist="
+        },
+        {
+          "op": "f2",
+          "expr": "g_tow_assist_throttle"
+        },
+        {
+          "op": "s",
+          "text": " pull="
+        },
+        {
+          "op": "f2",
+          "expr": "g_tow_pull_throttle"
+        },
+        {
+          "op": "s",
+          "text": "  debris: imp="
+        },
+        {
+          "op": "u",
+          "expr": "(unsigned int)g_on[G_DEBRIS_IMPACT]"
+        },
+        {
+          "op": "s",
+          "text": " clamp="
+        },
+        {
+          "op": "u",
+          "expr": "(unsigned int)g_on[G_WHEEL_SOFT_CLAMP]"
+        },
+        {
+          "op": "s",
+          "text": " static_soft="
+        },
+        {
+          "op": "f2",
+          "expr": "g_wheel_static_soft_mult"
+        },
+        {
+          "op": "s",
+          "text": " max_m="
+        },
+        {
+          "op": "f2",
+          "expr": "g_debris_max_mass"
+        },
+        {
+          "op": "s",
+          "text": "  tow_snap: on="
+        },
+        {
+          "op": "u",
+          "expr": "(unsigned int)g_on[G_TOW_SNAP]"
+        },
+        {
+          "op": "s",
+          "text": " mult="
+        },
+        {
+          "op": "f2",
+          "expr": "g_tow_snap_mult"
+        },
+        {
+          "op": "s",
+          "text": " grace="
+        },
+        {
+          "op": "f2",
+          "expr": "g_tow_snap_grace_time"
+        },
+        {
+          "op": "s",
+          "text": "  tow_trail: on="
+        },
+        {
+          "op": "u",
+          "expr": "(unsigned int)g_on[G_TOW_STEER_TRAIL]"
+        },
+        {
+          "op": "s",
+          "text": " la="
+        },
+        {
+          "op": "f2",
+          "expr": "g_tow_trail_lookahead"
+        }
+      ]
+    }
+  ]
+}

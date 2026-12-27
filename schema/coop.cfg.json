@@ -1,0 +1,857 @@
+{
+  "module": "sr_coop",
+  "prefix": "coop",
+  "struct_name": "CoopCfg",
+  "topo_name": "CoopTopology",
+  "section": "SR_Coop",
+  "ini_strip_inline_comment": false,
+  "include_guard": "COOP_CFG_GEN_H",
+  "groups": [
+    {
+      "enum": "G_COOP_NET",
+      "ini": "CoopNetFix",
+      "default": 1
+    },
+    {
+      "enum": "G_COOP_SYNC",
+      "ini": "CoopSyncFix",
+      "default": 1
+    },
+    {
+      "enum": "G_COOP_DIAG",
+      "ini": "CoopDiag",
+      "default": 1
+    }
+  ],
+  "fields": [
+    {
+      "key": "Enabled",
+      "field": "enabled",
+      "macro": "g_enabled",
+      "type": "int",
+      "kind": "bool",
+      "default": 1,
+      "min": 0.0,
+      "max": 1.0,
+      "topology": true,
+      "ini_default": "1"
+    },
+    {
+      "key": "Log",
+      "field": "log_on",
+      "macro": "g_log_on",
+      "type": "int",
+      "kind": "bool",
+      "default": 1,
+      "min": 0.0,
+      "max": 1.0,
+      "topology": false,
+      "ini_default": "1"
+    },
+    {
+      "key": "HotReload",
+      "field": "hot_reload",
+      "macro": "g_hot_reload",
+      "type": "int",
+      "kind": "bool",
+      "default": 1,
+      "min": 0.0,
+      "max": 1.0,
+      "topology": false,
+      "ini_default": "1"
+    },
+    {
+      "key": "Hotkeys",
+      "field": "hotkeys",
+      "macro": "g_hotkeys",
+      "type": "int",
+      "kind": "bool",
+      "default": 1,
+      "min": 0.0,
+      "max": 1.0,
+      "topology": false,
+      "ini_default": "1"
+    },
+    {
+      "key": "ReloadHotkey",
+      "field": "reload_hotkey",
+      "macro": "g_reload_hotkey",
+      "type": "int",
+      "kind": "bool",
+      "default": 1,
+      "min": 0.0,
+      "max": 1.0,
+      "topology": false,
+      "ini_default": "1"
+    },
+    {
+      "key": "ToggleHotkey",
+      "field": "toggle_hotkey",
+      "macro": "g_toggle_hotkey",
+      "type": "int",
+      "kind": "bool",
+      "default": 1,
+      "min": 0.0,
+      "max": 1.0,
+      "topology": false,
+      "ini_default": "1"
+    },
+    {
+      "key": "HotkeyBeep",
+      "field": "hotkey_beep",
+      "macro": "g_hotkey_beep",
+      "type": "int",
+      "kind": "bool",
+      "default": 1,
+      "min": 0.0,
+      "max": 1.0,
+      "topology": false,
+      "ini_default": "1"
+    },
+    {
+      "key": "EventLog",
+      "field": "event_log",
+      "macro": "g_event_log",
+      "type": "int",
+      "kind": "bool",
+      "default": 1,
+      "min": 0.0,
+      "max": 1.0,
+      "topology": false,
+      "ini_default": "1"
+    },
+    {
+      "key": "CoopSendRateHz",
+      "field": "coop_send_rate_hz",
+      "macro": "g_coop_send_rate_hz",
+      "type": "int",
+      "kind": "coop_hz",
+      "default": 60,
+      "min": 0.0,
+      "max": 120.0,
+      "topology": false,
+      "ini_default": "60"
+    },
+    {
+      "key": "CoopBudgetMult",
+      "field": "coop_budget_mult",
+      "macro": "g_coop_budget_mult",
+      "type": "int",
+      "kind": "int",
+      "default": 4,
+      "min": 1.0,
+      "max": 8.0,
+      "topology": true,
+      "ini_default": "4"
+    },
+    {
+      "key": "CoopUpstreamDelayMs",
+      "field": "coop_upstream_delay_ms",
+      "macro": "g_coop_upstream_delay_ms",
+      "type": "int",
+      "kind": "int",
+      "default": 0,
+      "min": 0.0,
+      "max": 200.0,
+      "topology": false,
+      "ini_default": "0"
+    },
+    {
+      "key": "CoopAutoBuffer",
+      "field": "coop_auto_buffer",
+      "macro": "g_coop_auto_buffer",
+      "type": "int",
+      "kind": "bool",
+      "default": 1,
+      "min": 0.0,
+      "max": 1.0,
+      "topology": false,
+      "ini_default": "1"
+    },
+    {
+      "key": "CoopAutoBufferMaxMs",
+      "field": "coop_auto_buffer_max_ms",
+      "macro": "g_coop_auto_buffer_max_ms",
+      "type": "int",
+      "kind": "int",
+      "default": 260,
+      "min": 80.0,
+      "max": 300.0,
+      "topology": false,
+      "ini_default": "260"
+    },
+    {
+      "key": "CoopInterpDelayMs",
+      "field": "coop_interp_delay_ms",
+      "macro": "g_coop_interp_delay_ms",
+      "type": "int",
+      "kind": "int",
+      "default": 50,
+      "min": 33.0,
+      "max": 120.0,
+      "topology": true,
+      "ini_default": "50"
+    },
+    {
+      "key": "CoopDiagLevel",
+      "field": "coop_diag_level",
+      "macro": "g_coop_diag_level",
+      "type": "int",
+      "kind": "int",
+      "default": 2,
+      "min": 0.0,
+      "max": 3.0,
+      "topology": false,
+      "ini_default": "2"
+    },
+    {
+      "key": "CoopDiagMask",
+      "field": "coop_diag_mask",
+      "macro": "g_coop_diag_mask",
+      "type": "int",
+      "kind": "int",
+      "default": 255,
+      "min": 0.0,
+      "max": 65535.0,
+      "topology": false,
+      "ini_default": "255"
+    },
+    {
+      "key": "CoopDiagKeepOnToggle",
+      "field": "coop_diag_keep_on_toggle",
+      "macro": "g_coop_diag_keep_on_toggle",
+      "type": "int",
+      "kind": "bool",
+      "default": 1,
+      "min": 0.0,
+      "max": 1.0,
+      "topology": false,
+      "ini_default": "1"
+    },
+    {
+      "key": "CoopDiagSummaryMs",
+      "field": "coop_diag_summary_ms",
+      "macro": "g_coop_diag_summary_ms",
+      "type": "int",
+      "kind": "int",
+      "default": 1000,
+      "min": 200.0,
+      "max": 10000.0,
+      "topology": false,
+      "ini_default": "1000"
+    },
+    {
+      "key": "CoopDiagAutoExport",
+      "field": "coop_diag_auto_export",
+      "macro": "g_coop_diag_auto_export",
+      "type": "int",
+      "kind": "bool",
+      "default": 1,
+      "min": 0.0,
+      "max": 1.0,
+      "topology": false,
+      "ini_default": "1"
+    },
+    {
+      "key": "CoopCongestionPingMs",
+      "field": "coop_cong_ping_ms",
+      "macro": "g_coop_cong_ping_ms",
+      "type": "int",
+      "kind": "int",
+      "default": 1200,
+      "min": 0.0,
+      "max": 5000.0,
+      "topology": false,
+      "ini_default": "1200"
+    },
+    {
+      "key": "CoopCongestionMinMs",
+      "field": "coop_cong_min_ms",
+      "macro": "g_coop_cong_min_ms",
+      "type": "int",
+      "kind": "int",
+      "default": 4000,
+      "min": 0.0,
+      "max": 30000.0,
+      "topology": false,
+      "ini_default": "4000"
+    },
+    {
+      "key": "CoopCongestionRate",
+      "field": "coop_cong_rate",
+      "macro": "g_coop_cong_rate",
+      "type": "int",
+      "kind": "int",
+      "default": 30,
+      "min": 0.0,
+      "max": 180.0,
+      "topology": false,
+      "ini_default": "30"
+    },
+    {
+      "key": "CoopDesiredRate",
+      "field": "coop_desired_rate",
+      "macro": "g_coop_desired_rate",
+      "type": "int",
+      "kind": "int",
+      "default": 120,
+      "min": 0.0,
+      "max": 240.0,
+      "topology": false,
+      "ini_default": "120"
+    },
+    {
+      "key": "CoopDropTimeoutMs",
+      "field": "coop_drop_timeout_ms",
+      "macro": "g_coop_drop_timeout_ms",
+      "type": "int",
+      "kind": "int",
+      "default": 30000,
+      "min": 0.0,
+      "max": 120000.0,
+      "topology": false,
+      "ini_default": "30000"
+    },
+    {
+      "key": "CoopKeepUnreliableQueue",
+      "field": "coop_keep_unreliable_queue",
+      "macro": "g_coop_keep_unreliable_queue",
+      "type": "int",
+      "kind": "bool",
+      "default": 1,
+      "min": 0.0,
+      "max": 1.0,
+      "topology": true,
+      "ini_default": "1"
+    },
+    {
+      "key": "CoopRemoteWheelSleep",
+      "field": "coop_remote_wheel_sleep",
+      "macro": "g_coop_remote_wheel_sleep",
+      "type": "int",
+      "kind": "bool",
+      "default": 1,
+      "min": 0.0,
+      "max": 1.0,
+      "topology": true,
+      "ini_default": "1"
+    },
+    {
+      "key": "CoopFixMq1Spin",
+      "field": "coop_fix_mq1_spin",
+      "macro": "g_coop_fix_mq1_spin",
+      "type": "int",
+      "kind": "bool",
+      "default": 1,
+      "min": 0.0,
+      "max": 1.0,
+      "topology": true,
+      "ini_default": "1"
+    },
+    {
+      "key": "CoopNullSlot5bFix",
+      "field": "coop_null_slot_5b_fix",
+      "macro": "g_coop_null_slot_5b_fix",
+      "type": "int",
+      "kind": "bool",
+      "default": 1,
+      "min": 0.0,
+      "max": 1.0,
+      "topology": true,
+      "ini_default": "1"
+    },
+    {
+      "key": "CoopPeerOob5cFix",
+      "field": "coop_peer_oob_5c_fix",
+      "macro": "g_coop_peer_oob_5c_fix",
+      "type": "int",
+      "kind": "bool",
+      "default": 1,
+      "min": 0.0,
+      "max": 1.0,
+      "topology": true,
+      "ini_default": "1"
+    },
+    {
+      "key": "CoopOwnTimeoutMs",
+      "field": "coop_own_timeout_ms",
+      "macro": "g_coop_own_timeout_ms",
+      "type": "int",
+      "kind": "int",
+      "default": 15000,
+      "min": 0.0,
+      "max": 60000.0,
+      "topology": true,
+      "ini_default": "15000"
+    },
+    {
+      "key": "CoopOwnHoldMs",
+      "field": "coop_own_hold_ms",
+      "macro": "g_coop_own_hold_ms",
+      "type": "int",
+      "kind": "int",
+      "default": 600,
+      "min": 0.0,
+      "max": 5000.0,
+      "topology": true,
+      "ini_default": "600"
+    },
+    {
+      "key": "CoopReplFairQueue",
+      "field": "coop_repl_fair_queue",
+      "macro": "g_coop_repl_fair_queue",
+      "type": "int",
+      "kind": "bool",
+      "default": 1,
+      "min": 0.0,
+      "max": 1.0,
+      "topology": true,
+      "ini_default": "1"
+    },
+    {
+      "key": "CoopStrictTeleport",
+      "field": "coop_strict_teleport",
+      "macro": "g_coop_strict_teleport",
+      "type": "int",
+      "kind": "bool",
+      "default": 1,
+      "min": 0.0,
+      "max": 1.0,
+      "topology": true,
+      "ini_default": "1"
+    },
+    {
+      "key": "CoopTrailerStiffFix",
+      "field": "coop_trailer_stiff_fix",
+      "macro": "g_coop_trailer_stiff_fix",
+      "type": "int",
+      "kind": "bool",
+      "default": 1,
+      "min": 0.0,
+      "max": 1.0,
+      "topology": true,
+      "ini_default": "1"
+    },
+    {
+      "key": "CoopTrailerStiffMin",
+      "field": "coop_trailer_stiff_min",
+      "macro": "g_coop_trailer_stiff_min",
+      "type": "float",
+      "kind": "float",
+      "default": 0.2,
+      "min": 0.05,
+      "max": 2.0,
+      "topology": false,
+      "ini_default": "0.20"
+    },
+    {
+      "key": "CoopTrailerStiffMax",
+      "field": "coop_trailer_stiff_max",
+      "macro": "g_coop_trailer_stiff_max",
+      "type": "float",
+      "kind": "float",
+      "default": 1.2,
+      "min": 0.2,
+      "max": 2.0,
+      "topology": false,
+      "ini_default": "1.20"
+    }
+  ],
+  "constraints": [],
+  "runtime_constraints": [
+    {"source":"CoopTrailerStiffMin","target":"CoopTrailerStiffMax","gap":0,"floor":0.05}
+  ],
+  "rate_floor": 20,
+  "derived_topology": [],
+  "ini_header": [
+    "; ============================================================================",
+    ";  SnowRunner SR_Engine — SR_Coop 联机同步与网码修复模块（v1.0.0）配置文件",
+    "; ============================================================================",
+    ";  1. 所有开关 1 = 开启，0 = 关闭；支持保存 INI 后自动热重载，无需重启游戏（关闭自动监听后可按 Ctrl+F9 或在配置终端点「立即重载配置」当场生效）。",
+    ";     * Ctrl+F8  ：一键实时切换 SR_Coop 模块开/关（A/B 对照，不影响 240Hz / SR_Tweaks）",
+    ";     * Ctrl+F9  ：同步串行重载 240Hz.ini + SR_Tweaks.ini + SR_Coop.ini",
+    ";     * Ctrl+F10 ：一键切换 240Hz 模块开/关（在 240Hz.ini 中配置）",
+    ";     * Ctrl+F11 ：一键切换 SR_Tweaks 模块开/关（在 SR_Tweaks.ini 中配置）",
+    ";     * Ctrl+F12 ：手动导出黑匣子快照至 SR_Logs\\latest\\anomalies\\",
+    ";  2. 运行架构：由统一微内核 SR_Engine.asi 托管（与 240Hz / SR_Tweaks 串行编排、零地址冲突）。",
+    ";  3. 删掉本文件后，下次启动游戏会自动重新生成默认配置。",
+    ";  4. 填写超出有效范围的数字时，插件会自动忽略并沿用编译默认值。",
+    ";  5. 注意：切勿在 Key=Value 同一行后面追加 ; 注释，请全部单独成行。",
+    "; ============================================================================"
+  ],
+  "ini_items": [
+    {
+      "kind": "comment",
+      "lines": [
+        "",
+        "; 插件总开关（默认 1：启用；0 = 完全不修改内存，临时禁用本模块）："
+      ]
+    },
+    {
+      "kind": "field",
+      "key": "Enabled"
+    },
+    {
+      "kind": "comment",
+      "lines": [
+        "",
+        "; 日志开关（默认 1：在 SR_Logs\\latest\\ 自动生成 coop.log，启动自动轮转 prev\\）："
+      ]
+    },
+    {
+      "kind": "field",
+      "key": "Log"
+    },
+    {
+      "kind": "comment",
+      "lines": [
+        "; 游戏内免重启热重载与实时 A/B 对比（仅游戏窗口处于前台时响应快捷键）：",
+        ";   HotReload  [即时生效]：1 = 自动监听 SR_Coop.ini 保存事件并实时热应用，0 = 禁用自动监听（改回 1 后可按 Ctrl+F9 或在配置终端点「立即重载配置」当场生效）。",
+        ";   Hotkeys    [即时生效]：1 = 启用 Ctrl+F9（同步串行重载配置）与 Ctrl+F8（仅切换 SR_Coop 模块 A/B）。",
+        ";   HotkeyBeep [即时生效]：1 = 动作成功提示音（重载 660Hz / A/B 关闭 440Hz / A/B 开启 880Hz），0 = 静音。"
+      ]
+    },
+    {
+      "kind": "field",
+      "key": "HotReload"
+    },
+    {
+      "kind": "field",
+      "key": "Hotkeys"
+    },
+    {
+      "kind": "comment",
+      "lines": [
+        "; [即时生效] Hotkeys 下允许 Ctrl+F9 手动重读本模块，文件自动重载仍由 HotReload 控制（默认 1，0 关闭）"
+      ]
+    },
+    {
+      "kind": "field",
+      "key": "ReloadHotkey"
+    },
+    {
+      "kind": "comment",
+      "lines": [
+        "; [即时生效] Hotkeys 下允许 Ctrl+F8 临时切换本模块，不影响手动重读（默认 1，0 关闭）"
+      ]
+    },
+    {
+      "kind": "field",
+      "key": "ToggleHotkey"
+    },
+    {
+      "kind": "field",
+      "key": "HotkeyBeep"
+    },
+    {
+      "kind": "comment",
+      "lines": [
+        "; 联机离散干预事件与 Redstone 诊断日志（默认 1：记录 [RedstoneInit]/[RedstoneCoop]/[CoopNetFix]/[CoopSync] 等事件）："
+      ]
+    },
+    {
+      "kind": "field",
+      "key": "EventLog"
+    },
+    {
+      "kind": "comment",
+      "lines": [
+        "",
+        "; ----------------------------------------------------------------------------",
+        "; 【一、联机核心网码与高帧发包修复 / Co-op Netcode Fix】",
+        "; ----------------------------------------------------------------------------",
+        "; 修复原版 Husky\\Network 的联机核心问题（默认 1：TimeSync 抖动跳变与倒放、高帧无效快照泛洪、多客机带宽饿死、延后队列失效与硬瞬移、所有权 seqNum 乱序回滚）。"
+      ]
+    },
+    {
+      "kind": "group",
+      "enum": "G_COOP_NET"
+    },
+    {
+      "kind": "comment",
+      "lines": ["; 目标区域有其他车辆时禁止硬瞬移（需 CoopNetFix，0 恢复旧版守卫，默认 1）"]
+    },
+    {
+      "kind": "field",
+      "key": "CoopStrictTeleport"
+    },
+    {
+      "kind": "comment",
+      "lines": [
+        "; 高帧率下不可靠状态快照发包节流上限（默认 60 Hz；0 = 不限制或 20 - 120）：防高帧率无效快照淹没主机上行带宽"
+      ]
+    },
+    {
+      "kind": "field",
+      "key": "CoopSendRateHz"
+    },
+    {
+      "kind": "comment",
+      "lines": [
+        "; 按客机独立平滑带宽桶倍率（默认 4，范围 1 - 8）：把原版共享 64KB/s 与 32KB/s 预算按客机独立乘倍放大，防多人卡顿饿死"
+      ]
+    },
+    {
+      "kind": "field",
+      "key": "CoopBudgetMult"
+    },
+    {
+      "kind": "comment",
+      "lines": [
+        "; 上游回放额外压延时间 [即时生效]（默认 0 ms，范围 0 - 200；33 = 原版）：下游已自带 33~50ms 缓冲，局域网设 0 可避免重复叠加延迟；弱网可与 CoopAutoBuffer 协同抬升"
+      ]
+    },
+    {
+      "kind": "field",
+      "key": "CoopUpstreamDelayMs"
+    },
+    {
+      "kind": "comment",
+      "lines": [
+        "; 弱网抖动/高 RTT 自适应回放缓冲 [即时生效]：",
+        ";   CoopAutoBuffer      ：1 = 根据实时 TimeSync 到达抖动、平滑 RTT 与丢包/外推压力动态抬升回放缓冲（快升/8s保持/慢降，局域网约 0 额外延迟），0 = 仅用固定 CoopUpstreamDelayMs（默认 1）。",
+        ";   CoopAutoBufferMaxMs ：自适应总缓冲上限（上游 + 下游 CoopInterpDelayMs，默认 260 ms，范围 80 - 300）。"
+      ]
+    },
+    {
+      "kind": "field",
+      "key": "CoopAutoBuffer"
+    },
+    {
+      "kind": "field",
+      "key": "CoopAutoBufferMaxMs"
+    },
+    {
+      "kind": "comment",
+      "lines": [
+        "; Redstone #1A/#1B/#1C/#1D 拥塞牢笼、静默丢包、MQ1 空转与切图超时加固（设 0 可逐项保留原版默认值）：",
+        ";   CoopCongestionPingMs    [即时生效]：触发拥塞降速的 RTT 门槛（默认 1200 ms，原版 400；弱网 >300ms 建议 >=1000；0=原版）。",
+        ";   CoopCongestionMinMs     [即时生效]：拥塞锁持续最短时长（默认 4000 ms，原版 20000；0=原版）。",
+        ";   CoopCongestionRate      [即时生效]：拥塞期最低保底发包率（默认 30 pkt/s，原版 11；弱网建议 24~30；0=原版）。",
+        ";   CoopDesiredRate         [即时生效]：Redstone 正常目标发包率上限（默认 120 pkt/s，原版 180；弱网 >300ms 建议 90~120；0=原版）。",
+        ";   CoopDropTimeoutMs       [即时生效]：断连判超时窗口（默认 30000 ms，原版 12000；0=原版）。",
+        ";   CoopKeepUnreliableQueue [拓扑项]  ：#1B 保留未到发包周期的不可靠快照队列，消除 LABEL_117 空转整队丢弃（默认 1）。",
+        ";   CoopFixMq1Spin          [拓扑项]  ：#1D 修复 Redstone MQ1 位掩码误判与速率限流脱节造成的 32 空包/帧风暴与互踢（默认 1）。"
+      ]
+    },
+    {
+      "kind": "field",
+      "key": "CoopCongestionPingMs"
+    },
+    {
+      "kind": "field",
+      "key": "CoopCongestionMinMs"
+    },
+    {
+      "kind": "field",
+      "key": "CoopCongestionRate"
+    },
+    {
+      "kind": "field",
+      "key": "CoopDesiredRate"
+    },
+    {
+      "kind": "field",
+      "key": "CoopDropTimeoutMs"
+    },
+    {
+      "kind": "field",
+      "key": "CoopKeepUnreliableQueue"
+    },
+    {
+      "kind": "field",
+      "key": "CoopFixMq1Spin"
+    },
+    {
+      "kind": "comment",
+      "lines": [
+        "; 房主崩溃与表越界防护（#5B / #5C，均 100% 单端安全）：",
+        ";   CoopNullSlot5bFix [拓扑项]：#5B 拦截 NetProtocolReplication::OnNodeDisconnected 空槽/越界 [0x30] 读取闪退炸房（默认 1）。",
+        ";   CoopPeerOob5cFix  [拓扑项]：#5C 阻止 RegisterPeer 32 槽静态地址表满表越界自增写坏对象内存（默认 1）。"
+      ]
+    },
+    {
+      "kind": "field",
+      "key": "CoopNullSlot5bFix"
+    },
+    {
+      "kind": "field",
+      "key": "CoopPeerOob5cFix"
+    },
+    {
+      "kind": "comment",
+      "lines": [
+        "; 所有权与复制调度底层加固（#2A / #2B / #3A+#3B，均 100% 兼容纯原版队友）：",
+        ";   CoopOwnTimeoutMs  [拓扑项]：#2A 在途所有权（TRANSFER_IN_FLIGHT）未收 ACK 超时自愈阈值（默认 15000 ms，上限 60000；含 RTT 自适应下限防脑裂，0=关）。",
+        ";   CoopOwnHoldMs     [拓扑项]：#2B 共享实体获得本地所有权后的最小防抖持有窗（默认 600 ms，防乒乓拆装 Havok，0=关）。",
+        ";   CoopReplFairQueue [拓扑项]：#3A+#3B 公平延后调度队列（消除队尾饥饿）+ Pass1/Pass2 同帧双发去重（默认 1）。"
+      ]
+    },
+    {
+      "kind": "field",
+      "key": "CoopOwnTimeoutMs"
+    },
+    {
+      "kind": "field",
+      "key": "CoopOwnHoldMs"
+    },
+    {
+      "kind": "field",
+      "key": "CoopReplFairQueue"
+    },
+    {
+      "kind": "comment",
+      "lines": [
+        "",
+        "; ----------------------------------------------------------------------------",
+        "; 【二、联机远端车辆同步与插值修复 / Co-op Remote Sync Fix】",
+        "; ----------------------------------------------------------------------------",
+        "; 拦截远端玩家车辆在本地误跑驱动(1档超速刹车)/自动换挡/手刹地面锚点锁导致的拉锯抽搐，并补全吊臂/支腿/坡道快照插值。"
+      ]
+    },
+    {
+      "kind": "group",
+      "enum": "G_COOP_SYNC"
+    },
+    {
+      "kind": "comment",
+      "lines": [
+        "; 下游联机快照回放缓冲延时（默认 50 ms，范围 33 - 120；33 = 原版）：网络微抖或 20-30Hz 波动时适当调高至 55~70 可减少跳帧"
+      ]
+    },
+    {
+      "kind": "field",
+      "key": "CoopInterpDelayMs"
+    },
+    {
+      "kind": "comment",
+      "lines": [
+        "; #4B 驻车远端车轮 Havok 休眠保护（默认 1）：当远端车轮目标转速与当前刚体线/角速度均为零时跳过每帧强制激活，消除大量停放车轮无意义唤醒"
+      ]
+    },
+    {
+      "kind": "field",
+      "key": "CoopRemoteWheelSleep"
+    },
+    {
+      "kind": "comment",
+      "lines": [
+        "; #4A 背车（TruckOnTrailer）速度自适应伺服刚度（默认 1）：静止保持柔顺不压穿挂车，行进平滑抬升消除 6.8m 大拖尾与硬瞬移。",
+        ";   CoopTrailerStiffFix [拓扑项]  ：1 = 开启速度自适应刚度，0 = 保持原版固定 0.10。",
+        ";   CoopTrailerStiffMin [即时生效]：静止及低速（<=0.3 m/s）刚度下限（默认 0.20）。",
+        ";   CoopTrailerStiffMax [即时生效]：行进高速（>=5.0 m/s）刚度上限（默认 1.20）。"
+      ]
+    },
+    {
+      "kind": "field",
+      "key": "CoopTrailerStiffFix"
+    },
+    {
+      "kind": "field",
+      "key": "CoopTrailerStiffMin"
+    },
+    {
+      "kind": "field",
+      "key": "CoopTrailerStiffMax"
+    },
+    {
+      "kind": "comment",
+      "lines": [
+        "",
+        "; ----------------------------------------------------------------------------",
+        "; 【三、联机专项只读诊断与黑匣子 / Co-op Read-Only Diagnostics】",
+        "; ----------------------------------------------------------------------------",
+        "; 纯只读观测探针与无锁环形黑匣子（默认 1：零线协议改动，不影响纯原版队友，不篡改游戏行为）。",
+        ";   CoopDiag             [拓扑项]  ：1 = 挂载联机只读诊断探针，0 = 不挂载诊断探针。",
+        ";   CoopDiagLevel        [即时生效]：0 = 静默, 1 = 仅异常+周期汇总, 2 = 离散事件+自动黑匣子(默认), 3 = 高频明细。",
+        ";   CoopDiagMask         [即时生效]：按域位掩码（1=MESH 2=RS 4=REPL 8=OWN 16=SYNC 32=TXCAP 64=WHEEL 128=SYS，默认 255）。",
+        ";   CoopDiagKeepOnToggle [即时生效]：1 = Ctrl+F8 关闭联机修复做 A/B 对照时仍保持只读探针采集（推荐 1）。",
+        ";   CoopDiagSummaryMs    [即时生效]：周期汇总 S_TICK_1S 输出间隔（默认 1000 ms，范围 200 - 10000；仅联机有活动时输出）。",
+        ";   CoopDiagAutoExport   [即时生效]：1 = 命中异常规则自动导出 [-15s..+3s] JSONL 黑匣子到 SR_Logs\\latest\\anomalies\\。"
+      ]
+    },
+    {
+      "kind": "group",
+      "enum": "G_COOP_DIAG"
+    },
+    {
+      "kind": "field",
+      "key": "CoopDiagLevel"
+    },
+    {
+      "kind": "field",
+      "key": "CoopDiagMask"
+    },
+    {
+      "kind": "field",
+      "key": "CoopDiagKeepOnToggle"
+    },
+    {
+      "kind": "field",
+      "key": "CoopDiagSummaryMs"
+    },
+    {
+      "kind": "field",
+      "key": "CoopDiagAutoExport"
+    }
+  ],
+  "log_groups": [
+    {
+      "steps": [
+        { "op": "s", "text": "enabled=" },
+        { "op": "u", "expr": "(unsigned int)g_enabled" },
+        { "op": "s", "text": " hot_reload=" },
+        { "op": "u", "expr": "(unsigned int)g_hot_reload" },
+        { "op": "s", "text": " hotkeys=" },
+        { "op": "u", "expr": "(unsigned int)g_hotkeys" },
+        { "op": "s", "text": " log=" },
+        { "op": "u", "expr": "(unsigned int)g_log_on" },
+        { "op": "s", "text": " event_log=" },
+        { "op": "u", "expr": "(unsigned int)g_event_log" }
+      ]
+    },
+    {
+      "steps": [
+        { "op": "s", "text": "coop_net: on=" },
+        { "op": "u", "expr": "(unsigned int)g_on[G_COOP_NET]" },
+        { "op": "s", "text": " send_hz=" },
+        { "op": "u", "expr": "(unsigned int)g_coop_send_rate_hz" },
+        { "op": "s", "text": " budget_mult=" },
+        { "op": "u", "expr": "(unsigned int)g_coop_budget_mult" },
+        { "op": "s", "text": " upstream_delay_ms=" },
+        { "op": "u", "expr": "(unsigned int)g_coop_upstream_delay_ms" },
+        { "op": "s", "text": " auto_buf=" },
+        { "op": "u", "expr": "(unsigned int)g_coop_auto_buffer" },
+        { "op": "s", "text": " max_buf=" },
+        { "op": "u", "expr": "(unsigned int)g_coop_auto_buffer_max_ms" },
+        { "op": "s", "text": " own_to=" },
+        { "op": "u", "expr": "(unsigned int)g_coop_own_timeout_ms" },
+        { "op": "s", "text": " own_hold=" },
+        { "op": "u", "expr": "(unsigned int)g_coop_own_hold_ms" },
+        { "op": "s", "text": " fair_q=" },
+        { "op": "u", "expr": "(unsigned int)g_coop_repl_fair_queue" },
+        { "op": "s", "text": "  coop_sync: on=" },
+        { "op": "u", "expr": "(unsigned int)g_on[G_COOP_SYNC]" },
+        { "op": "s", "text": " delay_ms=" },
+        { "op": "u", "expr": "(unsigned int)g_coop_interp_delay_ms" },
+        { "op": "s", "text": " tr_stiff=" },
+        { "op": "u", "expr": "(unsigned int)g_coop_trailer_stiff_fix" },
+        { "op": "s", "text": "(" },
+        { "op": "f2", "expr": "g_coop_trailer_stiff_min" },
+        { "op": "s", "text": ".." },
+        { "op": "f2", "expr": "g_coop_trailer_stiff_max" },
+        { "op": "s", "text": ")" },
+        { "op": "s", "text": "  coop_diag: on=" },
+        { "op": "u", "expr": "(unsigned int)g_on[G_COOP_DIAG]" },
+        { "op": "s", "text": " lvl=" },
+        { "op": "u", "expr": "(unsigned int)g_coop_diag_level" },
+        { "op": "s", "text": " mask=" },
+        { "op": "u", "expr": "(unsigned int)g_coop_diag_mask" },
+        { "op": "s", "text": " keep_ab=" },
+        { "op": "u", "expr": "(unsigned int)g_coop_diag_keep_on_toggle" },
+        { "op": "s", "text": " auto_exp=" },
+        { "op": "u", "expr": "(unsigned int)g_coop_diag_auto_export" }
+      ]
+    }
+  ]
+}

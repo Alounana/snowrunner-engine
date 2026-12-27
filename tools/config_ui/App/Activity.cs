@@ -1,0 +1,187 @@
+using System.IO;
+using System.Windows;
+using System.Windows.Automation;
+using System.Windows.Controls;
+using System.Windows.Documents;
+using System.Windows.Input;
+using System.Windows.Media;
+
+public partial class EraWindow
+{
+    (string Label, string Color) IdleInfoStateTag() => StandbyLocked ? ("未识别", "#8C929C")
+        : OverrideLocked ? ("覆盖锁", CRed)
+        : PreviewWithoutPlugin ? ("预览", "#78CECE")
+        : DetailGeekTheme ? ("● 就绪", "#73E2B8")
+        : ("就绪", "#666666");
+
+    void SetInfo(string title, string meta, string body, string? warn = null)
+    {
+        twToken++;
+        int token = twToken;
+        twTimer?.Stop();
+        twTimer = null;
+
+        InfoMeta.Text = meta;
+        if (!string.IsNullOrWhiteSpace(warn))
+        {
+            var lines = warn.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+                .Select(l => l.StartsWith("※") ? l : "※ " + l);
+            InfoWarn.Text = string.Join("\n", lines);
+            InfoWarn.Visibility = Visibility.Visible;
+        }
+        else
+        {
+            InfoWarn.Text = "";
+            InfoWarn.Visibility = Visibility.Collapsed;
+        }
+
+        ScrambleTo(InfoTitle, title, 320);
+        var (idleTag, idleColor) = IdleInfoStateTag();
+        if (!Play(StageEffect.Typing))
+        {
+            InfoBody.Text = body;
+            InfoStateTag.Text = idleTag;
+            InfoStateTag.Foreground = Ink(idleColor);
+            return;
+        }
+
+        InfoStateTag.Text = "输出中";
+        InfoStateTag.Foreground = Ink(DetailGeekTheme ? "#73E2B8" : CGoldDim);
+        string text = body ?? "";
+        int i = 0;
+        int step = Math.Max(2, (int)Math.Ceiling(text.Length / 18.0));
+        InfoBody.Text = "";
+        twTimer = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromMilliseconds(14) };
+        twTimer.Tick += (_, _) => {
+            if (token != twToken) { twTimer?.Stop(); return; }
+            i = Play(StageEffect.Typing) ? Math.Min(text.Length, i + step) : text.Length;
+            InfoBody.Text = i < text.Length ? text[..i] + "▊" : text;
+            if (i >= text.Length)
+            {
+                twTimer?.Stop();
+                twTimer = null;
+                var (doneTag, doneColor) = IdleInfoStateTag();
+                InfoStateTag.Text = doneTag;
+                InfoStateTag.Foreground = Ink(doneColor);
+            }
+        };
+        twTimer.Start();
+    }
+
+    sealed record OpLogEntryChrome(
+        Border Card, Border Pill, TextBlock Time, TextBlock Tag,
+        TextBlock Body, TextBlock? Branch, TextBlock? Detail,
+        string AccentColor, bool AlertLike);
+
+    bool followLog = true;
+
+    void StyleOpLogEntry(OpLogEntryChrome c)
+    {
+        bool sb = StandbyLocked;
+        bool ov = OverrideLocked;
+        bool geek = DetailGeekTheme;
+
+        string accent = sb ? "#9096A2" : (ov && !c.AlertLike ? "#E08888" : c.AccentColor);
+        string cardBg = c.AlertLike
+            ? (sb ? "#1A1B1F" : ov ? "#2B0C0C" : geek ? "#231922" : "#16100A")
+            : (sb ? "#15181E" : ov ? "#200909" : geek ? "#131A2C" : "#0A0C0E");
+        string pillBg = c.AlertLike
+            ? (sb ? "#23262E" : ov ? "#3D1212" : geek ? "#301E28" : "#24160A")
+            : (sb ? "#1E222A" : ov ? "#2E1010" : geek ? "#1A2540" : "#12161A");
+        string pillBd = sb ? "#424752" : ov ? "#702626" : geek ? "#2A3B62" : "#283036";
+
+        c.Card.Background = Ink(cardBg);
+        c.Card.BorderBrush = Ink(accent);
+        c.Pill.Background = Ink(pillBg);
+        c.Pill.BorderBrush = Ink(pillBd);
+        c.Tag.Foreground = Ink(accent);
+        c.Time.Foreground = Ink(sb ? "#7A808C" : ov ? "#B47A7A" : geek ? "#7989B0" : "#6A767E");
+        c.Body.Foreground = Ink(sb ? "#C4C8D0" : ov ? "#F0D2D2" : geek ? "#DCE6FF" : "#D2D8DC");
+        if (c.Branch != null) c.Branch.Foreground = Ink(sb ? "#5A606C" : ov ? "#8E3838" : geek ? "#4E6290" : "#4A5860");
+        if (c.Detail != null) c.Detail.Foreground = Ink(sb ? "#9298A4" : ov ? "#CFA0A0" : geek ? "#95A8D4" : "#96A2AA");
+    }
+
+    void RefreshOpLogTheme()
+    {
+        foreach (FrameworkElement item in OpLog.Children)
+            if (item.Tag is OpLogEntryChrome chrome) StyleOpLogEntry(chrome);
+    }
+
+    void LogOp(string tag, string msg, string color = CGreen, string? sub = null)
+    {
+        bool alertLike = color == COrange || color == CRed || tag is "锁定" or "拦截" or "只读" or "外部变更";
+        var box = new StackPanel();
+        var head = new DockPanel { Margin = new Thickness(0, 0, 0, 3) };
+
+        var time = Txt(DateTime.Now.ToString("HH:mm:ss"), "#6A767E", 11);
+        time.FontFamily = new FontFamily("Consolas");
+        time.VerticalAlignment = VerticalAlignment.Center;
+        DockPanel.SetDock(time, Dock.Right);
+        head.Children.Add(time);
+
+        var leftHead = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
+        var tagBlock = Txt($"⟦{tag}⟧", color, 11, true);
+        var pill = new Border
+        {
+            BorderThickness = new Thickness(1),
+            Padding = new Thickness(4, 0, 4, 1),
+            Child = tagBlock
+        };
+        leftHead.Children.Add(pill);
+
+        TextBlock? arrow = null;
+        if (Play(StageEffect.Log))
+        {
+            arrow = Txt(" ◂", CGold, 11);
+            arrow.VerticalAlignment = VerticalAlignment.Center;
+            leftHead.Children.Add(arrow);
+        }
+        head.Children.Add(leftHead);
+        box.Children.Add(head);
+
+        var body = Txt(msg, "#D2D8DC", 12.5, false, true);
+        body.LineHeight = 18;
+        box.Children.Add(body);
+
+        TextBlock? branch = null;
+        TextBlock? detail = null;
+        if (!string.IsNullOrWhiteSpace(sub))
+        {
+            var detailRow = new DockPanel { Margin = new Thickness(0, 3, 0, 0) };
+            branch = Txt("└ ", "#4A5860", 11.5);
+            branch.VerticalAlignment = VerticalAlignment.Top;
+            DockPanel.SetDock(branch, Dock.Left);
+            detailRow.Children.Add(branch);
+
+            detail = Txt(sub, "#96A2AA", 11.5, false, true);
+            detail.LineHeight = 17;
+            detailRow.Children.Add(detail);
+            box.Children.Add(detailRow);
+        }
+
+        var card = new Border
+        {
+            BorderThickness = new Thickness(2, 0, 0, 0),
+            Padding = new Thickness(8, 5, 6, 5),
+            Margin = new Thickness(0, 0, 4, 6),
+            Child = box
+        };
+        var chrome = new OpLogEntryChrome(card, pill, time, tagBlock, body, branch, detail, color, alertLike);
+        card.Tag = chrome;
+        StyleOpLogEntry(chrome);
+
+        RecentResult.Text = $"[{tag}] {msg}";
+        RecentResult.Foreground = Ink(color);
+        RecentResult.ToolTip = string.IsNullOrWhiteSpace(sub) ? RecentResult.Text : RecentResult.Text + "\n" + sub;
+        OpLog.Children.Add(card);
+        FlashLogTag(tagBlock, arrow);
+        if (OpLog.Children.Count > 60)
+        {
+            var oldest = (FrameworkElement)OpLog.Children[0];
+            if (!followLog) LogScroll.ScrollToVerticalOffset(Math.Max(0,
+                LogScroll.VerticalOffset - oldest.ActualHeight - oldest.Margin.Top - oldest.Margin.Bottom));
+            OpLog.Children.RemoveAt(0);
+        }
+        if (followLog) LogScroll.ScrollToEnd();
+    }
+}

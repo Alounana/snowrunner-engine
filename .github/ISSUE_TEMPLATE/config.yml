@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: 玩家指南 / Player Guide
+    url: https://github.com/Alounana/snowrunner-engine/blob/main/docs/player/%E7%8E%A9%E5%AE%B6%E6%8C%87%E5%8D%97.md
+    about: 查看常用开关、配置方法与快捷键说明
+  - name: 安装、冲突与卸载 / Installation & Troubleshooting
+    url: https://github.com/Alounana/snowrunner-engine/blob/main/docs/player/%E5%AE%89%E8%A3%85%E4%B8%8E%E6%81%A2%E5%A4%8D.md
+    about: 安装引导、第三方加载器共存与异常恢复步骤

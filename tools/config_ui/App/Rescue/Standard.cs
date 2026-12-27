@@ -1,0 +1,572 @@
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Input;
+
+public partial class EraWindow
+{
+    UIElement? rescueOrigin;
+    bool rescueOpenedByMouse;
+    bool rescueClosedByMouse;
+    bool suppressRedBringIntoView;
+    RescueView? rescueState { get => session.RescueState; set => session.RescueState = value; }
+    bool seenRescueGame { get => session.SeenRescueGame; set => session.SeenRescueGame = value; }
+    bool savingScene => coordinator.IsWriteActive(WriteOperationKind.RescueScenePreserve);
+    bool needScene;
+    string sceneError = "";
+    int scenePage => coordinator.CurrentScopeGeneration(ReadDomain.Rescue);
+    Guid sceneId { get => session.SceneId; set => session.SceneId = value; }
+
+    void EndScene() => coordinator.FireAndForget(EndSceneAsync);
+
+    async Task EndSceneAsync()
+    {
+        if (RescueBusy || coordinator.HasActiveWrite || !Live || draft.Version == null || rescueState == null) return;
+        string bin = draft.Version.DirectoryPath, token = rescueState.Token;
+        var expected = sceneId;
+        var activeCopy = copy;
+        try
+        {
+            if (host.UseInMemoryFallback) host.EndPreservation(bin, token, expected, activeCopy);
+            else await RescueWork("结束当前现场保全", true, _ => Task.Run(() => { host.EndPreservation(bin, token, expected, activeCopy); return true; }));
+            if (stopped || !RedOverlay.IsVisible || copy != activeCopy || draft.Version?.DirectoryPath != bin) return;
+            RedDetail.IsChecked = false;
+            sceneError = "";
+            if (host.UseInMemoryFallback) RefreshRescue();
+            else await LoadRescuePage(bin);
+        }
+        catch (Exception ex) { if (!stopped) RedModalLead.Text += "\n结束保全失败 · " + ex.Message; }
+    }
+
+    void ExportSceneGaps() => coordinator.FireAndForget(ExportSceneGapsAsync);
+
+    async Task ExportSceneGapsAsync()
+    {
+        if (RescueBusy || coordinator.HasActiveWrite || !Live || draft.Version == null || rescueState == null) return;
+        string bin = draft.Version.DirectoryPath, token = rescueState.Token, detail = RedModalLead.Text;
+        var activeCopy = copy;
+        try
+        {
+            var file = host.UseInMemoryFallback
+                ? host.ExportGaps(bin, token, detail, activeCopy)
+                : await RescueWork("导出缺项报告", false, _ => Task.Run(() => host.ExportGaps(bin, token, detail, activeCopy)));
+            if (!stopped) RedModalLead.Text += "\n已保存至 Diagnostics\\" + file;
+        }
+        catch (Exception ex) { if (!stopped) RedModalLead.Text += "\n保存报告失败 · " + ex.Message; }
+    }
+
+    void SaveScene() => coordinator.FireAndForget(SaveSceneAsync);
+
+    async Task SaveSceneAsync()
+    {
+        if (RescueBusy || coordinator.HasActiveWrite || draft.Version == null || rescueState == null || requesting) return;
+        string bin = draft.Version.DirectoryPath, token = rescueState.Token;
+        var activeCopy = copy;
+        int page = scenePage;
+        var expected = sceneId;
+        sceneError = "";
+        try
+        {
+            var pending = RescueWork("保全现场与核对抓拍", true,
+                _ => Task.Run(() => host.PreserveScene(bin, token, expected, activeCopy, allowRunning: true)),
+                WriteOperationKind.RescueScenePreserve);
+            RefreshRescue();
+            await pending;
+        }
+        catch (Exception ex) { if (page == scenePage) sceneError = "保全未完成 · " + ex.Message; }
+        if (!stopped && RedOverlay.IsVisible && copy == activeCopy && draft.Version?.DirectoryPath == bin &&
+            rescueState?.Token == token)
+        {
+            RefreshRescue();
+            if (sceneError.Length > 0)
+            {
+                RedReport.Text = sceneError;
+                RedReport.Visibility = Visibility.Visible;
+                RedBody.ScrollToTop();
+                LogOp("救援", sceneError, CRed);
+                ShowCmdEcho(sceneError, CRed);
+            }
+            else
+            {
+                string doneText = activeCopy != null
+                    ? "副本现场已保存 · 可继续点击 [1] 确认启用标准救援（仅作用于当前副本）"
+                    : "现场已保存 · 可继续点击 [1] 确认启用标准救援";
+                LogOp("救援", doneText, CGold);
+                ShowCmdEcho(doneText, CGold);
+                if (RedConfirmBtn.IsVisible)
+                {
+                    RedConfirmBtn.BringIntoView();
+                    RedConfirmBtn.Focus();
+                }
+            }
+        }
+    }
+    string? exitToken;
+
+    void SwitchRescue() => coordinator.FireAndForget(SwitchRescueAsync);
+
+    async Task SwitchRescueAsync()
+    {
+        if (RescueBusy || coordinator.HasActiveWrite || !RedOverlay.IsVisible || draft.Version == null || rescueState == null || RescueHardBlock() != "") return;
+        var choice = RedMode.SelectedItem as PluginTools.ModeOption;
+        if (!rescueState.Interrupted && choice == null) { RedModalLead.Text = "请先选择要切换的救援模式。"; return; }
+        string bin = draft.Version.DirectoryPath;
+        var activeCopy = copy;
+        try
+        {
+            string token = rescueState.Token;
+            var sync = await RescueWork("核对并切换救援模式", true, _ => Task.Run(() => {
+                host.SwitchMode(bin, token, choice, activeCopy, allowRunning: true);
+                return host.TrySyncLiveRescue(bin, activeCopy);
+            }));
+            sceneError = sync is { Attempted: true, Confirmed: false, Note.Length: > 0 } ? sync.Note : "";
+            if (sync is { Attempted: true, Note.Length: > 0 })
+                LogOp("救援", "切换救援模式 · " + sync.Note, sync.Confirmed ? CGreen : COrange);
+        }
+        catch (Exception e) { sceneError = "切换未确认 · " + e.Message; }
+        await LoadRescuePage(bin);
+    }
+
+    string RescueStatus => session.RescueStatusSummary(workspace.AllowInMemoryFallback);
+
+    string RescueHardBlock(RescuePageSnapshot? page = null)
+    {
+        if (draft.Version?.Layout.State == "Withdrawn") return "已撤回，配置只读。请在设置页恢复引擎。";
+        if (StandbyLocked) return $"未识别配套插件（{pluginMissingReason}）。请在设置终端核对目录或运行环境诊断。";
+        if (savingLive || settingsBusy) return "请等待当前操作结束。";
+        if (host.UseInMemoryFallback) return "";
+        if (!Live || draft.Version == null) return "仅供预览。请先在设置终端选择游戏目录或独立副本。";
+        var current = page?.View ?? host.InspectRescue(draft.Version.DirectoryPath, copy);
+        if (current.Conflict != "") return current.Report;
+        if (current != rescueState) return "救援记录已变化，请重新读取目录后核对。" + current.Report;
+        var phase = EditingCopy ? GamePhase.BeforeLaunch : page?.Phase ?? host.GetRescuePhase(seenRescueGame);
+        if (!EditingCopy) seenRescueGame |= phase == GamePhase.Running;
+        var action = current.Interrupted ? RescueAction.Resume :
+            current.Release ? RescueAction.Release : RescueAction.Schedule;
+        return current.Allows(action, phase) ? "" : "当前救援阶段暂不支持该操作，请重新读取核对。";
+    }
+
+    List<StatusAdvisory> RescueAdvisories(RescuePageSnapshot? page = null)
+    {
+        var list = new List<StatusAdvisory>();
+        if (EditingCopy)
+            list.Add(new StatusAdvisory(
+                AdvisoryKind.Copy,
+                "⟦ 仅作用于副本 ⟧",
+                "◇ 独立副本环境 · 可继续操作",
+                "所有救援查看、保存现场与切换写入仅作用于当前副本目录，不会改动真实游戏。"));
+        else if (host.EnableLiveDiskWorkflow)
+        {
+            var phase = page?.Phase ?? host.GetRescuePhase(seenRescueGame);
+            seenRescueGame |= phase == GamePhase.Running;
+            if (phase == GamePhase.Running)
+                list.Add(new StatusAdvisory(
+                    AdvisoryKind.Running,
+                    "⟦ 当场热重载 ⟧",
+                    "⚡ 检测到游戏正在运行 · 可继续操作",
+                    "安排、切换或解除救援将当场热重载生效，无需退出游戏。"));
+            else if (phase == GamePhase.Unknown)
+                list.Add(new StatusAdvisory(
+                    AdvisoryKind.Running,
+                    "⟦ 支持热重载 ⟧",
+                    "⚡ 未能确认游戏进程状态 · 可继续操作",
+                    "可直接执行救援操作；若游戏正在运行，变更支持当场热重载生效。"));
+        }
+        if (draft.Changes.Any())
+            list.Add(new StatusAdvisory(
+                AdvisoryKind.Draft,
+                "⟦ 保留草稿 ⟧",
+                $"✎ 当前有 {draft.Changes.Count()} 项未保存草稿 · 可继续操作",
+                "救援操作不改写个人 INI，当前内存中的未保存草稿将继续完整保留。"));
+        return list;
+    }
+
+    internal string RescueAdvisoryText()
+    {
+        var parts = new List<string>();
+        foreach (FrameworkElement child in RedAdvisoryHost.Children)
+            if (child.Tag is StatusAdvisory a) parts.Add($"{a.Title} {a.Seal} {a.Body}");
+        return string.Join("\n", parts);
+    }
+
+    void RenderRescueStatusCards(string block, string err, IReadOnlyList<StatusAdvisory> advisories)
+    {
+        RedBlockHost.Children.Clear();
+        if (!string.IsNullOrWhiteSpace(block))
+            RedBlockHost.Children.Add(BuildAdvisoryCard(AdvisoryKind.HardBlock, "⟦ 需先处理 ⟧", "⚠ 当前无法直接执行救援写入", block.Trim()));
+        if (!string.IsNullOrWhiteSpace(err))
+            RedBlockHost.Children.Add(BuildAdvisoryCard(AdvisoryKind.HardBlock, "⟦ 现场异常 ⟧", "⚠ 核对 / 同步提示", err.Trim()));
+        RedBlockHost.Visibility = RedBlockHost.Children.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
+
+        RedAdvisoryHost.Children.Clear();
+        foreach (var item in advisories)
+            RedAdvisoryHost.Children.Add(BuildAdvisoryCard(item));
+        RedAdvisoryHost.Visibility = RedAdvisoryHost.Children.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
+    }
+
+    void RefreshRescueCardThemes()
+    {
+        void Restyle(StackPanel hostPanel)
+        {
+            if (hostPanel.Children.Count == 0) return;
+            var items = hostPanel.Children.OfType<FrameworkElement>()
+                .Select(c => c.Tag as StatusAdvisory)
+                .Where(a => a != null)
+                .Cast<StatusAdvisory>()
+                .ToArray();
+            hostPanel.Children.Clear();
+            foreach (var item in items) hostPanel.Children.Add(BuildAdvisoryCard(item));
+        }
+        Restyle(RedBlockHost);
+        Restyle(RedAdvisoryHost);
+    }
+
+    void OpenRedModal()
+    {
+        if (ActiveScope != null || coordinator.HasActiveWrite || RescueBusy) return;
+        CloseTerminalNav();
+        coordinator.InvalidateReadDomain(ReadDomain.Rescue);
+        sceneError = "";
+        RedDetail.IsChecked = false;
+        rescueOrigin = rescueOpenedByMouse ? null : Keyboard.FocusedElement as UIElement;
+        rescueOpenedByMouse = false;
+        rescueClosedByMouse = false;
+        SetRescueTheme();
+        RedOverlay.Visibility = Visibility.Visible;
+        RedBody.ScrollToTop();
+        if (host.EnableLiveDiskWorkflow && Live && !StandbyLocked && draft.Version != null)
+            coordinator.FireAndForget(() => LoadRescuePage(draft.Version.DirectoryPath));
+        else
+        {
+            RefreshRescue();
+            FocusRedCancelAtTop();
+        }
+    }
+
+    void FocusRedCancelAtTop()
+    {
+        suppressRedBringIntoView = true;
+        try
+        {
+            RedCancelBtn.Focus();
+            RedBody.ScrollToTop();
+        }
+        finally
+        {
+            suppressRedBringIntoView = false;
+        }
+    }
+
+    void SetRescueTheme()
+    {
+        bool sb = StandbyLocked;
+        bool release = !sb && (rescueState?.Release ?? OverrideLocked);
+        ApplyRedModalPalette(release);
+        ScrambleTo(RedModalTitle, sb ? "○ [666] 紧急救援 · 未识别插件 ○"
+            : release ? "✦ [666] 紧急救援 · 恢复个人设置 ✦" : "⚠ [666] 紧急救援 ⚠", 520);
+        string mode = sb ? "Standby" : release ? "Release" : "Normal";
+        string theme = !sb && detailed ? "Tokyo" : "Classic";
+        RedMarqueeFrame.SetMode(RedConfirmBtn, mode);
+        RedMarqueeFrame.SetThemeStyle(RedConfirmBtn, theme);
+        RedModalFrame.Mode = mode;
+        RedModalFrame.ThemeStyle = theme;
+    }
+
+    int healthPage;
+    string? normalCandidate;
+    void CheckHealth(bool save) => coordinator.FireAndForget(() => CheckHealthAsync(save));
+
+    async Task CheckHealthAsync(bool save)
+    {
+        if (RescueBusy || coordinator.HasActiveWrite || requesting || !host.EnableLiveDiskWorkflow) return;
+        var activeCopy = copy;
+        string? folder = EditingCopy ? activeCopy!.Root : gameBin ?? draft.Version?.DirectoryPath;
+        string? token = save ? normalCandidate : null;
+        string scope = RedScenario.Text;
+        if (activeCopy != null && save)
+        {
+            RedModalLead.Text = "独立副本仅用于本地配置与救援核对，不登记真实游戏正常基准。";
+            return;
+        }
+        if (save && (token == null || RedScenario.SelectedIndex < 0))
+        {
+            RedModalLead.Text = "请先选择这次确认正常的场景。";
+            return;
+        }
+        var opening = Live && !draft.Changes.Any() && draft.Version?.DirectoryPath == folder
+            ? draft.Files.ToDictionary(x => x.Key, x => x.Value.Fingerprint) : null;
+        int page = ++healthPage;
+        long capturedEpoch = coordinator.Epoch;
+        RedScope.Visibility = Visibility.Collapsed;
+        RedReport.Visibility = Visibility.Visible;
+        RedReport.Text = "正在核对，请稍候…";
+        RedBody.ScrollToTop();
+        if (folder == null) { RedReport.Text = "请先在设置终端选择游戏目录或独立副本。"; return; }
+        try
+        {
+            var result = await RescueWork(save ? "复核并登记正常配置" : "检查登记、启动回执和三份配置", save,
+                ct => Task.Run(() => PluginTools.Health(folder, opening, token, scope, ct, activeCopy), ct));
+            if (page != healthPage || !coordinator.IsCurrent(capturedEpoch) || copy != activeCopy || !RedOverlay.IsVisible) return;
+            normalCandidate = result.Candidate;
+            RedScenario.SelectedIndex = -1;
+            RedScope.Visibility = normalCandidate == null ? Visibility.Collapsed : Visibility.Visible;
+            RedReport.Text = (normalCandidate == null ? "" : "请核对下方启动时间和个人配置，确认后选择场景登记。\n") + result.Report;
+            RedReport.ScrollToHome();
+            RedReport.Focus();
+        }
+        catch (OperationCanceledException) { if (page == healthPage && !stopped) RescueResult("已取消检查。"); }
+        catch (Exception e) { if (page == healthPage && !stopped) RedReport.Text = "体检未完成 · " + e.Message; }
+    }
+
+    void RefreshRescue(RescuePageSnapshot? page = null)
+    {
+        healthPage++;
+        normalCandidate = null;
+        RedReport.Visibility = RedScope.Visibility = Visibility.Collapsed;
+        string block = RescueHardBlock(page);
+        var advisories = RescueAdvisories(page);
+        RedVisit.Visibility = Live && !StandbyLocked &&
+            rescueState is { Release: true, Interrupted: false, Conflict: "" } ? Visibility.Visible : Visibility.Collapsed;
+        RedSwitch.IsEnabled = false;
+        bool eligible = host.EnableLiveDiskWorkflow && Live && !StandbyLocked && draft.Version != null &&
+            !savingLive && !settingsBusy && rescueState is { Conflict: "" };
+        bool ready = false;
+        string info = "";
+        if (eligible && page != null)
+        {
+            (info, ready, sceneId) = (page.Info, page.Ready, page.Scene);
+            eligible = page.SceneValid;
+        }
+        else if (eligible)
+        {
+            try
+            {
+                info = host.SceneSummary(draft.Version!.DirectoryPath, rescueState!, out ready, out var s, copy);
+                sceneId = s;
+            }
+            catch (Exception ex) { info = "现场核对失败 · " + ex.Message; eligible = false; }
+        }
+        UpdateRescueLine();
+        needScene = eligible && !rescueState!.Locked && !ready;
+        RedDetail.Visibility = eligible && ready && !rescueState!.Locked && block == "" ? Visibility.Visible : Visibility.Collapsed;
+        RedEndScene.Visibility = eligible && !savingScene && !rescueState!.Locked && info != "" ? Visibility.Visible : Visibility.Collapsed;
+        RedGaps.Visibility = eligible && !savingScene && (info != "" || sceneError != "") ? Visibility.Visible : Visibility.Collapsed;
+        RedConfirmBtn.Visibility = !savingScene && (needScene ? !requesting : block.Length == 0 && (eligible || host.UseInMemoryFallback)) ? Visibility.Visible : Visibility.Collapsed;
+        bool release = rescueState?.Release ?? OverrideLocked;
+        string rawConfirm = needScene ? (info=="" ? "[1] 保存现场并开始救援" : "[1] 补齐现场") : rescueState is { Interrupted:true } ? "[1] " + rescueState.Last!.Next :
+            release ? "[1] 结束救援 · 恢复个人设置" : "[1] 确认启用标准救援";
+        bool tokyoRed = !StandbyLocked && detailed;
+        RedConfirmBtn.Content = tokyoRed
+            ? (release ? $"✦ ★  {rawConfirm}  ★ ✦" : $"◈ ◆  {rawConfirm}  ◆ ◈")
+            : $"░▒▓  {rawConfirm}  ▓▒░";
+        RedKaomoji.Text = StandbyLocked
+            ? "(´・ω・`) 还没检测到配套插件呢——先去右上角「设置终端」指一下游戏目录吧~"
+            : block.Length > 0
+                ? "(・_・;) 等等，先处理一下下面的核对提示再继续会更稳妥哦！"
+                : needScene
+                    ? (EditingCopy
+                        ? "(｀・ω・´)ゞ 先在当前副本留存一份现场快照，即可继续演练救援流程（不影响真实游戏）~"
+                        : "(｀・ω・´)ゞ 先留存一份现场快照，即可继续启用救援（绝不改写你的个人 INI）~")
+                    : release
+                        ? "ヾ(≧▽≦*)o 排查告一段落啦！确认结束后将当场恢复你的个人设置~"
+                        : advisories.Count > 0
+                            ? "(｀・ω・´)ゞ 已标注当前环境提示，仍可直接继续——这里只做临时隔离，绝不改动你的个人配置！"
+                            : "(｀・ω・´)ゞ 别慌，先稳住现场——这里只做临时默认隔离，绝不改动你的个人配置！";
+        RenderRescueStatusCards(block, sceneError, advisories);
+        var leadLines = new List<string>();
+        if (savingScene) leadLines.Add("正在保全现场，请稍候…");
+        if (!string.IsNullOrWhiteSpace(info)) leadLines.Add(info);
+        if (rescueState != null && !string.IsNullOrWhiteSpace(rescueState.Report) && block != rescueState.Report)
+            leadLines.Add(rescueState.Report);
+        if (OverrideLocked) leadLines.Add(RescueStatus);
+        leadLines.Add(
+            needScene ? (EditingCopy ? "先在当前副本保存三份配置与现场摘要，确认后仅写入副本目录。" : "先保存个人配置原件、启动凭据、监测摘要与可读日志；保存后即可继续确认启用救援。") :
+            block.Length > 0 ? "可仅检查或生成本地反馈。" :
+            EditingCopy ? "已识别副本引擎，本次确认仅写入当前副本目录，不影响真实游戏。" :
+            "已识别配套引擎，确认后游戏运行中当场热重载生效。");
+        RedModalLead.Text = string.Join("\n", leadLines);
+        RedPolicyNote.Text = needScene
+            ? "保存现场不会修改当前配置。若缺项，可保存本地报告。\n\n" + StandardRescue.ModeGuide
+            : block.Length > 0
+                ? "本次检查没有更改设置。请保留标记和救援记录，核对后再继续。\n\n" + StandardRescue.ModeGuide
+                : release
+                    ? "返回将保留救援状态。确认结束后解除编辑锁定并当场恢复个人配置。已有地形变化不会撤销。"
+                    : "确认后按标准救援（恢复插件默认设置并暂停两项地形相关功能）运行，当场生效且不改动个人配置。进入救援后可随时在左栏「保守功能配置」直接开关保守救援。\n\n" + StandardRescue.ModeGuide;
+        RedSection2Title.Text = release ? "■ 结束后恢复个人开关" : "■ " + StandardRescue.Policy;
+        string Personal(string section, string key) =>
+            draft.Values.TryGetValue((section, key), out var v) && v.Available ? v.F.Label(v.Opening) : "待核对";
+        RedModes.Visibility=Visibility.Collapsed;
+        string activeMaskDesc = DescribeActiveDisableMask();
+        if (eligible && release && block == "" && activeMaskDesc.Length > 0)
+            RedModalLead.Text += "\n当前临时关闭：" + activeMaskDesc + "（可在 [000] 主界面与左栏「配置终端」直接开关）。";
+        RedMode.ItemsSource=null;
+        RedMode.IsEnabled=false;
+        RedModesNote.Text=StandardRescue.ModeGuide;
+        exitToken=null;
+        if (release && !StandbyLocked)
+        {
+            RedModes.Visibility = Visibility.Visible;
+            if (!eligible || block != "" || rescueState?.Interrupted == true)
+            {
+                string why = block != "" ? block
+                    : rescueState?.Interrupted == true ? "上次切换被中断，请先点击下方按钮续办后再切换模式。"
+                    : "当前为预览或未就绪状态，暂不可写入模式切换。";
+                RedModesNote.Text = "⚠ 当前暂不可切换模式：" + why + "\n\n" + StandardRescue.ModeGuide;
+            }
+        }
+        if (eligible && release && block=="") {
+            try {
+                string bin=draft.Version!.DirectoryPath;
+                if (page?.Error != null) throw new InvalidOperationException(page.Error);
+                string exit;
+                if (page == null) exitToken=PluginTools.ExitPreview(bin,rescueState!,out exit,copy);
+                else (exitToken,exit) = (page.ExitToken,page.Exit);
+                RedSection2Note.Text=exit+"\n"+StandardRescue.Risk;
+                if (!rescueState!.Interrupted) {
+                    string observation;
+                    PluginTools.ModeOption[] options;
+                    if (page == null) options=PluginTools.PreviewModes(bin,rescueState,out observation,copy);
+                    else (options,observation) = (page.Options,page.Observation);
+                    RedModalLead.Text+="\n"+observation;
+                    if (options.Any(x=>x.Policy=="cautious") || rescueState.Last?.Case.Policy=="cautious")
+                        RedModalLead.Text+="\n"+PluginTools.CautiousPreview;
+                    RedMode.ItemsSource=options;
+                    RedMode.SelectedIndex=-1;
+                    RedMode.IsEnabled=options.Length>0;
+                    RedModes.Visibility=Visibility.Visible;
+                    string modeScope = EditingCopy ? " · 仅作用于当前副本，不影响真实游戏" : " · 随时可在此或左栏「保守功能配置」切换（当场生效）";
+                    RedModesNote.Text = (options.Length == 0
+                        ? "⚠ 当前没有可切换的救援模式（请检查引擎版本是否支持救援切换）。\n\n"
+                        : "当前模式：" + (CautiousActive ? "保守救援" : rescueState.Last?.Case.Policy == "normal" ? "正常配置试用" : "标准救援") +
+                          modeScope + "\n\n") + StandardRescue.ModeGuide;
+                }
+                return;
+            } catch(Exception e) {
+                RedModalLead.Text+="\n退出核对失败 · "+e.Message;
+                RedConfirmBtn.Visibility=Visibility.Collapsed;
+            }
+        }
+        RedSection2Note.Text = (release
+            ? $"上次读取的个人配置 · 冰面与地形恢复 {Personal("240Hz", "IceTerrainRestore")}，浅车辙 {Personal("SR_Tweaks", "SoilRutLimit")}（结束后当场恢复，已有地形变化不会撤销）。\n"
+            : "救援期间单机也不执行这两项，已有地形变化不会撤销。\n") + StandardRescue.Risk;
+    }
+
+    void CloseRedModal()
+    {
+        if (rescueWriting || DialogOverlay.IsVisible) return;
+        coordinator.InvalidateReadDomain(ReadDomain.Rescue);
+        healthPage++;
+        RedBody.IsEnabled = true;
+        RescueProgress.Visibility = Visibility.Collapsed;
+        ScrambleTo(RedModalTitle, "");
+        RedReport.Clear();
+        RedReport.Visibility = Visibility.Collapsed;
+        RedBlockHost.Children.Clear();
+        RedBlockHost.Visibility = Visibility.Collapsed;
+        RedAdvisoryHost.Children.Clear();
+        RedAdvisoryHost.Visibility = Visibility.Collapsed;
+        RedMode.ItemsSource = null;
+        RedModalLead.Text = RedSection2Note.Text = "";
+        normalCandidate = exitToken = null;
+        RedOverlay.Visibility = Visibility.Collapsed;
+        bool mouseExit = rescueClosedByMouse;
+        rescueClosedByMouse = false;
+        if (!mouseExit && rescueOrigin is { IsVisible: true } origin)
+            origin.Focus();
+        else
+        {
+            FocusManager.SetFocusedElement(this, null);
+            Keyboard.ClearFocus();
+        }
+        rescueOrigin = null;
+    }
+
+    void ApplyRedConfirm()
+    {
+        if (RedOverlay.Visibility != Visibility.Visible || RedConfirmBtn.Visibility != Visibility.Visible ||
+            DialogOverlay.IsVisible) return;
+        if (RescueBusy || coordinator.HasActiveWrite || requesting) return;
+        if (needScene) { SaveScene(); return; }
+        if (host.UseInMemoryFallback)
+        {
+            if (RescueHardBlock().Length != 0) { RefreshRescue(); return; }
+            if (rescueState?.Stage == RescueStage.Switching) { SwitchRescue(); return; }
+            bool ending = rescueState?.Release == true;
+            if (!PersistRed()) return;
+            FinishRedConfirm(rescueState?.Locked ?? !forceDefaultOverride, ending);
+            return;
+        }
+        coordinator.FireAndForget(ApplyRedConfirmAsync);
+    }
+
+    async Task ApplyRedConfirmAsync()
+    {
+        if (!Live || draft.Version == null || rescueState == null) return;
+        if (rescueState.Stage == RescueStage.Switching) { await SwitchRescueAsync(); return; }
+        bool ending = rescueState.Release;
+        Guid expectedScene = sceneId;
+        string? expectedExit = exitToken;
+        bool detail = RedDetail.IsVisible && RedDetail.IsChecked == true;
+        RescueConfirmOutcome outcome;
+        try
+        {
+            outcome = await workspace.ApplyRescueConfirmAsync(ending, expectedScene, expectedExit, detail, _ => {
+                RescueStep.Text = (ending ? "核对并解除救援" : "核对并启用救援") + " · 正在写入，请等待完成，不能取消";
+                StopRescueRead.Visibility = Visibility.Collapsed;
+                RescueProgress.Visibility = Visibility.Visible;
+                RedBody.IsEnabled = false;
+            });
+        }
+        finally
+        {
+            RescueProgress.Visibility = Visibility.Collapsed;
+            RedBody.IsEnabled = true;
+            if (RedOverlay.IsVisible && !stopped) RedCancelBtn.Focus();
+        }
+        if (!outcome.Executed || outcome.Stale || stopped) return;
+        if (outcome.Error != null)
+        {
+            Refresh();
+            RefreshRescue();
+            await ShowNoticeAsync("未能确认覆盖状态", outcome.Error.Message, EraDialogTone.Danger, "我知道了", "⟦ 覆盖异常 ⟧");
+            return;
+        }
+        lastView = null;
+        FinishRedConfirm(outcome.LockedAfter, outcome.Ending, outcome.Sync);
+    }
+
+    void FinishRedConfirm(bool lockedNow, bool ending, PluginTools.LiveRescueSyncResult? sync = null)
+    {
+        forceDefaultOverride = lockedNow;
+        pendingLockWave = forceDefaultOverride ? "lock" : "unlock";
+        string scopeNote = EditingCopy
+            ? "（仅作用于当前副本，不影响真实游戏）"
+            : sync is { Attempted: true, Note.Length: > 0 }
+                ? $"（{sync.Note}）"
+                : "";
+        string result = (forceDefaultOverride ? RescueStatus : "救援已解除 · 已当场恢复个人配置") + scopeNote;
+        LogOp("救援", result, forceDefaultOverride ? CRed : CGreen);
+        Refresh();
+        if (Monitoring) drawMonitor?.Invoke();
+        if (SettingsPanel.IsVisible)
+        {
+            if (!settingsDecorLocked || currentSettingsDecor == SettingsDecorKind.OverrideBlocked)
+            {
+                ShowSettingsDecor(SettingsDecorKind.Welcome, lockBanner: false);
+                var (text, color) = DefaultSettingsFlavor();
+                SetSettingsFlavor(text, color);
+            }
+        }
+        NotifyLockModeTransition();
+        pendingLockWave = "";
+        if (!forceDefaultOverride)
+            session.ResetRescueAfterUnlock();
+        else
+        {
+            selectedRowIds.Clear();
+            lastSelectedRowId = null;
+        }
+        UpdateRescueLine();
+        CloseRedModal();
+        ShowCmdEcho(result, forceDefaultOverride ? CRed : CGreen);
+    }
+}

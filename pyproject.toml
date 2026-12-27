@@ -1,0 +1,16 @@
+[tool.pytest.ini_options]
+minversion = "8.0"
+testpaths = ["tools", "tools/tests"]
+python_files = ["test_*.py", "*_ut.py"]
+python_functions = ["test_*"]
+addopts = ["-ra", "--strict-markers", "--tb=short", "--capture=sys"]
+timeout = 180
+timeout_method = "thread"
+markers = [
+    "unit: fast pure-Python unit and contract checks",
+    "ui: SRConfig frontend rules, parser differential, and capability checks",
+    "roundtrip: single-file self-contained config roundtrip checks",
+    "install: deployment lifecycle, install paths, and candidate trial checks",
+    "release_zip: isolated first-install release archive regression (requires --zip)",
+    "verify_engine: verification planner, receipt store, and cache invariants",
+]

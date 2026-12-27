@@ -1,0 +1,180 @@
+using System.IO;
+using System.Diagnostics;
+using System.Windows;
+using System.Windows.Controls;
+using Microsoft.Win32;
+
+public partial class EraWindow
+{
+    async Task ShowBackups()
+    {
+        var activeCopy = copy;
+        if (await GetTargetRootAsync() is not string bin) return;
+        StartSettingsBusyVisual("正在读取备份列表…");
+        Report("正在读取备份列表…", bin);
+        var list = await Task.Run(() => PluginTools.ListBackups(bin, activeCopy));
+        StopSettingsBusyVisual();
+        RenderBackups(bin, list);
+    }
+
+    void RenderBackups(string bin, PluginTools.BackupRow[] rows)
+    {
+        Report($"恢复备份 · {rows.Length} 份 · 最新在前", "暂无备份。可先点「备份配置」保存当前 INI。");
+        if (rows.Length == 0)
+        {
+            ShowSettingsDecor(SettingsDecorKind.BackupEmpty, lockBanner: true);
+            SetSettingsFlavor("暂无可用备份 · 可先点左侧「备份配置」保存当前 INI");
+            return;
+        }
+        ShowSettingsDecor(SettingsDecorKind.BackupList, $"共找到 {rows.Length} 份可用备份，按本机时间从新到旧排列。", lockBanner: true);
+        SetSettingsFlavor($"已列出 {rows.Length} 份备份 · 点「全部」或单个 INI 预览恢复", "#7CD0CC");
+        Diagnosis.Visibility = SettingsReport.Visibility = CopySettingsReportBtn.Visibility = Visibility.Collapsed;
+        BackupScroll.Visibility = Visibility.Visible;
+        BackupScroll.ScrollToTop();
+        bool sb = StandbyLocked;
+        bool ov = OverrideLocked;
+        bool tokyo = detailed && !sb && !ov;
+        string hdrCol = sb ? "#9CA2AC" : ov ? "#F08888" : tokyo ? "#7DCFFF" : "#6AA8AA";
+        string subCol = sb ? "#8A909C" : ov ? "#C49090" : tokyo ? "#8FA0CC" : "#9A9A9A";
+        string branchCol = sb ? "#545A66" : ov ? "#6E2828" : tokyo ? "#3B4C73" : "#4C6A6C";
+        string timeCol = sb ? "#D4D8E0" : ov ? "#F0D2D2" : tokyo ? "#DCE6FF" : "#E0E0E0";
+        string countCol = sb ? "#8A909C" : ov ? "#B88484" : tokyo ? "#7989B0" : "#889A9E";
+        string allBtnFg = sb ? "#FFE66D" : ov ? "#FFD780" : tokyo ? "#73E2B8" : CGold;
+        string allBtnBg = sb ? "#22262E" : ov ? "#341212" : tokyo ? "#122B29" : "#221D0D";
+        string fileBtnFg = sb ? "#B8BEC8" : ov ? "#E0A8A8" : tokyo ? "#7AA2F7" : "#8CC4F0";
+        string fileBtnBg = sb ? "#1A1E26" : ov ? "#260C0C" : tokyo ? "#162038" : "#0F171E";
+        string cardBgEven = sb ? "#14171D" : ov ? "#1E0808" : tokyo ? "#121828" : "#090E10";
+        string cardBgOdd = sb ? "#111419" : ov ? "#190606" : tokyo ? "#0F1523" : "#070B0D";
+        string cardHover = sb ? "#1D212A" : ov ? "#2A0C0C" : tokyo ? "#1A2540" : "#101B20";
+        string cardBorder = sb ? "#313640" : ov ? "#4E1B1B" : tokyo ? "#23304F" : "#1E3034";
+        string pillBg = sb ? "#1E222A" : ov ? "#2C0E0E" : tokyo ? "#18223A" : "#101C20";
+
+        var header = Txt("┏━ ◄◄ 备份磁带库 · 按时间倒序 ━━━━━━━━━━━━━━━━━━━━━━━━━━━", hdrCol, 12);
+        header.Margin = new Thickness(0, 2, 0, 4);
+        BackupRows.Children.Add(header);
+        var intro = Txt("  点「全部」或单个文件名预览差异，确认后先备份当前文件再恢复。", subCol, 12.5, wrap: true);
+        intro.Margin = new Thickness(0, 0, 0, 6);
+        BackupRows.Children.Add(intro);
+
+        for (int i = 0; i < rows.Length; i++)
+        {
+            var row = rows[i];
+            bool last = i == rows.Length - 1;
+            string kindCol = row.Kind switch { "手动" => tokyo ? "#FAD975" : CGold, "自动" => tokyo ? "#73E2B8" : "#7CD0CC", _ => "#9A9A9A" };
+            string accentCol = sb ? "#6E7480" : ov ? "#C84848" : kindCol;
+
+            var cardStack = new StackPanel();
+            var topRow = new DockPanel { Margin = new Thickness(0, 0, 0, 5) };
+
+            var fileCount = Txt($"共 {row.Files.Length} 份 INI", countCol, 11.5);
+            fileCount.VerticalAlignment = VerticalAlignment.Center;
+            DockPanel.SetDock(fileCount, Dock.Right);
+            topRow.Children.Add(fileCount);
+
+            var leftMeta = new WrapPanel { VerticalAlignment = VerticalAlignment.Center };
+            var branch = Txt(last ? "└─ " : "├─ ", branchCol, 13);
+            branch.VerticalAlignment = VerticalAlignment.Center;
+            leftMeta.Children.Add(branch);
+
+            var time = Txt($"{row.TimeUtc.ToLocalTime():yyyy-MM-dd HH:mm:ss}  ", timeCol, 13, true);
+            time.FontFamily = new System.Windows.Media.FontFamily("Consolas");
+            time.ToolTip = row.Directory;
+            time.VerticalAlignment = VerticalAlignment.Center;
+            leftMeta.Children.Add(time);
+
+            var kindPill = new Border
+            {
+                Background = Ink(pillBg),
+                BorderBrush = Ink(cardBorder),
+                BorderThickness = new Thickness(1),
+                Padding = new Thickness(5, 0, 5, 1),
+                VerticalAlignment = VerticalAlignment.Center,
+                ToolTip = row.Directory,
+                Child = Txt($"⟦{row.Kind}⟧", kindCol, 11.5, true)
+            };
+            leftMeta.Children.Add(kindPill);
+            topRow.Children.Add(leftMeta);
+            cardStack.Children.Add(topRow);
+
+            var actions = new WrapPanel { Margin = new Thickness(22, 0, 0, 0) };
+            void Add(string? file)
+            {
+                bool isAll = file == null;
+                var button = MakeBtn($"[{file ?? "全部"}]", isAll ? allBtnFg : fileBtnFg,
+                    () => RunSettings(() => PreviewBackup(bin, row.Directory, file)),
+                    isAll ? allBtnBg : fileBtnBg,
+                    new Thickness(7, 3, 7, 3));
+                button.FontSize = 12.5;
+                if (isAll) button.FontWeight = FontWeights.Bold;
+                button.Margin = new Thickness(0, 1, 8, 1);
+                button.ToolTip = row.Directory;
+                actions.Children.Add(button);
+            }
+            Add(null);
+            foreach (string name in row.Files) Add(name);
+            cardStack.Children.Add(actions);
+
+            var restBg = Ink(i % 2 == 0 ? cardBgEven : cardBgOdd);
+            var hoverBg = Ink(cardHover);
+            var inner = new Border
+            {
+                Background = restBg,
+                BorderBrush = Ink(cardBorder),
+                BorderThickness = new Thickness(0, 1, 1, 1),
+                Padding = new Thickness(10, 7, 10, 7),
+                Child = cardStack
+            };
+            var dock = new DockPanel();
+            var strip = new Border { Width = 3, Background = Ink(accentCol) };
+            DockPanel.SetDock(strip, Dock.Left);
+            dock.Children.Add(strip);
+            dock.Children.Add(inner);
+
+            var card = new Border
+            {
+                Margin = new Thickness(0, 0, 4, 6),
+                ToolTip = row.Directory,
+                Child = dock
+            };
+            card.MouseEnter += (_, _) => inner.Background = hoverBg;
+            card.MouseLeave += (_, _) => inner.Background = restBg;
+            BackupRows.Children.Add(card);
+        }
+    }
+
+    async Task PreviewBackup(string bin, string source, string? only)
+    {
+        if (OverrideLocked) throw new IOException("请先解除 [666] 覆盖锁定。");
+        var activeCopy = copy;
+        StartSettingsBusyVisual("正在核对备份清单与文件校验…");
+        Report("正在核对备份…", source);
+        var plan = await Task.Run(() => PluginTools.PreviewRestore(bin, source, only, activeCopy));
+        StopSettingsBusyVisual();
+        if (plan == null)
+        {
+            ShowImport(await Task.Run(() => PluginTools.PreviewIni(bin, source, only == null ? null : [only], activeCopy)),
+                "备份缺少校验清单，仅按导入方式合并兼容的配置值，保留当前注释和其他键。\n\n");
+            BackToBackups.Visibility = Visibility.Visible;
+            return;
+        }
+        string scopeNote = activeCopy != null ? "\n◇ 目标为独立副本，恢复仅作用于当前副本，不影响真实游戏。" : "";
+        string details = $"备份 {source}\n目标 {bin}{scopeNote}\n\n" +
+            string.Join("\n", plan.Files.Select(f => $"{f.Target}    {f.Before.Length} → {f.After.Length} 字节"));
+        if (plan.Files.Length == 0)
+        {
+            Report("所选配置与备份一致", details);
+            ShowSettingsDecor(SettingsDecorKind.ImportSame, "所选文件与这份备份内容完全一致，无需恢复。", lockBanner: true);
+            SetSettingsFlavor("当前配置与备份一致，未做任何写入", CGreen);
+            BackToBackups.Visibility = Visibility.Visible;
+            return;
+        }
+        Report("恢复预览 · 尚未写入", details + "\n\n将整份替换以上文件，包括注释。其他 INI 保持不变。");
+        ShowSettingsDecor(SettingsDecorKind.ImportPreview, $"准备恢复 {plan.Files.Length} 份配置，确认后先备份当前文件再替换。",
+            lockBanner: true, pillText: "◄◄ 恢复预览", pillColor: "#7CD0CC");
+        SetSettingsFlavor($"恢复预览就绪：将替换 {plan.Files.Length} 份 INI（尚未写入）", "#7CD0CC");
+        BackToBackups.Visibility = Visibility.Visible;
+        pendingSave = plan;
+        ApplyImport.Content = "◄◄ [备份当前配置并恢复] ◄◄";
+        ApplyImport.Visibility = Visibility.Visible;
+    }
+}

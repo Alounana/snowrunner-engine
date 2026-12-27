@@ -1,0 +1,409 @@
+# 键 | 单位 | 重读 | 条件（空格为且，斜线为或，开关自身隐含） | 生效说明
+[240Hz]
+Enabled | 开关 | 重挂 | - | 物理模块总开关，开启或关闭均可保存后当场生效；关闭后完全恢复游戏原版 60Hz 物理表现
+Log | 开关 | 热读 | Enabled | 开启后写入物理模块运行日志（240hz.log）；关闭仅停写本模块日志，不影响引擎基础启动与异常记录
+HistoryLimitMiB | MiB | 重启 | - | 每次启动游戏时按总容量清理较旧的历史日志目录；上一局与已保全现场受保护（需重启游戏生效）
+LogBootMiB | MiB | 热读 | - | boot.log 单局独立容量上限，达到上限仅停写该文件；调大容量不会主动开启采集
+LogPhysicsMiB | MiB | 热读 | - | 240hz.log 单局独立容量上限，达到上限仅停写该文件；调大容量不会主动开启采集
+LogTweaksMiB | MiB | 热读 | - | tweaks.log 单局独立容量上限，达到上限仅停写该文件；调大容量不会主动开启采集
+LogCoopMiB | MiB | 热读 | - | coop.log 单局独立容量上限，达到上限仅停写该文件；调大容量不会主动开启采集
+LogTraceMiB | MiB | 热读 | - | trace.log 单局独立容量上限，达到上限仅停写该文件；调大容量不会主动开启采集
+LogConflictMiB | MiB | 热读 | - | plugin_conflicts.jsonl 单局独立容量上限，达到上限仅停写该文件；调大容量不会主动开启采集
+LogOffroadMiB | MiB | 热读 | - | offroad_prof.csv 单局独立容量上限，达到上限仅停写该文件；调大容量不会主动开启采集
+LogStepsMiB | MiB | 热读 | - | offroad_steps.csv 单局独立容量上限，达到上限仅停写该文件；调大容量不会主动开启采集
+LogRutsMiB | MiB | 热读 | - | offroad_ruts.csv 单局独立容量上限，达到上限仅停写该文件；调大容量不会主动开启采集
+LogSoilMiB | MiB | 热读 | - | offroad_soil.csv 单局独立容量上限，达到上限仅停写该文件；调大容量不会主动开启采集
+HistorySessions | 局 | 重启 | - | 历史日志最多保留的旧局数（不含上一局）；设为 0 时清理全部可轮转旧局（需重启游戏生效）
+IncidentDays | 天 | 重启 | - | 已登记异常现场的保留天数，0 为永久保留；正数到期自动清理，不影响反馈包（需重启游戏生效）
+PhysicsAutoCapture | 开关 | 热读 | - | 检测到严重物理异常时自动导出黑匣子快照；关闭后仍保留内存黑匣子与崩溃现场记录
+AutoCaptureCount | 次 | 热读 | - | 单局物理异常自动抓拍次数上限，设为 0 可关闭自动抓拍
+ManualCaptureCount | 次 | 热读 | - | 单局手动抓拍次数上限（快捷键 Ctrl+F12 与配置终端共用额度），设为 0 可禁止手动抓拍
+CaptureCooldownSec | 秒 | 热读 | - | 同类物理异常自动抓拍的冷却秒数；不同类型异常之间仍有 6 秒全局间隔
+HotReload | 开关 | 热读 | Enabled | 自动监听 240Hz.ini 保存并当场生效；关闭后改配置需按 Ctrl+F9 或在配置终端点「立即重载配置」
+Hotkeys | 开关 | 热读 | Enabled | 允许在游戏前台使用 Ctrl+F9 重载与 Ctrl+F10 切换物理模块，不影响手动抓拍键 Ctrl+F12
+ReloadHotkey | 开关 | 热读 | Enabled Hotkeys | 开启快捷键后允许按 Ctrl+F9 手动重读物理模块配置，三个模块各自独立判断
+ToggleHotkey | 开关 | 热读 | Enabled Hotkeys | 开启快捷键后允许按 Ctrl+F10 实时开关物理模块做效果对比，不影响 Ctrl+F9 重读
+HotkeyBeep | 开关 | 热读 | Enabled | 重载配置或快捷键切换成功时播放提示音（自动热重载同样播放），关闭则静音
+ManualSnapshotHotkey | 开关 | 热读 | - | 允许在游戏前台按 Ctrl+F12 手动抓取黑匣子快照；关闭仅停用按键，不影响自动异常记录
+EventLog | 开关 | 热读 | Enabled Log | 在物理模块日志中记录底盘防陷等离散触发事件，需同时开启物理模块日志才会写入
+Mud | 开关 | 重挂 | Enabled Core @running | 归一化高步频下车身、拖车与散货在泥雪中的水平阻力与垂向支撑，与车身水阻开关相互独立
+PhysicsHz | Hz | 重挂 | Enabled Core @running | 目标物理步频（可选 60~360 Hz）；步频越高车辆与悬挂响应越细腻、CPU 占用越高，保存即当场生效
+MaxSubstepsPerFrame | 步/帧 | 派生 | Enabled Core MaxSubstepsPerFrame>0 @substepCap @running | 单帧最大物理子步数，防低帧卡顿拖死 CPU；0 沿用原版 20 FPS 门槛，设小优先保帧率
+SuspensionStrengthScale | 系数 | 重挂 | Enabled Suspension Core/SuspensionStrengthScale!=1/SuspensionDampingScale!=1 @running | 调整整车基础弹簧硬度倍率（1.0 为原版基准）；调大更抗重货压低托底，调小更柔软贴地，刷车或切图生效
+SuspensionDampingScale | 系数 | 重挂 | Enabled Suspension Core/SuspensionStrengthScale!=1/SuspensionDampingScale!=1 @running | 调整整车基础减震阻尼倍率（1.0 为原版基准）；调大抑晃更快但偏硬，调小更柔和，刷车或切图生效
+WinchStrengthScale | 系数 | 重挂 | Enabled Winch WinchStrengthFix Core/WinchStrengthScale!=1 @running | 调整绞盘与吊机最大拉力倍率（1.0 为原版上限）；调大更能拉动重车与重货，修改后需刷车或切图生效
+WinchReelMaxSpeed | m/s | 热读 | Enabled Core Winch WinchReelControl @running | 绞盘与吊机的最高收绳速度（默认 1.3 m/s）；调大收绳更利落，调小更平稳且不易猛拽，需开启物理核心
+WinchReelControl | 开关 | 重挂 | Enabled Core Winch @running | 平滑控制高步频下绞盘与吊机的收绳速度，消除原版超速清零导致的拉扯抽搐，需开启物理核心
+WinchStrengthFix | 开关 | 重挂 | Enabled Winch Core/WinchStrengthScale!=1 @running | 修正高步频下绞盘与吊机的最大拉力基准并启用拉力倍率，修改后需刷车或切图生效
+WaterDrag | 系数 | 热读 | Enabled Core Water @running | 调整车身与拖车在水中的水平阻力与水流推力（1.0 为原版基准）；调小过河更轻快，0 为无水平水阻
+WaterBuoyancy | 系数 | 热读 | Enabled Core Water @running | 调整车身、拖车与散货在水中的垂向浮力（1.0 为原版基准）；调大更易漂浮，调小更沉实贴底，未设时跟随车身水阻
+MudDrag | 系数 | 热读 | Enabled Core Mud @running | 调整底盘与拖车托底后的水平泥雪阻力（1.0 为原版基准）；调小刮泥更轻、更易拖过深泥槽
+MudSupport | 系数 | 热读 | Enabled Core Mud @running | 调整泥雪对底盘与散货的垂向托举支撑（1.0 为原版基准）；调大更托得住不易深陷，未设时跟随车身泥阻（最低 0.2）
+HydraulicForceScale | 系数 | 热读 | Enabled Core Hydraulic @running | 调整高步频下吊臂、支腿与货箱等液压机构的推力倍率（1.0 为原版稳态力矩）；调大更有力，刷车或切图生效
+WheelWaterScale | 系数 | 热读 | Enabled Core WheelSubstance WheelWaterFix @running | 调整车轮在水中的水平阻力与旋转阻尼（1.0 为原版基准）；调小轮胎过水更轻快，不影响车身受力
+WheelWaterBuoyancy | 系数 | 热读 | Enabled Core WheelSubstance WheelWaterFix @running | 调整车轮在水中的垂向浮力（1.0 为原版基准）；调大车轮更浮，调小抓水底更实，未设时跟随车轮水阻
+WheelMudScale | 系数 | 热读 | Enabled Core WheelSubstance WheelMudFix @running | 调整车轮在泥雪中的水平阻力与旋转阻尼（1.0 为原版基准）；调小在烂泥和深雪中更容易滚过
+WheelMudSupport | 系数 | 热读 | Enabled Core WheelSubstance WheelMudFix @running | 调整泥雪对车轮的垂向托举支撑（1.0 为原版基准）；调大轮胎更不易深陷，未设时跟随车轮泥阻
+WheelWaterThrustScale | 系数 | 热读 | Enabled Core WheelSubstance WheelWaterFix @running | 调整高步频下车轮在纯水中的划水推进基础倍率（1.0 为原版基准，0 关闭）；若开启「在水里往前划」会继续叠加
+WheelMudThrustScale | 系数 | 热读 | Enabled Core WheelSubstance WheelMudFix @running | 调整高步频下车轮在泥雪中的刨进推进力倍率（1.0 为原版基准）；调大轮胎刨泥更有劲、少空转
+WheelWaterFix | 开关 | 重挂 | Enabled Core WheelSubstance @running | 修正高步频下车轮在水中的阻力、浮力与划水推力；关闭后车轮水体受力恢复当前步频原生表现，不影响车身
+WheelMudFix | 开关 | 重挂 | Enabled Core WheelSubstance @running | 修正高步频下车轮在泥雪中的阻力、支撑与推进力；关闭后车轮泥雪受力恢复当前步频原生表现，不影响车身
+ContactFrictionScale | 系数 | 热读 | Enabled Core ContactFriction @running | 调整全局接触摩擦上限倍率（1.0 对齐原版 60Hz）；调大抓地更稳、爬坡防溜，调小更容易打滑侧滑
+LaunchMinScale | 系数 | 热读 | Enabled Launch @running | 静止起步时的初始扭矩倍率（默认 0.85）；调小起步更柔和、少挠胎挖泥，1.0 不限扭，大于 1 增强起步冲劲
+LaunchRampAngVel | rad/s | 热读 | Enabled Launch @running | 起步扭矩平滑恢复到满额的平均轮速阈值（默认 6 rad/s）；调大温柔起步段更长，调小更快释放全扭
+ShiftKickScale | 系数 | 热读 | Enabled Launch @running | 挂入 1 挡或倒挡瞬间的原版车身顿挫冲量倍率；0 彻底消除挂挡窜车，1.0 完全保留原版挂挡踢动
+DriveTorque | 系数 | 热读 | Enabled Core Drive @running | 调整发动机驱动扭矩倍率（1.0 对齐原版 60Hz）；调大重车起步与爬坡更有劲，泥地也更容易打滑
+DriveOverspeed | 系数 | 热读 | Enabled Core Drive @running | 调整各挡位最高车速软限幅倍率（1.0 对齐原版极速，默认 2.0）；实际车速仍受挡位与全挡调速影响
+ContactBounceScale | 系数 | 热读 | Enabled Core ContactRecovery @running | 调整软胎接触地面的推回硬度倍率（1.0 对齐原版 60Hz）；调大轮胎触地偏硬、下沉更少，调小更软
+LimitBounceScale | 系数 | 热读 | Enabled Core ContactRecovery @running | 调整悬挂触底或限位器撞击时的穿透回弹倍率（1.0 对齐原版 60Hz）；调小可减轻砸坑触底弹跳，0 取消穿透回弹
+BreakableThresholdScale | 系数 | 热读 | Enabled Core Breakable BreakableImpulseFix @running | 调整薄冰、树木、灌木与护栏的耐撞强度倍率（1.0 对齐原版 60Hz）；调大更结实耐压，调小更易断裂
+BreakableImpulseFix | 开关 | 重挂 | Enabled Core Breakable @running | 修正高步频下薄冰、护栏与树木的瞬时撞击累积，避免高频下变得过脆一碰就碎
+PlantDamageFix | 开关 | 重挂 | Enabled Core Breakable @running | 修正高步频下灌木与树木的持续受损累积速度，沿用上方的耐撞强度倍率
+CameraFirstPersonSmooth | 开关 | 重挂 | Enabled Core CameraSmooth @running | 按当前物理步频修正第一人称视角的位置与朝向平滑滤波，消除高频下视角发涩或晃动异常
+CameraFollowSmooth | 开关 | 重挂 | Enabled Core CameraSmooth @running | 按当前物理步频修正第三人称跟随镜头的弹簧平滑追踪，不影响「镜头避障」功能
+WheelImpulseScale | 系数 | 热读 | Enabled Core WheelImpulse @running | 调整高步频下车轮单步碰撞缓冲上限倍率（1.0 对齐原版 60Hz）；调小过石头与台阶冲击更温和，调大更直接
+BodyDigImpactBypass | 系数 | 热读 | Enabled Core BodyDigFix @running | 底盘或拖车重砸地面时跳过限频直接压出深坑的冲击阈值；调大仅极重跌落才直通，调小更易瞬间压出坑痕
+BrakeLockMaxSpeed | m/s | 重挂 | Enabled Core Brake BrakeLockMaxSpeed>0 @running | 允许手刹与重刹抱死车轮的最高车速（m/s）；0 沿用纯正 60Hz 逻辑，设 3~5 可防止高速拉手刹抱死翻车
+IceTerrainRestore | 开关 | 重挂 | Enabled Core @terrain @running | 车队驶离地块边缘至少 100 米后自动复原受损薄冰与近景地形；单机与联机均可用，可能改变共享地形与存档（救援模式下暂停，关闭不会撤销已恢复的地形）
+IceLoadAssist | 开关 | 热读 | Enabled Core @running | 为本车补足高频或软胎接触下的易碎冰面载荷判定，避免本应压碎的薄冰误判为承重；仅作用于本车，不依赖地形复原
+IceGroundAssist | 开关 | 热读 | Enabled Core @running | 为本车补足高频或软胎接触下的易碎冰面触底支撑判定，避免冰下漏检地面；仅作用于本车，与载荷补计相互独立
+Core | 开关 | 重挂 | Enabled @running | 启用高步频物理核心（按下方 PhysicsHz 运行）；关闭后退回原版 60Hz 步频，但不影响独立的「起步与换挡缓冲」
+Suspension | 开关 | 重挂 | Enabled Core/SuspensionStrengthScale!=1/SuspensionDampingScale!=1 @running | 修正高步频下的基础悬挂硬度与阻尼，并启用下方两项整体缩放倍率；改倍率时刷车或切图后完全生效
+Engine | 开关 | 重挂 | Enabled Core @running | 按物理步频修正油门响应速度，还原原版 60Hz 踩收油门节奏；关闭后保留高频下的极快油门响应
+Winch | 开关 | 重挂 | Enabled @running WinchReelControl=1/WinchStrengthFix=1 Core/WinchStrengthFix=1 Core/WinchStrengthScale!=1 | 绞盘与吊机的物理修正总开关，包含收绳稳速（需开启物理核心）与最大拉力修正两项子功能
+Handbrake | 开关 | 重挂 | Enabled Core @running | 修正高步频下驻车手刹的地面锚点刚度，防止停在陡坡拉手刹时车身缓慢溜坡（刷车或切图生效）
+Water | 开关 | 重挂 | Enabled Core @running | 归一化高步频下车身、拖车与散货在水中的阻力与浮力，与车身泥阻开关相互独立
+Hydraulic | 开关 | 重挂 | Enabled Core @running | 修正高步频下吊臂、支腿与货箱等液压属具的推力倍增问题，还原原版稳态力度（刷车或切图生效）
+ContactFriction | 开关 | 重挂 | Enabled Core @running | 归一化高步频下的接触摩擦累计冲量，并启用下方全局摩擦上限倍率调节
+Brake | 开关 | 重挂 | Enabled Core @running | 按物理步频严格修正脚刹与手刹力度，半踩脚刹等效原版 60Hz，同时保留陡坡急刹与手刹停坡力
+Drive | 开关 | 重挂 | Enabled Core @running | 归一化高步频下的发动机推力与极速上限，并启用起步扭矩与最高车速倍率；关闭将保留步频原生倍增动力
+ContactRecovery | 开关 | 重挂 | Enabled Core @running | 修正高步频下的软胎接触推回与悬挂触底限位回弹速度，避免过坑或触底时异常弹跳
+WheelSubstance | 开关 | 重挂 | Enabled Core WheelMudFix=1/WheelWaterFix=1 @running | 归一化高步频下车轮在水体与泥雪中的阻力、浮力/支撑与推进力，不影响车身受力
+Breakable | 开关 | 重挂 | Enabled Core PlantDamageFix=1/BreakableImpulseFix=1 @running | 归一化高步频下薄冰、树木、灌木与护栏的受损判定，避免高步频导致冰面与树枝异常易碎
+CameraSmooth | 开关 | 重挂 | Enabled Core CameraFirstPersonSmooth=1/CameraFollowSmooth=1 @running | 按物理步频修正第一人称与第三人称跟随镜头的平滑滤波，避免高频下镜头响应失真
+WheelImpulse | 开关 | 重挂 | Enabled Core @running | 归一化高步频下车轮单步碰撞冲量上限，并启用下方缓冲上限倍率调节
+BodyDigFix | 开关 | 重挂 | Enabled Core @running | 将高步频下底盘、拖车与散货托底刨坑的速度限制回 60Hz 正常速率，避免翻车或拖底瞬间挖出深坑
+Launch | 开关 | 重挂 | Enabled @running | 平滑起步扭矩斜坡并抑制挂入 1 挡/倒挡时的车身顿挫，不依赖物理核心，60Hz 与高步频均可用
+[SR_Tweaks]
+Enabled | 开关 | 重挂 | - | 驾驶与越野模块总开关，开启或关闭均可保存后当场生效；关闭后恢复游戏原版驾驶与越野手感
+Log | 开关 | 热读 | Enabled | 开启后写入驾驶与越野模块日志（tweaks.log）；关闭仅停写本模块日志，不影响引擎基础启动与异常记录
+HotReload | 开关 | 热读 | Enabled | 自动监听 SR_Tweaks.ini 保存并当场生效；关闭后改配置需按 Ctrl+F9 或在配置终端点「立即重载配置」
+Hotkeys | 开关 | 热读 | Enabled | 允许在游戏前台使用 Ctrl+F9 重载与 Ctrl+F11 切换驾驶与越野模块，不影响手动抓拍键 Ctrl+F12
+ReloadHotkey | 开关 | 热读 | Enabled Hotkeys | 开启快捷键后允许按 Ctrl+F9 手动重读驾驶与越野模块配置，三个模块各自独立判断
+ToggleHotkey | 开关 | 热读 | Enabled Hotkeys | 开启快捷键后允许按 Ctrl+F11 实时开关驾驶与越野模块做效果对比，不影响 Ctrl+F9 重读
+HotkeyBeep | 开关 | 热读 | Enabled | 重载配置或快捷键切换成功时播放提示音（自动热重载同样播放），关闭则静音
+EventLog | 开关 | 热读 | Enabled Log | 在模块日志中记录自动四驱、智能换挡、防卡底等离散触发事件，需同时开启模块日志才会写入
+DamageMultiplier | 系数 | 热读 | Enabled Damage @running | 统一缩放发动机、油箱、变速箱、悬挂与轮胎的碰撞伤害倍率（0.0 免伤，0.5 减半，1.0 原版），进水损伤另调
+DamageMinThreshold | 点 | 热读 | Enabled Damage @running | 轻擦碰免伤死区阈值（默认 10，0 关闭）；倍率后低于该点数的微小剐蹭不扣血，且同一批次仅补差额
+WheelDamageFullSpeed | m/s | 热读 | Enabled Damage WheelDamageFullSpeed>8 @running | 车轮高速撞击达到满额轮伤的车速阈值（默认 24 m/s）；8 m/s 至该值之间平方渐增，设 0~8 恢复原版阶跃
+FuelMultiplier | 系数 | 热读 | Enabled Fuel @running | 同步缩放实际油耗与界面油耗显示（0.0 不耗油，1.0 原版）；四驱负载油耗由「四驱动力分配」另行调节
+WaterDamageMultiplier | 系数 | 热读 | Enabled WaterDamage @running | 仅缩放涉水超深时发动机每 2 秒受到的进水扣血量（0.0 无损伤，1.0 原版），不影响超深直接熄火
+WaterPaddleThrust | 系数 | 热读 | Enabled WaterPaddle @running | 车轮在纯水中的划水推进推力倍率（1.0 原版极弱，15.0 温和推进，30~50 较强），不影响泥地也不免进水伤害
+WaterPaddleDeepFloor | 系数 | 热读 | Enabled WaterPaddle @running | 轮胎完全淹没在深水时保留的划水推力保底比例（默认 0.25；0 为原版彻底归零）
+ScoutFloatMargin | m | 热读 | Enabled ScoutFloat @running | 侦察车水面升至最低进气口下方该距离时开始自动悬停起浮（默认 0.30 m），优先识别已装进气喉高度
+ScoutFloatDamping | 系数 | 热读 | Enabled ScoutFloat @running | 侦察车水上漂浮时的上下垂向阻尼（默认 6.0），调大可抑制入水与波浪中的上下蹦跳
+ScoutFloatRighting | 系数 | 热读 | Enabled ScoutFloat ScoutFloatRighting>0 @running | 侦察车水上自动扶正抗倾覆力度倍率（默认 1.0，0 关闭自扶正）
+WaterBodyRampDepth | m | 热读 | Enabled WaterEntryFix WaterBodyRamp @running | 车身入水后水平水阻渐增到 100% 所需的浸深（默认 0.35 m）；越大入水初期越顺滑、越不易骤停
+WaterBodyRampFloor | 系数 | 热读 | Enabled WaterEntryFix WaterBodyRamp @running | 车身刚触水瞬间的保底水平水阻比例（默认 0.05，即保留 5% 轻触阻力再平滑过渡到满额）
+WaterBodyRamp | 开关 | 重挂 | Enabled WaterEntryFix @running | 将车身与前杠的水平水阻从刚触水即满额改为按浸深平滑过渡，减少浅水骤停感
+WaterCornerSampling | 开关 | 重挂 | Enabled WaterEntryFix @running | 修复原版仅首角点未入水就整车漏检水体的缺陷，避免特定方向入水延迟齐刹
+ImpactHardPenCap | m | 热读 | Enabled ImpactReshape @running | 限制硬碰撞单步穿透排斥尖峰的阈值（默认 0.0025 m）；越小硬撞弹跳越柔和
+ImpactLaunchVyThresh | m/s | 热读 | Enabled ImpactReshape ImpactLaunchDamp>0.001 @running | 触发撞击弹飞吸收的短时向上速度突增门槛（默认 0.40 m/s），超过门槛才吸收多余上冲动能
+ImpactLaunchAngThresh | rad/s | 热读 | Enabled ImpactReshape ImpactRotation ImpactLaunchDamp>0.001 ImpactRotationScale>0 @running | 触发撞击旋转吸收的短时角速度突增门槛（默认 0.55 rad/s），超过门槛才压制剧烈翻滚与俯仰
+ImpactLaunchDamp | 系数 | 热读 | Enabled ImpactReshape @running | 撞击后超出门槛的向上弹飞与角速度吸收比例（默认 0.75，0 关闭），越大撞墙撞坡越不易弹飞
+ImpactBodyRise | 开关 | 热读 | Enabled ImpactReshape ImpactLaunchDamp>0.001 @running | 本车主车架直接受撞时仅吸收超出坡面随动的多余上冲，避免把正常爬坡的车身死按住
+ImpactReboundDamp | 系数 | 热读 | Enabled ImpactReshape @running | 撞击障碍物或土坡后的水平反向弹退吸收比例（默认 0.80，0 关闭），抑制大车撞坡反方向弹飞
+ImpactChassisFriction | 系数 | 热读 | Enabled ImpactReshape ImpactSideFriction @running | 车体撞击或侧擦静态墙面、岩石时的摩擦上限（默认 0.30），降低擦墙撑杆跳与挂墙翻车趋势
+ImpactRotation | 开关 | 热读 | Enabled ImpactReshape ImpactLaunchDamp>0.001 ImpactRotationScale>0 @running | 撞击后额外抑制车身剧烈翻滚与俯仰角速度，减少擦碰后原地翻车
+ImpactRotationScale | 系数 | 热读 | Enabled ImpactReshape ImpactRotation ImpactLaunchDamp>0.001 ImpactRotationScale>0 @running | 撞击旋转抑制相对上冲阻尼的强度倍率（默认 1.0，0 关闭旋转抑制）
+ImpactSideFriction | 开关 | 热读 | Enabled ImpactReshape @running | 限制车身侧擦墙面与岩石时的摩擦力上限，不影响底盘护板滑行设置
+ImpactWheelTerrainCap | 系数 | 热读 | Enabled ImpactReshape @running | 轮胎深压地形（≥25% 胎径）时的反冲强度上限（默认 4.0），防止深压地形瞬间把车弹飞
+CargoUnpackAngle | ° | 热读 | Enabled TiltCargoUnpack @running | 车身侧倾达到该角度才自动解包货物（原版 60°，默认 120°）；设为 180° 彻底禁止侧倾自动解包
+EngineStallAngle | ° | 热读 | Enabled TiltEngineStall @running | 车身侧倾达到该角度才触发侧翻熄火（原版约 84°，默认 120°）；设为 180° 彻底禁止侧翻熄火
+TrailerDetachThreshold | 游戏阈值 | 热读 | Enabled TrailerAutoDetachFix @running | 半挂与挂车牵引过载自动脱挂力阈值（0 彻底禁止过载脱挂，手动分离仍正常；原版为 16000，新挂接或进图生效）
+TireTorqueComp | 系数 | 热读 | Enabled TireRadiusFix @running | 按大胎与原厂胎径比补偿驱动扭矩的指数（默认 1.0 线性补回推力，0 不补扭矩）
+TireCurveComp | 系数 | 热读 | Enabled TireRadiusFix @running | 按胎径比下移换挡甜蜜区转速的指数（默认 1.0），让大轮胎更早进入高扭区间、减少频繁降挡
+TireTopSpeedComp | 系数 | 热读 | Enabled TireRadiusFix @running | 按胎径比归一化最高车速与升挡速度的指数（默认 0.0 保留大胎极速，1.0 对齐原厂胎极速）
+TireMaxRatio | 系数 | 热读 | Enabled TireRadiusFix @running | 单车大胎相对原厂胎径的最大补偿比值封顶（默认 2.5），防止极端魔改巨轮触发超额扭矩
+LowGearTorqueExp | 系数 | 热读 | Enabled LowGearTorque @running | 低速挡减速增扭的幂指数（默认 0.75，0 无增扭）；越大 L 与 L- 挡爬坡脱困扭力越强
+LowGearTorqueMax | 系数 | 热读 | Enabled LowGearTorque @running | 低速挡增扭倍率上限封顶（默认 2.5 倍），防止超低速挡倍率无限放大导致轮胎暴力刨坑
+CraneForceMult | 系数 | 热读 | Enabled CraneLift @running | 吊臂抬杆基础力量倍率，覆盖所有伸出长度（默认 1.0）；觉得近处也偏软时可适当调大
+CraneRefLength | m | 热读 | Enabled CraneLift CraneLengthComp>0 @running | 吊臂水平伸出超过该长度才开始按伸长补力（默认 2.0 m），防止吊臂收短时过猛甩车
+CraneLengthComp | 系数 | 热读 | Enabled CraneLift @running | 吊臂伸长后的力臂补力斜率（0 不随长度补力，1.0 理论恒力，默认 1.2 多补 20% 抵消吊臂自重）
+CraneMaxMult | 系数 | 热读 | Enabled CraneLift @running | 吊臂伸长补力的最大力矩倍率封顶（默认 8.0），防止大吊机伸满时力矩过大抖动
+CraneMinTau | 系数 | 热读 | Enabled CraneLift @running | 吊臂防下垂最低硬度（默认 0.5，0 不干预），随物理步长自动缩放，减轻吊重物时吊臂下沉
+CraneLoadSpeedMult | 系数 | 热读 | Enabled CraneLift @running | 吊机挂货后的抬臂与旋转速度倍率（原版挂货会降速一半，默认 1.5，2.0 接近空钩速度）；收绳速度在绞盘项另调
+QuickWinchWeakThreshold | 游戏阈值 | 热读 | Enabled QuickWinchSmart @running | 低于该根部断裂阈值的植物视为一碰就断的脆树苗或灌木（默认 5000，原版小树约 300~1000）
+QuickWinchStrongThreshold | 游戏阈值 | 热读 | Enabled QuickWinchSmart @running | 达到该断裂阈值（或无上限）的植物视为拉不断的牢靠大树（默认 100000，不扣优先分；低于弱阈值时自动对齐弱阈值）
+QuickWinchWeakPenalty | 系数 | 热读 | Enabled QuickWinchSmart @running | 易断脆树苗与灌木的选点罚分系数（默认 100）；越大越优先跳过脆树，但四周无大树时仍可作为保底目标
+QuickWinchMediumPenalty | 系数 | 热读 | Enabled QuickWinchSmart @running | 中等可拔断树木的轻度罚分（默认 0.5）；优先拉大树，但屏幕中心正对中树且大树很偏时仍可抓中树
+DiffLockHardStiffness | 系数 | 热读 | Enabled RealDiffLock @running | 可切换差速锁开启后的刚性硬锁同步刚度倍率（默认 1.0），越大同轴与跨轮锁定越紧
+DiffLockAutoStiffness | 系数 | 热读 | Enabled RealDiffLock @running | 常驻差速锁（底特律自动锁）给油锁止时的刚度倍率（默认 1.0），松油或踩刹自动解锁
+DiffLockAutoTurnOverrun | 系数 | 热读 | Enabled RealDiffLock @running | 常驻自动锁在硬地转弯时允许外侧车轮快转的超速容限（默认 0.35），降低硬地推头转弯半径
+DiffLockUnifyOpenFloor | 开关 | 重挂 | Enabled RealDiffLock @running | 开启后将所有未锁差速车的低保底统一降至真实开放差速器水平（0.10）；默认关闭以保留原版无锁车 0.25 泥地保底
+DiffLockLsdStrength | 系数 | 热读 | Enabled RealDiffLock @running | 无差速锁车辆的摩擦片式限滑差速器（LSD）锁止刚度倍率（默认 1.0，0 退回纯开放差速）
+DiffLockLsdSlipCap | 系数 | 热读 | Enabled RealDiffLock DiffLockLsdStrength>0 @running | 无锁车摩擦片式限滑差速器（LSD）的打滑力矩传递上限倍率（默认 1.0），调大增强单轮悬空脱困能力
+DiffLockLsdSlipFloor | 系数 | 热读 | Enabled RealDiffLock DiffLockLsdStrength>0 @running | 无锁车限滑差速器大幅空转时的动摩擦保底比例（默认 0.30），越大剧烈打滑时越不易泄力
+HighGearDownshiftMargin | rad/s | 热读 | Enabled HighGearAutoDownshift @running | 高速挡（H）判定乏力退挡的轮速余量（默认 0.65 rad/s），防止低速蠕动悬停不退挡
+HighGearDownshiftDelay | s | 热读 | Enabled HighGearAutoDownshift @running | 高速挡（H）爬坡持续乏力达到该时长后自动退回自动 1 挡（默认 1.4 秒），改小可更快降挡脱困
+AwdPartTimeStiffness | 系数 | 热读 | Enabled RealAWD @running | 可切换分时四驱开启后，分动箱锁定前后轴转速的刚度倍率（默认 1.0，0 关闭），越大烂路协同越强
+AwdTorsenStrength | 系数 | 热读 | Enabled RealAWD @running | 常驻全时四驱托森中央差速器的限滑锁止灵敏度（默认 1.0，0 为纯开放中差）
+AwdTorsenBias | 系数 | 热读 | Enabled RealAWD AwdTorsenStrength>0 @running | 常驻全时四驱托森中差的最大扭矩转移上限倍率（默认 1.0），越大单轴打滑时越快把动力甩给另一轴
+AwdFullTimeRearBias | 系数 | 热读 | Enabled RealAWD @running | 常驻全时四驱在公路常态下的后轴动力占比（默认 0.60，即前 40% 后 60% 偏后驱灵活转向）
+AwdLoadFuel | 开关 | 重挂 | Enabled RealAWD @running | 开启四驱时按实际驱动负载平滑计算额外油耗，修正原版怠速也按满额加倍耗油的设定
+AwdIdleFuelFloor | 系数 | 热读 | Enabled RealAWD AwdLoadFuel @running | 开启四驱但在怠速或滑行时保留的额外油耗最低比例（默认 0.05，满载给油时升至 100%）
+AutoAwdDirtRoad | 开关 | 热读 | Enabled AutoAWD @running | 开启后将非铺装土路纳入自动四驱触发与维持地形；关闭后在干爽硬土路稳态行驶时也会自动断开四驱省油
+AutoAwdSlope | 开关 | 热读 | Enabled AutoAWD @running | 车辆重载低速爬陡坡时自动接通四驱，需同时满足下方的坡度、油门与低轮速条件
+AutoAwdSlopeY | 系数 | 热读 | Enabled AutoAWD AutoAwdSlope @running | 陡坡触发所需的行驶方向竖直抬升分量下限（默认 0.21，约 12° 爬坡角，非坡度百分比）
+AutoAwdSlopeThrottle | 系数 | 热读 | Enabled AutoAWD AutoAwdSlope @running | 陡坡触发要求油门开度高于该比例（默认 0.60），避免轻踩慢挪误触四驱
+AutoAwdSlopeWheelSpeed | rad/s | 热读 | Enabled AutoAWD AutoAwdSlope @running | 陡坡触发要求后轮平均转速低于该值（默认 6.0 rad/s），仅在低速吃力爬坡时介入
+AutoAwdIce | 开关 | 热读 | Enabled AutoAWD @running | 未装防滑链的车辆驶上结冰路面时自动接通四驱
+AutoAwdMud | 开关 | 热读 | Enabled AutoAWD @running | 轮胎陷入泥雪超过设定深度时自动接通四驱
+AutoAwdWater | 开关 | 热读 | Enabled AutoAWD @running | 车辆涉水超过设定深度时自动接通四驱
+AutoAwdSlip | 开关 | 热读 | Enabled AutoAWD @running | 后轮明显快于前轮出现驱动打滑时自动接通四驱
+AutoAwdSlipThresh | rad/s | 热读 | Enabled AutoAWD AutoAwdSlip @running | 触发打滑介入的前后轴轮速差阈值（默认 2.5 rad/s）；调大更耐打滑才切四驱，调小更灵敏
+AutoAwdMudDepth | m | 热读 | Enabled AutoAWD AutoAwdMud @running | 触发自动四驱的轮胎泥雪陷入深度阈值（默认 0.08 m），超过即判定进入烂路
+AutoAwdWaterDepth | m | 热读 | Enabled AutoAWD AutoAwdWater @running | 触发自动四驱的涉水深度阈值（默认 0.15 m），超过即开始累计接通计时
+AutoAwdEngageDelay | s | 热读 | Enabled AutoAWD AutoAwdDirtRoad=1/AutoAwdSlope=1/AutoAwdIce=1/AutoAwdMud=1/AutoAwdWater=1/AutoAwdSlip=1 @running @automatic | 满足烂路、陡坡或打滑条件后等待多久自动接通四驱（0 秒立即接通）；六项路况全关时不自动切换
+AutoAwdDisengageDelay | s | 热读 | Enabled AutoAWD AutoAwdDirtRoad=1/AutoAwdSlope=1/AutoAwdIce=1/AutoAwdMud=1/AutoAwdWater=1/AutoAwdSlip=1 @running @automatic | 回到硬路稳态后等待多久自动断开四驱（默认 3 秒），防路况反复起伏时频繁开关
+AutoAwdManualCooldown | s | 热读 | Enabled AutoAWD AutoAwdDirtRoad=1/AutoAwdSlope=1/AutoAwdIce=1/AutoAwdMud=1/AutoAwdWater=1/AutoAwdSlip=1 @running | 玩家手动按键切换四驱后的静默冷却秒数（默认 12 秒），期间绝不抢夺玩家的手动选择
+CameraArmMinDist | m | 热读 | Enabled CameraSpringArm @running | 相机遇障碍物避障拉近时的最近距离下限（默认 1.80 m），避免镜头被挤进驾驶室穿模
+CameraArmMargin | m | 热读 | Enabled CameraSpringArm @running | 镜头与树干、墙面等障碍物之间的安全留边距离（默认 0.35 m），越大越不易擦边穿墙闪黑
+CameraArmRadius | m | 热读 | Enabled CameraSpringArm @running | 多射线微锥形避障探测的扩散半径（默认 0.25 m），防止细树干或电线杆漏检导致镜头闪穿
+CameraArmInTime | s | 热读 | Enabled CameraSpringArm @running | 碰到遮挡物时镜头向内拉近的过渡时长（默认 0.035 秒），越小遇到障碍收得越果断
+CameraArmOutTime | s | 热读 | Enabled CameraSpringArm @running | 遮挡消失后镜头缓慢放回原距的过渡时长（默认 0.25 秒），越大穿出树林越顺滑不突兀
+CameraArmHoldTime | s | 热读 | Enabled CameraSpringArm @running | 离开遮挡物后的防抖保持时间（默认 0.10 秒），避免在树干边缘反复进出导致镜头缩放抽搐
+EngineBrakeStrength | 系数 | 热读 | Enabled EngineBrake @running | 松油门后的缸内与排气发动机制动强度倍率（默认 1.20，0 关闭），长下坡更稳不用一直踩刹
+RetarderStrength | 系数 | 热读 | Enabled EngineBrake @running | 轻点或半踩刹车时的液力缓速器附加强度倍率（默认 0.60，0 关闭），提供平顺下坡控速阻尼
+FixOpenOverspeedDrag | 开关 | 重挂 | Enabled EngineBrake @running | 修复未锁差速器在高速滑行时触发的无故额外反拖减速，随「松油后减速」开启；关闭恢复原版拖拽
+AutoShiftUpDelay | s | 热读 | Enabled SmartAutoShift @running | 达到本挡升挡车速后的基础确认时间（默认 0.90 秒）；持续掉速或打滑时自动取消升挡
+AutoShiftDownDelay | s | 热读 | Enabled SmartAutoShift @running | 车速或转速偏低时的降挡基础确认时间（默认 0.55 秒）；快速掉速时会自动提前确认
+AutoShiftHuntGuard | s | 热读 | Enabled SmartAutoShift @running | 刚降挡后防止反复跳回高挡的保护时长（默认 2.5 秒）；车速明显回升时可提前解除
+AutoShiftHandover | 开关 | 重挂 | Enabled SmartAutoShift @running | 自动挡带油门降挡时平顺接续驱动力，减少换挡瞬间断扭顿挫；关闭仅恢复换挡断扭用于对照
+TorqueConverterStallRatio | 系数 | 热读 | Enabled TorqueConverter @running | 自动挡与倒挡起步或爬坡时的最大失速增扭倍率（默认 1.85，1.0 无增扭；倒挡有适度折减）
+TorqueConverterCoupling | 系数 | 热读 | Enabled TorqueConverter @running | 液力变矩器向 1.0× 直驱平滑过渡的耦合系数（默认 0.87），越接近 1.0 中低速增扭维持越久
+TorqueConverterLockSpeed | 系数 | 热读 | Enabled TorqueConverter @running | 达到当前挡位极速几成时变矩器彻底锁止回归 1.0× 直驱（默认 0.50）
+TowAssistThrottle | 系数 | 热读 | Enabled TowAssist @running | 前车给油陷泥推进缓慢时，被绞盘牵引的后车自动提供的保底辅助油门比例（默认 0.85）
+TowPullThrottle | 系数 | 重挂 | Enabled TowAssist @running | 按住收绳键时被牵引后车的配合输出油门比例（默认 0.75，原版锁死 0.30），调大合拉更有劲
+DebrisMaxMass | kg | 热读 | Enabled DebrisImpactFix @running | 视为小碎石与树枝杂物的动态物体质量上限（默认 500 kg），轻于该质量的物体碰撞触发防暴毙衰减
+WheelStaticSoftMult | 系数 | 热读 | Enabled WheelSoftClamp @running | 车轮接触车库地板、岩石等硬质静态物时的柔度倍率（默认 10.0 为原版硬度），调小会偏软下沉
+WheelStaticImpCap | 系数 | 热读 | Enabled WheelSoftClamp @running | 轮胎被静态物或桥缝深压（≥25% 胎径）时的有限冲量封顶（默认 3.0×），防止冲量无限放大炸车
+TireProgStart | 系数 | 热读 | Enabled TireProgressive @running | 轮胎开始渐进增硬的胎冠压入比例（默认 0.08，即 8% 胎径）；浅于此值完全保留原版软度
+TireProgFull | 系数 | 热读 | Enabled TireProgressive @running | 轮胎达到最大胎壁硬化与轮毂止点的压入比例（默认 0.22，至少比起点高 0.02）
+TireProgStrength | 系数 | 热读 | Enabled TireProgressive @running | 静态桥面与公路上轮胎满压时的垂向补强比例（默认 0.85）；若铺装路支撑已介入则由铺装路支撑优先处理
+TireRimStopAccel | m/s² | 热读 | Enabled TireProgressive @running | 轮胎重压接近轮毂时的弹性托底峰值加速度上限（默认 60 m/s²），防止满载压扁穿进桥面
+SeamWeldCos | 系数 | 热读 | Enabled SeamPseudoWeld SeamWeldStrength>0 @running | 判定桥缝与水泥板伪边缘异常法线的夹角余弦阈值（默认 0.88）；越接近 1.0 判定越严格
+SeamWeldStrength | 系数 | 热读 | Enabled SeamPseudoWeld @running | 将桥缝与路面接缝伪边缘法线拉回平滑方向的融合强度（默认 0.85，0 关闭），越大过缝越平顺不咯噔
+StaticSurfFriction | 系数 | 热读 | Enabled StaticSurfaceFix StaticSurfFrictionFix @running | 为未显式标注摩擦力的静态木桥、水泥板与岩石赋予的默认摩擦系数（默认 0.90，原版 0.50 如肥皂）
+StaticSurfRestitution | 系数 | 热读 | Enabled StaticSurfaceFix StaticSurfRestitutionFix @running | 为未显式标注弹性的静态岩石与桥面赋予的默认回弹系数（默认 0.03，原版 0.40 易蹦跳）
+StaticSurfFrictionFix | 开关 | 热读 | Enabled StaticSurfaceFix @running | 独立开启静态无标注木桥与岩石的摩擦系数修正，保留冰面与模组自定义材质数值
+StaticSurfRestitutionFix | 开关 | 热读 | Enabled StaticSurfaceFix @running | 独立开启静态无标注岩石与桥面的回弹系数修正；关闭后「撞击缓冲」仍可按其规则清零回弹
+AsphaltSoftMult | 系数 | 热读 | Enabled AsphaltSupport @running | 铺装公路覆盖层的基础支撑硬化倍率（默认 2.0），减少满载卡车驶上柏油路时的路面下陷发飘
+AsphaltSoftCap | 系数 | 热读 | Enabled AsphaltSupport @running | 铺装公路浅压硬化上限封顶（默认 0.65），防止路面过硬变成生硬颠簸
+HighwayFricPeakMult | 系数 | 热读 | Enabled HighwayFrictionFix @running | 高速柏油路面峰值摩擦按轮胎基础属性的放大倍率（默认 2.20），取代原版不分胎质一律 6.0 的极端峰值
+HighwayFricPeakCap | 系数 | 热读 | Enabled HighwayFrictionFix @running | 高速柏油路面峰值摩擦的绝对上限封顶（默认 3.00，原版 6.00），降低高速急转直接翘轮侧翻风险
+HighwayFricSlipFloor | 系数 | 热读 | Enabled HighwayFrictionFix @running | 高速大角度侧滑时保留的轮胎横向抓地过渡保底比例（默认 0.35），防止抓地力瞬间归零失控打转
+TowSnapMult | 系数 | 热读 | Enabled TowSnapTolerance @running | 车拖车瞬时过拉伸允许余量倍率（默认 2.0），放大颠簸与急停时的短时拉扯容错
+TowSnapGraceTime | s | 热读 | Enabled TowSnapTolerance @running | 绞盘拉扯连续超限的宽限缓冲时间（默认 0.60 秒，0 关闭缓冲），防联机延迟秒断；超 15 米仍直接断开
+TowTrailLookahead | m | 热读 | Enabled TowSteerTrail @running | 被拖车沿前车历史车辙行驶的前瞻预瞄距离（默认 4.5 m），长挂车可调大至 5.5~7.0 m 防切内弯
+PushShare | 系数 | 热读 | Enabled ChassisPushFix @running | 高速下保留给“底盘隔空推力”的比例（默认 0.50；1.0 原版全推底盘，0.0 全部归还车轮驱动防发飘）
+AirSteerRate | °/s | 热读 | Enabled AirSteer @running AirSteerRate>0 | 车辆腾空时打满方向的目标车头偏航速率（默认 90 °/s，0 关闭空中转向），不直接改变飞行落点
+RoadLoadStrength | 系数 | 热读 | Enabled RoadLoad @running | 真实高速空气阻力倍率（默认 1.0），按车速平方与迎风面积计算；低速越野几乎无感
+RoadLoadCdA | m² | 热读 | Enabled RoadLoad RoadLoadStrength>0 @running | 等效迎风面积与风阻系数乘积（默认 0 按含货车重自动估算，填正数则手动指定）
+WheelCap | 系数 | 热读 | Enabled LowRangeCap @running | 低速挡（L-/L/L+/R）允许车轮超过挡位目标轮速的软上限倍率（默认 1.10），消除撞上限后锯齿抽搐
+LowRangeSlip | 系数 | 热读 | Enabled LowRangeCap @running | 低速陷泥时额外预留的轮胎刨泥滑移空间比例（默认 0.25），保留必要刨泥能力同时压制空转暴走
+WheelDigRateHz | Hz | 热读 | Enabled WheelDigFpsFix @running | 将车轮挖泥更新锁定到的目标频率（默认 60 Hz 还原原版 60 FPS 挖坑速率），独立于物理步频
+SuspForce | 开关 | 热读 | Enabled SuspDynamic @running @nonBaseline | 玩家车力驱动悬挂：按轮心相对速度施加成对阻尼并联动同轴左右轮，保留车高与损伤；拖车与远车走原路径
+SuspCompCurve | 枚举 | 热读 | Enabled SuspDynamic @running | 高速压缩段阻尼曲线：0 线性，1 渐减（高速泄压吸震，推荐），2 渐进（高速越压越硬）
+SuspRebCurve | 枚举 | 热读 | Enabled SuspDynamic @running | 高速回弹段阻尼曲线：0 线性，1 渐减（过坑不易拽侧倾，推荐），2 渐进（抑余振更强）
+SuspCompLow | 系数 | 热读 | Enabled SuspDynamic @running | 低于膝点速度的慢速压缩阻尼倍率（默认 1.15），控制缓慢过弯侧倾与刹车点头的支撑力度
+SuspCompHigh | 系数 | 热读 | Enabled SuspDynamic @running | 高于膝点速度的快速压缩阻尼倍率（默认 0.50），配合渐减曲线泄压吸收过坎尖峰冲击
+SuspRebLow | 系数 | 热读 | Enabled SuspDynamic @running | 低于膝点速度的慢速回弹阻尼倍率（默认 1.35），抑制过坑后缓慢起浮和车身左右晃荡
+SuspRebHigh | 系数 | 热读 | Enabled SuspDynamic @running | 高于膝点速度的快速回弹阻尼倍率（默认 0.95），车轮猛掉进坑时加快释放防止拽翻车身
+SuspDamperKnee | m/s | 热读 | Enabled SuspDynamic @running | 压缩与回弹高低速阻尼的分界膝点速度（默认 0.08 m/s）；低于该速控姿态，高于该速主吸震
+SuspSpringCurve | 枚举 | 热读 | Enabled SuspDynamic @running | 弹簧刚度曲线模式：0 线性，1 渐进（初段软吸震、后段硬撑重，推荐），2 双段
+SuspSpringInitial | 系数 | 热读 | Enabled SuspDynamic SuspSpringCurve>0 @running | 渐进或双段弹簧浅行程初段的刚度下限（默认 0.62，1.0 不软化）；越小平路细碎颠簸越绵柔
+SuspSpringRise | 系数 | 热读 | Enabled SuspDynamic SuspSpringCurve>0 @running | 渐进或双段弹簧深压缩后段的支撑硬化倍率（默认 1.80，1.0 线性）；越大重货急弯越抗触底
+SuspSpringCross | 系数 | 热读 | Enabled SuspDynamic SuspSpringCurve=2 @running | 双段弹簧模式（SuspSpringCurve=2）由软转硬的行程切换比例（默认 0.50，带平滑过渡窗）
+SuspSpringHysteresis | 系数 | 热读 | Enabled SuspDynamic @running | 弹簧回弹时快速卸掉超额附加弹力的滞回比例（默认 0.92），防止深压后把车身弹射甩起
+SuspPreload | 系数 | 热读 | Enabled SuspDynamic @running | 静置车高预载补偿增益（默认 1.20，0 关闭），防止浅行程软化后空车或轻车塌腰变矮
+SuspZener | 开关 | 热读 | Enabled SuspDynamic @running | 黏弹悬挂支路：滑移悬挂平衡点吸收连续高频碎震，同时自动避让主动悬挂与硬轴结构
+SuspZenerGain | 系数 | 热读 | Enabled SuspDynamic SuspZener SuspZenerGain>0.001 @running | 黏弹附加支路刚度比（默认 0.55）；越大过坎瞬态支撑越足，松弛后仍不板结
+SuspZenerCompTau | s | 热读 | Enabled SuspDynamic SuspZener SuspZenerGain>0.001 @running | 黏弹支路在压缩时的松弛时间常数（默认 0.06 秒）；调小过坎压入后更快泄力贴地
+SuspZenerRebTau | s | 热读 | Enabled SuspDynamic SuspZener SuspZenerGain>0.001 @running | 黏弹支路在回弹时的保持时间常数（默认 0.20 秒），拉住弯中外倾与连续起伏的反弹节奏
+SuspZenerMaxYield | 系数 | 热读 | Enabled SuspDynamic SuspZener SuspZenerGain>0.001 @running | 黏弹支路平衡点最大让位行程占比（默认 0.25），防止长下坡持续受压导致悬挂偏沉
+SuspBumpStops | 开关 | 热读 | Enabled SuspDynamic @running | 压缩末端预测式油压缓冲块，在触底前平滑增强支撑与阻尼，防止硬砸限位器弹飞
+SuspTravelBrake | 开关 | 热读 | Enabled SuspDynamic SuspForce @running @nonBaseline | 高速压入悬挂时按剩余行程提前分配油压减速，避免硬砸限位器（需开启「悬挂力模式」与「行程限位」）
+SuspFastCompression | 开关 | 热读 | Enabled SuspDynamic SuspForce @running @nonBaseline | 高速过坎撞击时按触底剩余时间提前加强压缩缓冲，慢速起伏与回弹不变（需开启「悬挂力模式」）
+SuspStockReturn | 开关 | 热读 | Enabled SuspDynamic SuspForce @running @nonBaseline | 主动悬挂切回原厂伸展上限时继续保留力驱动悬挂工作，避免误退回旧模式（需开启「悬挂力模式」）
+SuspLoadCurve | 开关 | 热读 | Enabled SuspDynamic SuspForce SuspSpringCurve=1 @risingSpring @running @nonBaseline | 在「悬挂力模式」搭配渐进弹簧曲线时，按实际载重自动匹配渐进载荷支撑与静置预载
+SuspSplitDamping | 开关 | 热读 | Enabled SuspDynamic SuspForce @running @nonBaseline | 在「悬挂力模式」下按轮心相对速度分别分配压缩与回弹阻尼，并在压缩后段平滑释放，改善过坑贴地感
+SuspEnergyStop | 开关 | 热读 | Enabled SuspDynamic SuspForce @running @nonBaseline | 飞跳落地或重压触底时按剩余可用行程提前分配油压吸能，抑制落地二次弹起（需开启「悬挂力模式」）
+ImpactFrameRelease | 开关 | 热读 | Enabled ImpactReshape @running | 主车架受撞离开地面时加强额外上冲吸收，关闭后仅保留较温和的基础吸收（需开启「撞击缓冲」）
+TerrainSeamGuard | 开关 | 热读 | Enabled TerrainContactSmooth @running | 在「地形接触平滑」下按轮下局部起伏保护真实台阶与坑沿，避免把台阶边缘抹平（默认关闭）
+SoilRutLimit | 开关 | 重挂 | Enabled TerrainContactSmooth @terrain @running @nonBaseline | 限制干土浅车辙下挖深度，需开启「地形接触平滑」；单机与联机均可用，可能影响共享地形与存档（救援模式下暂停，关闭不会撤销已压出的地形变化，建议先备份存档）
+SuspRepairSync | 开关 | 热读 | Enabled @suspensionPath @running @nonBaseline | 本车悬挂满损归零时自动停止预载补偿，修好悬挂后一次性同步回原厂刚度与阻尼（需进入动态悬挂流程）
+SuspBumpZone | m | 热读 | Enabled SuspDynamic SuspBumpStops @running | 悬挂末端油压缓冲带厚度（默认 0.10 m，受总行程 1/3 限制）；压缩剩此行程前开始渐进缓冲
+SuspBumpForce | 系数 | 热读 | Enabled SuspDynamic SuspBumpStops SuspBumpForce>1 @running | 悬挂末端缓冲块的支撑与吸能倍率（默认 2.0，1.0 关闭额外支撑）；越大重压越抗硬触底
+SuspBumpDamping | 系数 | 热读 | Enabled SuspDynamic SuspBumpStops @running | 悬挂末端油压缓冲阻尼倍率（默认 3.2）；力驱动模式下仅在继续压缩时缓冲，回弹交由减振器处理
+SuspDeepRebLock | 系数 | 热读 | Enabled SuspDynamic @running | 悬挂深压缩（超 50% 行程）后的单向回弹油压锁强度（默认 0 关闭）；调大可防止飞跳落地车头猛弹起
+SuspDampingZones | 开关 | 热读 | Enabled SuspDynamic @running | 按压缩行程分段渐增压缩阻尼：浅行程偏软过滤碎震，深行程偏硬支撑防晃
+SuspZoneSoft | 系数 | 热读 | Enabled SuspDynamic SuspDampingZones @running | 分段压缩阻尼在浅行程区间的柔化倍率（默认 0.72），让碎石路小起伏更平顺
+SuspZoneFirm | 系数 | 热读 | Enabled SuspDynamic SuspDampingZones @running | 分段压缩阻尼在深行程区间的加硬倍率（默认 1.25），重压缩时更稳抗晃
+SuspZoneFrom | 系数 | 热读 | Enabled SuspDynamic SuspDampingZones @running | 分段压缩阻尼开始由软转硬的行程比例起点（默认 0.15）
+SuspZoneTo | 系数 | 热读 | Enabled SuspDynamic SuspDampingZones @running | 分段压缩阻尼达到深段硬度的行程比例终点（默认 0.75，至少比起点高 0.05 且不超过 1.0）
+SuspSwayBar | 系数 | 热读 | Enabled SuspDynamic @running | 同轴左右轮防倾杆强度（默认 0.80，0 关闭），抑制高速过弯侧倾，单侧过坎与交叉轴时自动让出行程
+FrameTorsionDamping | 系数 | 派生 | Enabled FrameTorsionDamping>0 @running | 柔性大梁扭转铰链的基础阻尼比（默认 0.10，对非挂车生效）；设为正值可独立于动态悬挂工作
+FrameDynamic | 开关 | 派生 | Enabled @running | 黏弹柔性大梁模型（对非挂车生效，可独立于动态悬挂开启）：兼顾越野贴地扭转与公路抗摇，消除车厢弹簧秤式左右猛甩
+FrameViscoGain | 系数 | 热读 | Enabled FrameDynamic @running | 动态大梁黏弹支路刚度倍率（默认 2.20），越大越能卸掉静态回中弹力、减少长车身左右甩晃
+FrameHoldTime | s | 热读 | Enabled FrameDynamic @running | 弯中维持转向时动态大梁的抗回弹松弛时间（默认 0.45 秒）；回正或反打方向会自动加快归零
+Skyhook | 开关 | 派生 | Enabled SkyhookRoll>0/SkyhookPitch>0 @running | 天棚阻尼（可独立于动态悬挂开启）：仅压制接地车身多余的侧倾与俯仰晃动，不加硬悬挂也不干扰转向
+SkyhookRoll | 1/s | 热读 | Enabled Skyhook SkyhookRoll>0/SkyhookPitch>0 @running | 天棚阻尼的侧倾角速度抑制增益（默认 1.80），抑制过坎与急转时的左右晃动
+SkyhookPitch | 1/s | 热读 | Enabled Skyhook SkyhookRoll>0/SkyhookPitch>0 @running | 天棚阻尼的俯仰角速度抑制增益（默认 0.90），抑制重刹点头与冲坡翘头晃荡
+SkyhookMinSpeed | km/h | 热读 | Enabled Skyhook SkyhookRoll>0/SkyhookPitch>0 @running | 天棚阻尼开始介入的最低车速（默认 15 km/h，0 全速生效），低速爬石保留自然车身摆动
+LevelAssist | 开关 | 派生 | Enabled LevelAssistStrength>0 @running | 车身摆平辅助（可独立于动态悬挂开启）：平路急转或坡转平快翻时施加柔和扶正力，陡峭侧坡自动退让，彻底翻倒不强掰
+LevelAssistStrength | 系数 | 热读 | Enabled LevelAssist LevelAssistStrength>0 @running | 车身摆平辅助的基础柔和扶正力度（默认 1.80，0 关闭），仅作用于玩家普通车辆（不含挂车）
+LevelSlopeBoost | 系数 | 热读 | Enabled LevelAssist LevelAssistStrength>0 @running | 从山坡过渡到平地时的额外摆平加成比例（默认 0.85，最高可达 1.85 倍扶正力度）
+LevelDeadzoneDeg | ° | 热读 | Enabled LevelAssist LevelAssistStrength>0 @running | 车身摆平辅助的小倾角死区（默认 6°），低于该角度完全不介入以保留自然晃动
+LevelMaxAccel | rad/s² | 热读 | Enabled LevelAssist LevelAssistStrength>0 @running | 车身扶正角加速度上限（默认 3.5 rad/s²），防止扶正力过猛导致生硬掰车
+TerrainFlow | 开关 | 派生 | Enabled @running | 越坎辅助（可独立于动态悬挂开启）：防止软悬挂车辆在大起伏、沟坎与坡底前轮打底被地形瞬间磕停，真撞墙自动退让
+TerrainFlowForward | 开关 | 热读 | Enabled TerrainFlow @running | 开启越坎时的水平补速与短时稳向；关闭后仅保留脱坑上抬、车头微抬与接触偏转
+TerrainFlowRecovery | 开关 | 热读 | Enabled TerrainFlow TerrainFlowCarry>0.001 TerrainFlowForward @running | 越坎后车速已自行回升时自动削减后续水平补速，避免多余加速感
+TerrainFlowFastCarry | 开关 | 热读 | Enabled TerrainFlow TerrainFlowCarry>0.001 TerrainFlowForward @running | 高速直行给油遇阻时提前释放部分补速额度（单步最多多补 25%），提升高速过坎顺滑度
+TerrainFlowFrontOnly | 开关 | 热读 | Enabled TerrainFlow TerrainFlowCarry>0.001 @running | 前轴触底增强仅参考前轴自身的压缩记忆，一般越坎判断仍综合全车状态
+TerrainFlowLossOnly | 开关 | 热读 | Enabled TerrainFlow TerrainFlowCarry>0.001 TerrainFlowForward @running | 纵向越坎仅按本次新增的掉速量进行补偿，不主动把车推到超出入坎前的速度
+TerrainFlowCarry | 系数 | 热读 | Enabled TerrainFlow @running | 给油越坎时分步补回碰撞损失速度的比例（默认 0.78，0 关闭水平补速）；转向时自动让出控制
+TerrainFlowAntiStub | 系数 | 热读 | Enabled TerrainFlow @running | 车轮底部磕碰小坎时，将向后顶胎的反力偏转为顺滑滚过的引导力度（默认 0.38）
+TerrainFlowSoftFloor | 系数 | 热读 | Enabled TerrainFlow @running | 极软悬挂深压缩末段（超 62% 行程）的刚度保底值（默认 0.14），防止软悬挂彻底塌底卡死
+TerrainFlowNoseLift | rad/s² | 热读 | Enabled TerrainFlow @running | 前轴高速深压缩冲坎时的轻微抬头抗点头扭矩上限（默认 2.2 rad/s²）
+ChassisSkid | 开关 | 重挂 | Enabled @running | 底盘护板滑行防卡：行进中正立车身前杠或腹板擦地时降低刮擦阻力防瞬间拍死，不影响撞墙、撞树、停车与翻车
+ChassisFloorAllowance | m | 热读 | Enabled ChassisSkid @running | 底盘接触土路与泥地时的垂向缓冲容差（默认 0.15 m；硬岩与桥面自动缩至 0.65 倍）
+ChassisSkidFriction | 系数 | 热读 | Enabled ChassisSkid @running | 底盘或前杠擦地护板滑行时的摩擦上限（默认 0.05，原版约 0.5~0.9），大幅减轻磕地卡停
+ChassisSkidLift | 系数 | 热读 | Enabled ChassisSkid @running | 前杠顶到土坡棱角时的轻度上滑引导力度（默认 0.35），带安全上限防弹飞
+DirtSlopeYaw | 开关 | 热读 | Enabled @running | 冲土坡时辅助稳住车头方向、减少偏移跑偏，打方向时自动退让（需开启「底盘防卡」）
+DirtSlopeYawScale | 系数 | 热读 | Enabled DirtSlopeYaw @running | 土坡车头纠偏强度倍率（默认 1.0，需开启「底盘防卡」与「土坡偏航」）
+DirtSlopeSide | 开关 | 热读 | Enabled @running | 土坡行驶且轮胎接地时抑制多余横向侧滑（需开启「底盘防卡」）
+DirtSlopeSideScale | 系数 | 热读 | Enabled DirtSlopeSide @running | 土坡横滑抑制强度倍率（默认 1.0，需开启「底盘防卡」与「土坡侧滑」）
+DirtSlopeRollback | 开关 | 热读 | Enabled @running | 爬土坡轮胎接地时抑制短暂向后溜车，主动挂倒挡倒车不干预（需开启「底盘防卡」）
+DirtSlopeRollbackRatio | 系数 | 热读 | Enabled DirtSlopeRollback @running | 土坡单步抵消后溜速度的比例（默认 0.95，1.0 最多减到静止，需开启「底盘防卡」）
+DirtSlopeLift | 开关 | 热读 | Enabled @running | 过土坡坑沿时提供轻度上托与防磕头辅助（需开启「底盘防卡」）
+DirtSlopeLiftScale | 系数 | 热读 | Enabled DirtSlopeLift @running | 土坡坑沿上托与抬头辅助倍率（默认 1.0，前杠引导仍由 ChassisSkidLift 控制，需开启「底盘防卡」）
+DirtSlopeCarry | 开关 | 热读 | Enabled @running | 冲土坡遇阻时提供独立于普通越坎的前进动量补速（需开启「底盘防卡」）
+DirtSlopeCarryScale | 系数 | 热读 | Enabled DirtSlopeCarry @running | 土坡前进补速倍率（默认 1.0，受掉速与预算限制，需开启「底盘防卡」）
+SteerLowSpeed | km/h | 热读 | Enabled SteerControl/ArticulatedSteer @running SteerRateLimit/SteerAngleLimit/ArticulatedSteer | 保持 100% 满舵与满速转向的低速上限（默认 15 km/h），低于此速绝不干涉越野与倒库打轮；普通车与铰接车共用
+SteerHighSpeed | km/h | 热读 | Enabled SteerControl/ArticulatedSteer @running SteerRateLimit/SteerAngleLimit/ArticulatedSteer | 高速转向限制达到目标强度的车速阈值（默认 45 km/h），低速至高速之间平滑过渡；普通车与铰接车共用
+SteerHighMaxScale | 系数 | 热读 | Enabled SteerControl/ArticulatedSteer @running SteerAngleLimit/ArticulatedSteer | 达到高速阈值时的最大舵角缩放比（默认 0.60，1.0 不限角），防高速猛拐翻车；普通车与铰接车共用
+SteerHighRate | rad/s | 热读 | Enabled SteerControl/ArticulatedSteer @running SteerRateLimit/ArticulatedSteer | 达到高速阈值时的进弯最大打舵角速度（默认 0.55 rad/s），越小键盘高速点按越稳，反打回正仍保持 3 倍快释
+SteerAngleLimit | 开关 | 热读 | Enabled SteerControl @running | 在「普通转向」下高速自动收紧普通车的最大舵角，不影响折腰铰接车
+SteerRateLimit | 开关 | 热读 | Enabled SteerControl @running | 在「普通转向」下高速放缓普通车进弯打舵速度，关闭后直接跟随目标舵角，不影响折腰铰接车
+CornerSlipDrop | 系数 | 热读 | Enabled CornerSlip @running | 高速过弯带油门时的侧向抓地泄力幅度（默认 0.28）；越大越容易带油起滑，0 仅保留路面差异与防翻保护
+CornerLatGripAsphalt | 系数 | 热读 | Enabled CornerSlip @running | 干柏油路面基准横向抓地系数（默认 1.00），实际极限仍会随所装轮胎的柏油抓地属性缩放
+CornerLatGripDirt | 系数 | 热读 | Enabled CornerSlip @running | 干土路与碎石路面基准横向抓地系数（默认 0.95），实际极限仍会随所装轮胎的土路抓地属性缩放
+ScoutDrift | 开关 | 热读 | Enabled CornerSlip @running | 为侦察车提供额外的动力甩尾与手刹漂移手感；普通卡车仍按常规弯道侧滑计算
+ScoutDriftRearGrip | 系数 | 热读 | Enabled CornerSlip ScoutDrift @running | 侦察车起漂时的后轮横向抓地保留比例（默认 0.50），越小越容易拉出漂移角
+MudSoftFricRhsCap | m/s | 派生 | Enabled MudThrustDirFix MudSoftFricRhsCap>0/MudSoftFricTauFloor>0.01 @running @nonBaseline | 泥地软胎触发软接触时限制切向静摩擦回弹速度上限（默认 0.45 m/s，0 关闭），需开启「泥地推力方向」
+MudSoftFricTauFloor | 系数 | 派生 | Enabled MudThrustDirFix MudSoftFricRhsCap>0/MudSoftFricTauFloor>0.01 @running @nonBaseline | 可选泥地软接触切向与法向解耦保底系数（默认 0 关闭，大于 0 抬升切向柔度），需开启「泥地推力方向」
+PhysicsSleepScale | 系数 | 重挂 | Enabled PhysicsSleepDelay @running | 物理刚体自动休眠判定时间倍率（默认 5.0 倍，约 2 秒快休眠/8 秒慢休眠；1.0 为原版）
+PhysicsWakeMargin | m | 热读 | Enabled PhysicsWakeRadius @running | 当前驾驶车辆、挂车与绞盘牵引车周围的物理激活外扩半径（默认 20 m，原版 4 m）
+AllGearGovernor | 开关 | 重挂 | Enabled LowRangeCap @running | 将平滑逐轮调速扩展到自动挡等全部前进挡位，单机与联机仅作用于本车；关闭后仅保留低速挡限速
+SaddleAssist | 开关 | 重挂 | Enabled @running | 半挂车起步与爬坡时抑制鞍座连接处异常翘头并稳定牵引，单机与联机均仅作用于本车
+MudWheelEntryRelief | 系数 | 热读 | Enabled MudEntryFix @running | 轮胎初入泥雪时纵向纯阻力的最大减免比例（默认 0.55，0 关闭），随浸深与入泥时间平滑退出
+MudBodyShallowSupport | 系数 | 热读 | Enabled MudEntryFix @running | 车身刚入浅泥时的额外托举保留比例（默认 0.20，1.0 关闭修正），浸深 10~60 cm 平滑恢复原版支撑
+MudBodySkimRelief | 系数 | 热读 | Enabled MudEntryFix @running | 车身轻擦泥面时水平阻力的最大减免比例（默认 0.85，0 关闭），大面积托底或深陷时自动退出
+WaterEntryRelief | 系数 | 热读 | Enabled WaterEntryFix @running WaterEntryRelief>0 | 轻车快速冲入水中时最多减免的车身水平水阻比例（默认 0.38，0 关闭），随入水深入自动退出
+WaterEntryLift | m/s² | 热读 | Enabled WaterEntryFix @running WaterEntryLift>0 | 快速入水且车头下沉时的动态承托加速度上限（默认 1.35 m/s²，0 关闭），减轻入水扎头感
+AutoDownshiftFix | 开关 | 重挂 | Enabled @running | 修复自动挡降挡原版缺陷，彻底消除稍一减速就跳过中间挡位直接踹回 1 挡顿挫停车的现象
+AutoSingleStepUp | 开关 | 重挂 | Enabled @running | 手动按离合键（Shift）在前进挡内每次至多升 1 挡，防止从低挡直接跳到最高挡（N/R 起步不变）
+TireRadiusFix | 开关 | 重挂 | Enabled @running | 改装大尺寸轮胎时自动按单车原厂胎径基准补偿扭矩与换挡转速区间，避免换大胎反而发肉频繁降挡
+Damage | 开关 | 重挂 | Enabled @running | 统一缩放整车各部件碰撞伤害并修复多配件重复叠乘伤害问题，同时启用下方倍率与免伤阈值；不含进水损伤
+Fuel | 开关 | 重挂 | Enabled @running | 启用整车油耗倍率调节，同步缩放实际耗油与界面显示
+WaterDamage | 开关 | 重挂 | Enabled @running | 启用涉水超深时发动机进水伤害倍率调节，不影响超深直接熄火
+WaterPaddle | 开关 | 重挂 | Enabled @running | 增强车轮在纯水中的划水推进能力，完全不影响泥地，仍需注意发动机进水
+RecoverKeepCargo | 开关 | 重挂 | Enabled @running | 点击「复原」回车库时，车斗内已打包的货物与原木随车保留带回，不再被原版直接销毁
+RecoverKeepUnpackedCargo | 开关 | 重挂 | Enabled @running | 点击「复原」回车库时，未打包的散装货物与原木留在原翻车点地面，不再被原版直接销毁
+TiltCargoUnpack | 开关 | 重挂 | Enabled @running | 自定义车身侧倾触发货物自动解包的角度阈值（原版 60°），关闭恢复原版 60°
+TiltEngineStall | 开关 | 重挂 | Enabled @running | 自定义车身侧翻触发发动机熄火的角度阈值（原版约 84°），关闭恢复原版
+TrailerAutoDetachFix | 开关 | 重挂 | Enabled @running | 防止半挂或挂车在重压、爬坡或联机拉扯时因牵引过载自己断开，手动分离仍正常
+CraneLift | 开关 | 重挂 | Enabled @running | 随车吊与大吊机恒力抬杆补强：随吊臂伸出长度动态补足抬杆力矩并加快挂货移动速度（收绳速度在绞盘项调）
+QuickWinchSmart | 开关 | 重挂 | Enabled @running | 快速绞盘优先抓取牢靠大树、电线杆与车辆，避开一碰就断的小树苗和灌木；四周无大树时仍可抓小树保底
+RealDiffLock | 开关 | 重挂 | Enabled @running | 按车型重做真实差速锁物理：可切换为刚性硬锁，常驻为自动机械锁，无锁车配备摩擦片式限滑差速（LSD）
+LowGearTorque | 开关 | 重挂 | Enabled @running | 模拟真实分动箱低速挡减速增扭：L 与 L- 挡爬坡脱困输出更强扭矩，原版仅限速不增扭
+HighGearAutoDownshift | 开关 | 重挂 | Enabled @running | 高速挡（H）爬坡乏力时自动退回自动 1 挡并屏蔽 H 挡低速憋熄火，保留红圈警示与翻车/进水/没油熄火
+RealAWD | 开关 | 重挂 | Enabled @running | 重做真实四驱传动：分时四驱刚性锁止前后轴，全时四驱带托森中差与偏后驱公路手感，按负载计算四驱油耗
+AutoAWD | 开关 | 重挂 | Enabled AutoAwdDirtRoad=1/AutoAwdSlope=1/AutoAwdIce=1/AutoAwdMud=1/AutoAwdWater=1/AutoAwdSlip=1 @running @automatic | 为可切换四驱车辆在泥、水、冰、陡坡或打滑时自动接通四驱，回到硬路自动断开；手动按键后暂停接管
+CameraSpringArm | 开关 | 重挂 | Enabled @running | 用多射线弹簧臂替换原版第三人称镜头避障，顺滑拉近与放回，消除碰树干或墙面时镜头乱顶抽搐
+EngineBrake | 开关 | 重挂 | Enabled @running | 开启松油门发动机制动、轻刹液力缓速器及未锁差速器高速滑行拖拽修复
+SmartAutoShift | 开关 | 重挂 | Enabled @running | 智能自动挡：结合车速、负载、收油、打滑与转弯独立选挡，并优化降挡动力衔接（仅接管本车自动前进挡）
+TorqueConverter | 开关 | 重挂 | Enabled @running | 自动挡与倒挡液力变矩器：低速起步与爬坡提供失速增扭，提速锁止后平滑回归 1.0× 直驱
+TowAssist | 开关 | 重挂 | Enabled @running | 增强被绞盘牵引的后车引擎辅助：前车陷泥或按住收绳时后车同步大力配合，不再熄火偷懒或被锁死在 30% 油门
+DebrisImpactFix | 开关 | 重挂 | Enabled @running | 修正撞击碎石、小树枝等轻质动态杂物时的伤害计算，防止高速擦碰小石头瞬间暴毙炸车
+WheelSoftClamp | 开关 | 重挂 | Enabled @running | 限制轮胎被树枝、碎石或桥缝尖端深刺时的冲量上限，消除平路突然炸悬架与弹飞
+TowSnapTolerance | 开关 | 重挂 | Enabled @running | 放大车拖车时绞盘瞬时过拉伸容差并加入短暂宽限，减少颠簸急停或联机延迟导致的误断绳
+TowSteerTrail | 开关 | 重挂 | Enabled @running | 被拖车沿前车历史车辙循迹转向，彻底消除过弯直切弯心挂树问题（倒车拖行自动退回原版）
+ChassisPushFix | 开关 | 重挂 | Enabled @running | 抑制 32.4 km/h 以上原版把驱动力转成“隔空推底盘”的现象，把更多驱动力归还给车轮以防高速发飘
+RoadLoad | 开关 | 重挂 | Enabled @running | 按车速平方与含货车重施加真实空气阻力，高速松油滑行同样生效、低速越野几乎无感（默认关闭）
+LowRangeCap | 开关 | 重挂 | Enabled @running | 平滑压制 L-/L/L+/R 低速挡打滑超速，消除原版撞上限后断油猛刹的锯齿抽搐，不干扰下坡滑行；也是「全挡调速」的前提
+WheelDigFpsFix | 开关 | 重挂 | Enabled @running | 将车轮挖泥速率与渲染帧率解耦，消除 120/240 FPS 下轮胎挖坑比 60 FPS 快 2~4 倍的原版问题
+CockpitSpeedShiftFix | 开关 | 重挂 | Enabled @running | 屏蔽第一人称驾驶室视角随车速前后偏移，消除加速后缩或高速脖子前伸（不影响物理模块的镜头平滑）
+TireProgressive | 开关 | 重挂 | Enabled @running | 桥梁、车库、岩石与铺装公路上的渐进胎壁支撑与轮毂止点，防止满载穿模，同时保留野外裸土与泥雪原版胎软度
+SeamPseudoWeld | 开关 | 重挂 | Enabled @running | 柔化桥梁、水泥板与公路接缝处的异常伪边缘碰撞，消除平路过缝莫名爆胎与炸悬架，保留真实台阶阻挡
+StaticSurfaceFix | 开关 | 重挂 | Enabled @running | 修复未标注材质的木桥、水泥板与岩石默认“滑如肥皂、弹如橡皮球”问题，保留冰面与模组自定义数值
+AsphaltSupport | 开关 | 重挂 | Enabled @running | 适度增强铺装柏油公路的浅压路面支撑，减少满载卡车驶上公路时的下陷发飘，不影响野外泥土与雪地
+HighwayFrictionFix | 开关 | 重挂 | Enabled @running | 修复高速柏油路面 6.0 摩擦悬崖与颠簸失抓问题，按胎质合理封顶并保留大侧滑可控过渡，减少高速莫名甩尾翻车
+SuspDynamic | 开关 | 重挂 | Enabled @running | 逐物理步动态悬挂：按伸缩速度与行程动态调节高低速阻尼、渐进弹簧与末端油压缓冲（若装 Next Gen Gameplay 建议关闭）
+SteerControl | 开关 | 重挂 | Enabled @running | 普通车辆车速感应转向：低速保持 100% 满舵，高速自动收紧最大舵角并放缓进弯打舵，反打回正保留 3 倍快释（默认关闭）
+ArticulatedSteer | 开关 | 重挂 | Enabled @running | 为折腰转向铰接车（如 CAT 745C、Azov 42-20）启用车速感应转向限制，复用「普通转向」中的速度与幅度参数
+CornerSlip | 开关 | 重挂 | Enabled @running | 30~60 km/h 渐入的弯道横向抓地与摩擦椭圆控制，让高速过弯产生可控侧滑而非直接卡翻；冰面、倒车与深泥自动退让
+ScoutFloat | 开关 | 重挂 | Enabled @running | 侦察车专用深水自动漂浮：无论车重与载货多少，水面接近进气口前自动悬停漂浮并附带水上自扶正抗倾覆
+WaterEntryFix | 开关 | 重挂 | Enabled @running | 优化车辆入水手感：修复四角水体漏检，将车身水阻改为按浸深渐进过渡，并为快速入水提供轻度减阻与承托
+ImpactReshape | 开关 | 重挂 | Enabled @running | 重塑硬碰撞反作用力：压平排斥尖峰、清零静态面弹性、吸收撞坡撞墙弹飞与翻滚动能，不卡墙不穿模
+MudThrustDirFix | 开关 | 重挂 | Enabled @running | 修复魔改宽胎或高摩擦软胎在泥地起步时因反冲负轮速导致的原地摇摆、倒溜与刹不住问题（能解决此类魔改异常，默认关闭）
+PhysicsSleepDelay | 开关 | 重挂 | Enabled @running | 延长物理刚体自动休眠判定时间，防止散落货物与原木在空中未落稳或缓慢滑落时过早冻结悬空
+PhysicsWakeRadius | 开关 | 重挂 | Enabled @running | 扩大当前车辆、挂车与绞盘牵引车的物理激活范围，靠近悬空散货时自动唤醒使其自然掉落
+TerrainContactSmooth | 开关 | 重挂 | Enabled @running | 平滑本车轮胎在干土地形上的接触法线，减轻细碎起伏颠簸，陡坡与坎边自动退让；也是「浅车辙」与「出辙辅助」的前提
+TerrainToiFilter | 开关 | 重挂 | Enabled @running @nonBaseline | 过滤本车轮胎与地形高度场之间多余的高速穿透抢先碰撞，减少平路误磕碰；桥梁、岩石与底盘保留原碰撞
+MudEntryFix | 开关 | 重挂 | Enabled @running | 优化本车初入泥雪时的渐进减阻与浅泥轻擦手感，大面积托底、深陷、制动或手刹时自动退出（与水体独立）
+SmallFallenTreePass | 开关 | 重挂 | Enabled @running | 允许车身与车轮直接穿过地图预置的小倒木障碍，不影响立树碰撞与绞盘挂点
+AirSteer | 开关 | 重挂 | Enabled AirSteerRate>0 @running | 本车全轮离地腾空时可左右打方向微调车头朝向，松手自动收住旋转，不直接改变飞行轨迹
+RutYield | 开关 | 重挂 | Enabled TerrainContactSmooth @running | 在干土浅车辙中打方向出辙时减轻土棱回推，方便顺滑爬出车辙（需开启「地形接触平滑」，不会修改地图）
+MudRequireTerrainContact | 开关 | 重挂 | Enabled @running @nonBaseline | 仅当本车车轮真正接触地面时才计算泥雪浸深与阻力，避免车轮只压在浮冰或桥面上时误吃泥阻
+[SR_Coop]
+Enabled | 开关 | 重挂 | - | 联机模块总开关，开启或关闭均可保存后当场生效；关闭后停用联机修正并连带暂停 2 项地形辅助
+Log | 开关 | 热读 | Enabled | 开启后写入联机模块运行日志（coop.log）；关闭仅停写本模块日志，不影响引擎基础启动与异常记录
+HotReload | 开关 | 热读 | Enabled | 自动监听 SR_Coop.ini 保存并当场生效；关闭后改配置需按 Ctrl+F9 或在配置终端点「立即重载配置」
+Hotkeys | 开关 | 热读 | Enabled | 允许在游戏前台使用 Ctrl+F9 重载与 Ctrl+F8 切换联机模块，不影响手动抓拍键 Ctrl+F12
+ReloadHotkey | 开关 | 热读 | Enabled Hotkeys | 开启快捷键后允许按 Ctrl+F9 手动重读联机模块配置，三个模块各自独立判断
+ToggleHotkey | 开关 | 热读 | Enabled Hotkeys | 开启快捷键后允许按 Ctrl+F8 实时开关联机模块做效果对比，不影响 Ctrl+F9 重读
+HotkeyBeep | 开关 | 热读 | Enabled | 重载配置或快捷键切换成功时播放提示音（自动热重载同样播放），关闭则静音
+EventLog | 开关 | 热读 | Enabled Log | 在联机日志中记录网络修正、同步干预与状态变化事件，需同时开启联机日志才会写入
+CoopSendRateHz | Hz | 热读 | Enabled CoopNetFix CoopSendRateHz>0 @running | 高帧率下不可靠状态快照的发包上限（默认 60 Hz；0 不限，1~19 自动抬至 20），防止泛洪淹没主机上行带宽
+CoopBudgetMult | 系数 | 重挂 | Enabled CoopNetFix @running | 按客机独立放大网络同步带宽预算倍率（默认 4 倍，范围 1~8），避免多人联机时带宽不足卡顿饿死
+CoopUpstreamDelayMs | ms | 热读 | Enabled CoopNetFix @running | 上游联机回放的固定额外压延时间（默认 0 ms，原版 33 ms）；局域网设 0 可避免与下游缓冲重复叠延迟
+CoopAutoBuffer | 开关 | 热读 | Enabled CoopNetFix @running | 根据实时网络抖动、延迟与丢包压力自动动态抬升回放缓冲（快升慢降，局域网几乎零额外延迟）
+CoopAutoBufferMaxMs | ms | 热读 | Enabled CoopNetFix CoopAutoBuffer @running | 自适应回放总缓冲上限（上游与下游合计，默认 260 ms），不会低于上下游基础延时之和
+CoopInterpDelayMs | ms | 重挂 | Enabled CoopSyncFix @running | 下游远端车辆快照回放缓冲延时（默认 50 ms，原版 33 ms）；网络微抖时调至 55~70 ms 可减少跳帧
+CoopDiagLevel | 枚举 | 热读 | Enabled CoopDiag @running/@keepDiag | 联机监测记录详细程度：0 静默，1 仅异常与周期汇总，2 离散事件与自动黑匣子（默认），3 高频明细
+CoopDiagMask | 位掩码 | 热读 | Enabled CoopDiag @running/@keepDiag | 按位选择联机监测记录的类别（1 连接拓扑、2 传输层、4 实体同步、8 所有权、16 远车插值、32 发包限流、64 车轮、128 系统；默认 255 全选）
+CoopDiagKeepOnToggle | 开关 | 热读 | Enabled CoopDiag @running/@keepDiag | 按 Ctrl+F8 临时关闭联机修复做效果对比时，仍继续保留只读联机监测记录（推荐开启）
+CoopDiagSummaryMs | ms | 热读 | Enabled CoopDiag @running/@keepDiag CoopDiagLevel>0 | 联机监测周期汇总的输出间隔（默认 1000 ms）；仅在监测级别大于 0 且有联机活动时输出
+CoopDiagAutoExport | 开关 | 热读 | Enabled CoopDiag @running/@keepDiag | 检测到联机异常波动时自动导出前后数秒的黑匣子记录到 anomalies 目录，方便排查问题
+CoopCongestionPingMs | ms | 热读 | Enabled CoopNetFix @running CoopCongestionPingMs>0 | 触发联机拥塞降速的延迟门槛（默认 1200 ms，原版 400 ms，0 保留原版）；高延迟弱网建议设 1000 以上
+CoopCongestionMinMs | ms | 热读 | Enabled CoopNetFix @running CoopCongestionMinMs>0 | 触发联机拥塞降速后锁定低速的最短持续时间（默认 4000 ms，原版 20000 ms，0 保留原版）
+CoopCongestionRate | 包/秒 | 热读 | Enabled CoopNetFix @running CoopCongestionRate>0 | 联机拥塞期间的最低保底发包率（默认 30 包/秒，原版 11 包/秒，0 保留原版），避免画质卡成幻灯片
+CoopDesiredRate | 包/秒 | 热读 | Enabled CoopNetFix @running CoopDesiredRate>0 | 联机正常状态的目标发包率上限（默认 120 包/秒，原版 180 包/秒，0 保留原版），弱网可适度压低防堵
+CoopDropTimeoutMs | ms | 热读 | Enabled CoopNetFix @running CoopDropTimeoutMs>0 | 联机切图或短暂卡顿时的断连判定超时窗口（默认 30000 ms，原版 12000 ms，0 保留原版），减少误掉线
+CoopKeepUnreliableQueue | 开关 | 重挂 | Enabled CoopNetFix @running | 未到发包周期时保留待发的不可靠状态快照队列，避免高频下整队丢包导致画面跳帧
+CoopRemoteWheelSleep | 开关 | 重挂 | Enabled CoopSyncFix @running | 远端停放车辆的车轮完全静止时允许物理休眠，避免大量停放远车每帧被无意义唤醒耗费性能
+CoopFixMq1Spin | 开关 | 重挂 | Enabled CoopNetFix @running | 修复联机消息队列误判导致的每帧空包风暴与无故互踢掉线问题
+CoopNullSlot5bFix | 开关 | 重挂 | Enabled CoopNetFix @running | 拦截队友断线时因空槽越界读取引发的房主闪退炸房问题，单端开启即可生效
+CoopPeerOob5cFix | 开关 | 重挂 | Enabled CoopNetFix @running | 阻止联机连接表满表时的越界写入损坏内存问题，单端开启即可生效
+CoopOwnTimeoutMs | ms | 重挂 | Enabled CoopNetFix CoopOwnTimeoutMs>0 @running | 车辆或挂车所有权移交迟迟未收到确认时的自动恢复超时（默认 15000 ms，0 关闭），防止物体永久卡死不可控
+CoopOwnHoldMs | ms | 重挂 | Enabled CoopNetFix CoopOwnHoldMs>0 @running | 共享车辆获得本地所有权后的最短防抖保持时间（默认 600 ms，0 关闭），防止多人靠近时所有权来回抢夺抖动
+CoopReplFairQueue | 开关 | 重挂 | Enabled CoopNetFix @running | 启用公平的联机同步延后队列并去除同帧重复发包，避免车辆多时队尾实体长期得不到同步
+CoopStrictTeleport | 开关 | 重挂 | Enabled CoopNetFix @running | 远端车辆目标位置附近有其他车辆时禁止硬瞬移重叠，减少联机贴车炸飞
+CoopTrailerStiffFix | 开关 | 重挂 | Enabled CoopSyncFix @running | 联机背车（车装在挂车上）时按车速自适应调节约束刚度：静止柔和防压穿挂车，行进加硬消除大拖尾与瞬移
+CoopTrailerStiffMin | 系数 | 热读 | Enabled CoopSyncFix CoopTrailerStiffFix @running | 联机背车静止及低速时的约束刚度下限（默认 0.20）；越小静止时越柔和、不易压穿挂车
+CoopTrailerStiffMax | 系数 | 热读 | Enabled CoopSyncFix CoopTrailerStiffFix @running | 联机背车高速行进时的约束刚度上限（默认 1.20）；越大行进时跟随越紧、越少拖尾（低于下限时自动抬至下限）
+CoopNetFix | 开关 | 重挂 | Enabled @running | 修复联机核心网码与高帧发包问题：消除时间同步抖动、高帧发包泛洪、带宽饿死、炸房越界与所有权回滚
+CoopSyncFix | 开关 | 重挂 | Enabled @running | 修复远端车辆同步与插值：拦截远车在本地误跑驱动与手刹锚点导致的抽搐，优化吊臂、背车与停放车轮同步
+CoopDiag | 开关 | 重挂 | Enabled @running/@keepDiag | 只读联机状态监测与环形黑匣子，不修改通信协议也不影响原版队友，同时为地形辅助提供联机保护判定

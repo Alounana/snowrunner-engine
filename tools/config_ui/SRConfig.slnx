@@ -1,0 +1,6 @@
+<Solution>
+  <Project Path="App/SRConfig.csproj" />
+  <Project Path="Deploy/SRDeploy.csproj" />
+  <Project Path="RoundTrip/SRConfig.RoundTrip.csproj" />
+  <Project Path="Tests/SRConfig.Tests.csproj" />
+</Solution>

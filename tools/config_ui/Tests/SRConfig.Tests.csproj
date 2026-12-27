@@ -1,0 +1,24 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <Import Project="../SRConfig.Shared.props" />
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <AssemblyName>SRConfig.Tests</AssemblyName>
+    <UseWPF>true</UseWPF>
+    <ApplicationHighDpiMode>PerMonitorV2</ApplicationHighDpiMode>
+    <IsTestProject>true</IsTestProject>
+    <EnableMSTestRunner>true</EnableMSTestRunner>
+    <TestingPlatformDotnetTestSupport>true</TestingPlatformDotnetTestSupport>
+    <GenerateTestingPlatformEntryPoint>false</GenerateTestingPlatformEntryPoint>
+    <TestingPlatformCaptureOutput>false</TestingPlatformCaptureOutput>
+    <DisableWinExeOutputInference>true</DisableWinExeOutputInference>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="MSTest" Version="3.11.1" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Page Include="../App/EraWindow.xaml" Link="App/EraWindow.xaml" />
+    <Compile Include="../App/**/*.cs" Exclude="../App/Entry.cs;../App/bin/**;../App/obj/**" LinkBase="App" />
+  </ItemGroup>
+</Project>

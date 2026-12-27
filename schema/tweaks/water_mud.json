@@ -1,0 +1,700 @@
+{
+  "groups": [
+    {
+      "enum": "G_WATER_PADDLE",
+      "ini": "WaterPaddle",
+      "default": 1
+    },
+    {
+      "enum": "G_SCOUT_FLOAT",
+      "ini": "ScoutFloat",
+      "default": 1
+    },
+    {
+      "enum": "G_MUD_CONTACT",
+      "ini": "MudRequireTerrainContact",
+      "default": 1
+    },
+    {
+      "enum": "G_MUD_ENTRY",
+      "ini": "MudEntryFix",
+      "default": 1
+    },
+    {
+      "enum": "G_WATER_ENTRY",
+      "ini": "WaterEntryFix",
+      "default": 1
+    },
+    {
+      "enum": "G_WHEEL_DIG_FPS",
+      "ini": "WheelDigFpsFix",
+      "default": 1
+    },
+    {
+      "enum": "G_MUD_THRUST_FIX",
+      "ini": "MudThrustDirFix",
+      "default": 0
+    }
+  ],
+  "fields": [
+    {
+      "key": "MudWheelEntryRelief",
+      "field": "mud_wheel_entry_relief",
+      "macro": "g_mud_wheel_entry_relief",
+      "type": "float",
+      "kind": "float",
+      "default": 0.55,
+      "min": 0.0,
+      "max": 0.75,
+      "topology": false,
+      "ini_default": "0.55"
+    },
+    {
+      "key": "MudBodyShallowSupport",
+      "field": "mud_body_shallow_support",
+      "macro": "g_mud_body_shallow_support",
+      "type": "float",
+      "kind": "float",
+      "default": 0.2,
+      "min": 0.1,
+      "max": 1.0,
+      "topology": false,
+      "ini_default": "0.20"
+    },
+    {
+      "key": "MudBodySkimRelief",
+      "field": "mud_body_skim_relief",
+      "macro": "g_mud_body_skim_relief",
+      "type": "float",
+      "kind": "float",
+      "default": 0.85,
+      "min": 0.0,
+      "max": 0.95,
+      "topology": false,
+      "ini_default": "0.85"
+    },
+    {
+      "key": "WaterPaddleThrust",
+      "field": "water_paddle_thrust",
+      "macro": "g_water_paddle_thrust",
+      "type": "float",
+      "kind": "float",
+      "default": 15.0,
+      "min": 0.0,
+      "max": 100.0,
+      "topology": false,
+      "ini_default": "15.0"
+    },
+    {
+      "key": "WaterPaddleDeepFloor",
+      "field": "water_paddle_deep",
+      "macro": "g_water_paddle_deep",
+      "type": "float",
+      "kind": "float",
+      "default": 0.25,
+      "min": 0.0,
+      "max": 1.0,
+      "topology": false,
+      "ini_default": "0.25"
+    },
+    {
+      "key": "ScoutFloatMargin",
+      "field": "scout_float_margin",
+      "macro": "g_scout_float_margin",
+      "type": "float",
+      "kind": "float",
+      "default": 0.3,
+      "min": 0.05,
+      "max": 1.5,
+      "topology": false,
+      "ini_default": "0.30"
+    },
+    {
+      "key": "ScoutFloatDamping",
+      "field": "scout_float_damping",
+      "macro": "g_scout_float_damping",
+      "type": "float",
+      "kind": "float",
+      "default": 6.0,
+      "min": 1.0,
+      "max": 15.0,
+      "topology": false,
+      "ini_default": "6.0"
+    },
+    {
+      "key": "ScoutFloatRighting",
+      "field": "scout_float_righting",
+      "macro": "g_scout_float_righting",
+      "type": "float",
+      "kind": "float",
+      "default": 1.0,
+      "min": 0.0,
+      "max": 3.0,
+      "topology": false,
+      "ini_default": "1.0"
+    },
+    {
+      "key": "WaterBodyRampDepth",
+      "field": "water_body_ramp_depth",
+      "macro": "g_water_body_ramp_depth",
+      "type": "float",
+      "kind": "float",
+      "default": 0.35,
+      "min": 0.05,
+      "max": 2.0,
+      "topology": false,
+      "ini_default": "0.35"
+    },
+    {
+      "key": "WaterBodyRampFloor",
+      "field": "water_body_ramp_floor",
+      "macro": "g_water_body_ramp_floor",
+      "type": "float",
+      "kind": "float",
+      "default": 0.05,
+      "min": 0.0,
+      "max": 1.0,
+      "topology": false,
+      "ini_default": "0.05"
+    },
+    {
+      "key": "WaterBodyRamp",
+      "field": "water_body_ramp",
+      "macro": "g_water_body_ramp",
+      "type": "int",
+      "kind": "bool",
+      "default": 1,
+      "min": 0.0,
+      "max": 1.0,
+      "topology": true,
+      "ini_default": "1"
+    },
+    {
+      "key": "WaterCornerSampling",
+      "field": "water_corner_sampling",
+      "macro": "g_water_corner_sampling",
+      "type": "int",
+      "kind": "bool",
+      "default": 1,
+      "min": 0.0,
+      "max": 1.0,
+      "topology": true,
+      "ini_default": "1"
+    },
+    {
+      "key": "WaterEntryRelief",
+      "field": "water_entry_relief",
+      "macro": "g_water_entry_relief",
+      "type": "float",
+      "kind": "float",
+      "default": 0.38,
+      "min": 0.0,
+      "max": 0.6,
+      "topology": false,
+      "ini_default": "0.38"
+    },
+    {
+      "key": "WaterEntryLift",
+      "field": "water_entry_lift",
+      "macro": "g_water_entry_lift",
+      "type": "float",
+      "kind": "float",
+      "default": 1.35,
+      "min": 0.0,
+      "max": 2.5,
+      "topology": false,
+      "ini_default": "1.35"
+    },
+    {
+      "key": "WheelDigRateHz",
+      "field": "wheel_dig_rate_hz",
+      "macro": "g_wheel_dig_rate_hz",
+      "type": "float",
+      "kind": "float",
+      "default": 60.0,
+      "min": 15.0,
+      "max": 240.0,
+      "topology": false,
+      "ini_default": "60.0"
+    },
+    {
+      "key": "MudSoftFricRhsCap",
+      "field": "mud_fric_rhs_cap",
+      "macro": "g_mud_fric_rhs_cap",
+      "type": "float",
+      "kind": "float",
+      "default": 0.45,
+      "min": 0.0,
+      "max": 5.0,
+      "topology": false,
+      "ini_default": "0.45"
+    },
+    {
+      "key": "MudSoftFricTauFloor",
+      "field": "mud_fric_tau_floor",
+      "macro": "g_mud_fric_tau_floor",
+      "type": "float",
+      "kind": "float",
+      "default": 0.0,
+      "min": 0.0,
+      "max": 1.0,
+      "topology": false,
+      "ini_default": "0.00"
+    }
+  ],
+  "ini_blocks": {
+    "water_paddle_float_entry": [
+      {
+        "kind": "comment",
+        "lines": [
+          "",
+          "; ----------------------------------------------------------------------------",
+          "; 【二、涉水划水、入水渐进、碰撞重塑、伤害与油耗 / Water, Impact, Damage & Fuel】",
+          "; ----------------------------------------------------------------------------",
+          "; 【仅水体】水中轮胎划水推进补强（默认 1 开启温和划水；完全不碰泥地）："
+        ]
+      },
+      {
+        "kind": "group",
+        "enum": "G_WATER_PADDLE"
+      },
+      {
+        "kind": "comment",
+        "lines": [
+          "; 水中划水推力倍率（默认 15.0，范围 0.00 - 100.0）：1.0 = 原版极弱划水，15.0 = 温和推进，30~50 = 较强两栖能力"
+        ]
+      },
+      {
+        "kind": "field",
+        "key": "WaterPaddleThrust"
+      },
+      {
+        "kind": "comment",
+        "lines": [
+          "; 深水保底划水推力比例（默认 0.25，范围 0.00 - 1.00）：轮胎全淹没深水时保留的推力下限（0.00 = 原版彻底归零）"
+        ]
+      },
+      {
+        "kind": "field",
+        "key": "WaterPaddleDeepFloor"
+      },
+      {
+        "kind": "comment",
+        "lines": [
+          "",
+          "; 【搜寻车专用】全重无视水位自动漂浮（默认 1 开启）：",
+          ";   只要水面到达搜寻车最低有效进气点（优先改装进气喉，其次原厂进气喉/进气口）下方 ScoutFloatMargin 米处，",
+          ";   无论车身及货物总重多少，自动施加自适应浮力使其平稳漂浮，并附带水上自扶正抗倾覆稳态。"
+        ]
+      },
+      {
+        "kind": "group",
+        "enum": "G_SCOUT_FLOAT"
+      },
+      {
+        "kind": "comment",
+        "lines": [
+          "; 搜寻车起浮水面边距（默认 0.30 米，范围 0.05 - 1.50）：水面距最低进气点下方多少米时开始悬停起浮"
+        ]
+      },
+      {
+        "kind": "field",
+        "key": "ScoutFloatMargin"
+      },
+      {
+        "kind": "comment",
+        "lines": [
+          "; 搜寻车水上垂向阻尼（默认 6.0，范围 1.0 - 15.0）：抑制入水与波浪中的上下蹦跳振荡"
+        ]
+      },
+      {
+        "kind": "field",
+        "key": "ScoutFloatDamping"
+      },
+      {
+        "kind": "comment",
+        "lines": [
+          "; 搜寻车水上自扶正倍率（默认 1.0，范围 0.0 - 3.0）：水上横滚/俯仰回正与阻尼力度（0.0 = 关闭自扶正）"
+        ]
+      },
+      {
+        "kind": "field",
+        "key": "ScoutFloatRighting"
+      },
+      {
+        "kind": "comment",
+        "lines": [
+          "",
+          "; 入水车体阻力渐进与四角探测修复（默认 1 开启，仅水体 0x69 生效，不影响泥地）：",
+          ";   修复 WaterAabbQuery 仅第 0 角点无水就整车早退的 Bug（避免东北方向入水延迟齐刹），",
+          ";   并将车体/前杠刚体水平水阻从 0.1 mm 满额阶跃改为按浸深 smoothstep 平滑过渡。"
+        ]
+      },
+      {
+        "kind": "group",
+        "enum": "G_WATER_ENTRY"
+      },
+      {
+        "kind": "comment",
+        "lines": [
+          "; 升至 100% 车体水平水阻所需浸深（默认 0.35 米，范围 0.05 - 2.00）：越大涉水初期越顺滑、越不易入水骤停"
+        ]
+      },
+      {
+        "kind": "field",
+        "key": "WaterBodyRampDepth"
+      },
+      {
+        "kind": "comment",
+        "lines": [
+          "; 刚入水瞬间的车体保底水平水阻比例（默认 0.05，范围 0.00 - 1.00）：0.05 = 保留 5% 轻触水阻过渡到 100%"
+        ]
+      },
+      {
+        "kind": "field",
+        "key": "WaterBodyRampFloor"
+      },
+      {
+        "kind": "comment",
+        "lines": [
+          "; WaterEntryFix 下按浸深渐进施加车身水阻，沿用过渡深度和保底比例（默认 1，0 关闭）"
+        ]
+      },
+      {
+        "kind": "field",
+        "key": "WaterBodyRamp"
+      },
+      {
+        "kind": "comment",
+        "lines": [
+          "; WaterEntryFix 下修正水面四角取样，关闭后保留游戏原有的提前退出（默认 1，0 关闭）"
+        ]
+      },
+      {
+        "kind": "field",
+        "key": "WaterCornerSampling"
+      },
+      {
+        "kind": "comment",
+        "lines": [
+          "; 联编版 WaterEntryFix 下生效。轻车快速入水时最多减免的车身水平阻力比例，0 关闭，默认 0.38，上限 0.60。"
+        ]
+      },
+      {
+        "kind": "field",
+        "key": "WaterEntryRelief"
+      },
+      {
+        "kind": "comment",
+        "lines": [
+          "; 联编版 WaterEntryFix 下生效。动态承托的全车加速度上限（米/秒²），0 关闭，默认 1.35，上限 2.50。仅在快速入水且采样点下沉时生效。"
+        ]
+      },
+      {
+        "kind": "field",
+        "key": "WaterEntryLift"
+      },
+      {
+        "kind": "comment",
+        "lines": [
+          "",
+          "; 本地玩家入泥渐进减阻。联编版需开启 240Hz 的泥浆与轮端介质处理。大面积托底或深陷车身时两项都退出。",
+          "; 仅在行进中抵消一部分既有泥阻。制动、手刹时停用，水体参数独立。"
+        ]
+      },
+      {
+        "kind": "group",
+        "enum": "G_MUD_ENTRY"
+      },
+      {
+        "kind": "comment",
+        "lines": [
+          "; 本车逐轮接触地形后才计算泥雪浸深、阻力、支撑和推进。仅压在冰块等物体上时不介入。0 恢复原判定。"
+        ]
+      },
+      {
+        "kind": "group",
+        "enum": "G_MUD_CONTACT"
+      },
+      {
+        "kind": "comment",
+        "lines": [
+          "; 轮胎初入泥时纵向纯阻力的最大减免比例，默认 0.55，0 关闭。随浸深和入泥时间逐渐退出。"
+        ]
+      },
+      {
+        "kind": "field",
+        "key": "MudWheelEntryRelief"
+      },
+      {
+        "kind": "comment",
+        "lines": [
+          "; 车身轻擦时水平阻力的最大减免比例，默认 0.85，0 关闭。接触范围扩大时恢复原阻力。"
+        ]
+      },
+      {
+        "kind": "field",
+        "key": "MudBodySkimRelief"
+      },
+      {
+        "kind": "comment",
+        "lines": [
+          "; MudEntryFix 开启时玩家车身浅泥托举保留比例，0.10～1.00，1 关闭修正。浸深 10～60 cm 渐回原值，不缩放垂向泥阻。"
+        ]
+      },
+      {
+        "kind": "field",
+        "key": "MudBodyShallowSupport"
+      }
+    ],
+    "wheel_dig": [
+      {
+        "kind": "comment",
+        "lines": [
+          "",
+          "; ----------------------------------------------------------------------------",
+          "; 【十三、高帧率车轮地形挖泥解耦 / Wheel Dig FPS Fix】",
+          "; ----------------------------------------------------------------------------",
+          "; 原版车轮挖泥标志位在每渲染帧清零，导致 120/240 FPS 下轮胎挖坑速率是 60 FPS 的 2~4 倍（与是否开 240Hz 无关）。",
+          "; 开启后按渲染帧 dt 节流清零，将车轮挖泥频率稳定锁定在目标频率（底盘/拖车/散货步频归一化在 240Hz.ini BodyDigFix）。"
+        ]
+      },
+      {
+        "kind": "group",
+        "enum": "G_WHEEL_DIG_FPS"
+      },
+      {
+        "kind": "comment",
+        "lines": [
+          "; 车轮地形挖泥解锁目标频率（默认 60.0 Hz，范围 15.0 - 240.0）：60.0 = 还原原版 60 FPS 正常挖坑速率"
+        ]
+      },
+      {
+        "kind": "field",
+        "key": "WheelDigRateHz"
+      }
+    ],
+    "mud_thrust": [
+      {
+        "kind": "comment",
+        "lines": [
+          "",
+          "; ----------------------------------------------------------------------------",
+          "; 【二十二、魔改宽胎/高摩擦软胎泥地起步防倒车摇摆与刹不住修复 / MudThrustDirFix（特殊情况开启，默认关闭）】",
+          "; ----------------------------------------------------------------------------",
+          "; 解决魔改宽胎或高摩擦/软胎在泥地挂 A1 起步时因 Havok SoftContact 摩擦误差过冲砸成负轮速、",
+          "; 触发 combineSubstanceWheel 反向泥地推力导致的原地摇摆、高速倒车及手刹刹不住问题（默认 0 关闭，遇到该情况可开启）：",
+          ";   下游：仅对泥地（0x68）施加档位/制动方向门控，保留水体（0x69）及所有正常正/倒向推力；",
+          ";   上游：在不改变 SoftContact 垂向缓冲的前提下，限制切向静摩擦误差回弹目标速度尖峰。"
+        ]
+      },
+      {
+        "kind": "group",
+        "enum": "G_MUD_THRUST_FIX"
+      },
+      {
+        "kind": "comment",
+        "lines": [
+          "; SoftContact 激活时车轮切向静摩擦误差回弹目标速度上限（默认 0.45 m/s，范围 0.00 - 5.00；0.00 = 关闭）"
+        ]
+      },
+      {
+        "kind": "field",
+        "key": "MudSoftFricRhsCap"
+      },
+      {
+        "kind": "comment",
+        "lines": [
+          "; 可选 SoftContact 切向/法向解耦保底系数（默认 0.00 关闭，范围 0.00 - 1.00；>0 时仅抬升切向静摩擦有效逆质量）"
+        ]
+      },
+      {
+        "kind": "field",
+        "key": "MudSoftFricTauFloor"
+      }
+    ]
+  },
+  "log_groups": [
+    {
+      "id": "water_paddle",
+      "steps": [
+        {
+          "op": "s",
+          "text": "water_paddle: on="
+        },
+        {
+          "op": "u",
+          "expr": "(unsigned int)g_on[G_WATER_PADDLE]"
+        },
+        {
+          "op": "s",
+          "text": " thrust="
+        },
+        {
+          "op": "f2",
+          "expr": "g_water_paddle_thrust"
+        },
+        {
+          "op": "s",
+          "text": " deep_floor="
+        },
+        {
+          "op": "f2",
+          "expr": "g_water_paddle_deep"
+        },
+        {
+          "op": "s",
+          "text": "  scout_float: on="
+        },
+        {
+          "op": "u",
+          "expr": "(unsigned int)g_on[G_SCOUT_FLOAT]"
+        },
+        {
+          "op": "s",
+          "text": " margin="
+        },
+        {
+          "op": "f2",
+          "expr": "g_scout_float_margin"
+        },
+        {
+          "op": "s",
+          "text": " damp="
+        },
+        {
+          "op": "f2",
+          "expr": "g_scout_float_damping"
+        },
+        {
+          "op": "s",
+          "text": " right="
+        },
+        {
+          "op": "f2",
+          "expr": "g_scout_float_righting"
+        },
+        {
+          "op": "s",
+          "text": "  water_entry: on="
+        },
+        {
+          "op": "u",
+          "expr": "(unsigned int)g_on[G_WATER_ENTRY]"
+        },
+        {
+          "op": "s",
+          "text": " ramp_depth="
+        },
+        {
+          "op": "f2",
+          "expr": "g_water_body_ramp_depth"
+        },
+        {
+          "op": "s",
+          "text": " ramp_floor="
+        },
+        {
+          "op": "f2",
+          "expr": "g_water_body_ramp_floor"
+        },
+        {
+          "op": "s",
+          "text": " relief="
+        },
+        {
+          "op": "f2",
+          "expr": "g_water_entry_relief"
+        },
+        {
+          "op": "s",
+          "text": " lift="
+        },
+        {
+          "op": "f2",
+          "expr": "g_water_entry_lift"
+        },
+        {
+          "op": "s",
+          "text": "  mud_entry="
+        },
+        {
+          "op": "u",
+          "expr": "(unsigned int)g_on[G_MUD_ENTRY]"
+        },
+        {
+          "op": "s",
+          "text": " wheel="
+        },
+        {
+          "op": "f2",
+          "expr": "g_mud_wheel_entry_relief"
+        },
+        {
+          "op": "s",
+          "text": " skim="
+        },
+        {
+          "op": "f2",
+          "expr": "g_mud_body_skim_relief"
+        },
+        {
+          "op": "s",
+          "text": "  tilt: unpack="
+        },
+        {
+          "op": "u",
+          "expr": "(unsigned int)g_on[G_TILT_UNPACK]"
+        },
+        {
+          "op": "s",
+          "text": "("
+        },
+        {
+          "op": "f2",
+          "expr": "g_cargo_unpack_angle"
+        },
+        {
+          "op": "s",
+          "text": ")"
+        },
+        {
+          "op": "s",
+          "text": " stall="
+        },
+        {
+          "op": "u",
+          "expr": "(unsigned int)g_on[G_TILT_STALL]"
+        },
+        {
+          "op": "s",
+          "text": "("
+        },
+        {
+          "op": "f2",
+          "expr": "g_engine_stall_angle"
+        },
+        {
+          "op": "s",
+          "text": ")"
+        },
+        {
+          "op": "s",
+          "text": "  recover: cargo="
+        },
+        {
+          "op": "u",
+          "expr": "(unsigned int)g_on[G_RECOVER]"
+        },
+        {
+          "op": "s",
+          "text": " unpacked="
+        },
+        {
+          "op": "u",
+          "expr": "(unsigned int)g_on[G_RECOVER_UNPACKED]"
+        }
+      ]
+    }
+  ]
+}

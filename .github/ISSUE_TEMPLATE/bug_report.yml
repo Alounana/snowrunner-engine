@@ -1,0 +1,34 @@
+name: Bug 报告 / Bug Report
+description: 反馈缺陷、崩溃、安装冲突、联机同步或物理体验问题
+labels: ["bug"]
+body:
+  - type: textarea
+    id: symptom
+    attributes:
+      label: 现象描述 / What happened?
+      description: 请客观描述触发条件、操作步骤与观察到的现象。
+    validations:
+      required: true
+  - type: textarea
+    id: env
+    attributes:
+      label: 环境信息 / Environment
+      placeholder: |
+        - 发行包版本 / SR_BUILD_ID:
+        - 游戏平台 (Steam) 与版本:
+        - 单机或联机 (房主/客机):
+        - 加载宿主 / 其他共存插件:
+        - 非默认 INI 设置:
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: 脱敏日志与抓拍说明 / Sanitized Logs (Optional)
+      description: 分享日志前请先参照 docs/player/反馈与隐私.md 检查并移除本机路径、用户名与联机隐私信息。
+  - type: textarea
+    id: expected
+    attributes:
+      label: 期望表现 / Expected Behavior
+    validations:
+      required: true

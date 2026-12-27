@@ -1,0 +1,4 @@
+# Development & verification test dependencies (install once, then run offline)
+pytest>=9.0,<10.0
+pytest-timeout>=2.3,<3.0
+pytest-xdist>=3.6,<4.0

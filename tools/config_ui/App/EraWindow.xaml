@@ -1,0 +1,2284 @@
+<Window x:Class="EraWindow" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+ xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+ xmlns:local="clr-namespace:"
+ Title="SNOWRUNNER 配置终端 · ERA 纯字符版"
+ Width="1280" Height="790" MinWidth="980" MinHeight="600" WindowStartupLocation="CenterScreen"
+ Background="#000000" Foreground="#C0C0C0"
+ UseLayoutRounding="True"
+ FontFamily="Sarasa Mono SC, 等距更纱黑体 SC, SimHei, Consolas, NSimSun" FontSize="14"
+ TextOptions.TextFormattingMode="Display" TextOptions.TextRenderingMode="ClearType">
+ <Window.Resources>
+  <!-- 纯文字括号按钮：零边框、零圆角 -->
+  <Style x:Key="EraBtn" TargetType="Button">
+   <Setter Property="Background" Value="Transparent"/>
+   <Setter Property="Foreground" Value="#C0C0C0"/>
+   <Setter Property="BorderBrush" Value="Transparent"/>
+   <Setter Property="BorderThickness" Value="0"/>
+   <Setter Property="Padding" Value="2,1"/>
+   <Setter Property="Cursor" Value="Hand"/>
+   <Setter Property="FontFamily" Value="{Binding FontFamily, RelativeSource={RelativeSource AncestorType=Window}}"/>
+   <Setter Property="FontSize" Value="{Binding FontSize, RelativeSource={RelativeSource AncestorType=Window}}"/>
+   <Setter Property="Template">
+    <Setter.Value>
+     <ControlTemplate TargetType="Button">
+      <Border x:Name="b" Background="{TemplateBinding Background}" Padding="{TemplateBinding Padding}">
+       <Grid>
+        <TextBlock x:Name="Caption" Text="{TemplateBinding Content}" TextWrapping="Wrap" HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}" VerticalAlignment="Center" Margin="0,2,0,5"/>
+        <Border x:Name="SelectionBar" Height="1.5" VerticalAlignment="Bottom" Background="{DynamicResource EraBtnSelectedBar}" Visibility="Collapsed"/>
+       </Grid>
+      </Border>
+      <ControlTemplate.Triggers>
+       <Trigger Property="AutomationProperties.ItemStatus" Value="已选">
+        <Setter TargetName="b" Property="Background" Value="{DynamicResource EraBtnSelectedBg}"/>
+        <Setter TargetName="Caption" Property="Foreground" Value="{DynamicResource EraBtnSelectedFg}"/>
+        <Setter TargetName="SelectionBar" Property="Visibility" Value="Visible"/>
+       </Trigger>
+       <Trigger Property="IsMouseOver" Value="True">
+        <Setter TargetName="b" Property="Background" Value="{DynamicResource EraBtnHoverBg}"/>
+        <Setter Property="Foreground" Value="{DynamicResource EraBtnHoverFg}"/>
+       </Trigger>
+       <Trigger Property="IsKeyboardFocused" Value="True">
+        <Setter TargetName="b" Property="Background" Value="{DynamicResource EraBtnFocusBg}"/>
+        <Setter Property="Foreground" Value="{DynamicResource EraBtnFocusFg}"/>
+       </Trigger>
+       <Trigger Property="IsPressed" Value="True">
+        <Setter TargetName="b" Property="Background" Value="{DynamicResource EraBtnPressedBg}"/>
+       </Trigger>
+       <Trigger Property="IsEnabled" Value="False">
+        <Setter TargetName="Caption" Property="Foreground" Value="#545454"/>
+        <Setter Property="Foreground" Value="#545454"/>
+        <Setter Property="Cursor" Value="Arrow"/>
+       </Trigger>
+      </ControlTemplate.Triggers>
+     </ControlTemplate>
+    </Setter.Value>
+   </Setter>
+  </Style>
+
+  <!-- 复合内容纯字符按钮（支持 StackPanel / DockPanel 子内容，保持 ERA 悬停与聚焦反馈） -->
+  <Style x:Key="EraPanelBtn" TargetType="Button">
+   <Setter Property="Background" Value="Transparent"/>
+   <Setter Property="Foreground" Value="#C0C0C0"/>
+   <Setter Property="BorderBrush" Value="Transparent"/>
+   <Setter Property="BorderThickness" Value="0"/>
+   <Setter Property="Padding" Value="2,1"/>
+   <Setter Property="Cursor" Value="Hand"/>
+   <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+   <Setter Property="FontFamily" Value="{Binding FontFamily, RelativeSource={RelativeSource AncestorType=Window}}"/>
+   <Setter Property="FontSize" Value="{Binding FontSize, RelativeSource={RelativeSource AncestorType=Window}}"/>
+   <Setter Property="Template">
+    <Setter.Value>
+     <ControlTemplate TargetType="Button">
+      <Border x:Name="b" Background="{TemplateBinding Background}" Padding="{TemplateBinding Padding}">
+       <ContentPresenter HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}" VerticalAlignment="Center"/>
+      </Border>
+      <ControlTemplate.Triggers>
+       <Trigger Property="IsMouseOver" Value="True">
+        <Setter TargetName="b" Property="Background" Value="{DynamicResource EraBtnHoverBg}"/>
+       </Trigger>
+       <Trigger Property="IsKeyboardFocused" Value="True">
+        <Setter TargetName="b" Property="Background" Value="{DynamicResource EraBtnFocusBg}"/>
+       </Trigger>
+       <Trigger Property="IsPressed" Value="True">
+        <Setter TargetName="b" Property="Background" Value="{DynamicResource EraBtnPressedBg}"/>
+       </Trigger>
+       <Trigger Property="IsEnabled" Value="False">
+        <Setter TargetName="b" Property="Opacity" Value="0.45"/>
+        <Setter Property="Cursor" Value="Arrow"/>
+       </Trigger>
+      </ControlTemplate.Triggers>
+     </ControlTemplate>
+    </Setter.Value>
+   </Setter>
+  </Style>
+
+  <!-- 救援模式左上角圆框 ? 操作指南按钮 -->
+  <Style x:Key="RescueHelpCircleBtn" TargetType="Button">
+   <Setter Property="Width" Value="20"/>
+   <Setter Property="Height" Value="20"/>
+   <Setter Property="Cursor" Value="Hand"/>
+   <Setter Property="Background" Value="#2A0E0E"/>
+   <Setter Property="BorderBrush" Value="#E0A060"/>
+   <Setter Property="Foreground" Value="#FFE0A0"/>
+   <Setter Property="FontSize" Value="12"/>
+   <Setter Property="FontWeight" Value="Bold"/>
+   <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+   <Setter Property="Template">
+    <Setter.Value>
+     <ControlTemplate TargetType="Button">
+      <Border x:Name="ring" Width="{TemplateBinding Width}" Height="{TemplateBinding Height}"
+       CornerRadius="10" Background="{TemplateBinding Background}"
+       BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="1.2">
+       <TextBlock Text="{TemplateBinding Content}" Foreground="{TemplateBinding Foreground}"
+        FontFamily="{Binding FontFamily, RelativeSource={RelativeSource AncestorType=Window}}"
+        FontSize="{TemplateBinding FontSize}" FontWeight="{TemplateBinding FontWeight}"
+        HorizontalAlignment="Center" VerticalAlignment="Center" Margin="0,-1,0,0"/>
+      </Border>
+      <ControlTemplate.Triggers>
+       <Trigger Property="IsMouseOver" Value="True">
+        <Setter TargetName="ring" Property="Background" Value="#4A1818"/>
+        <Setter TargetName="ring" Property="BorderBrush" Value="#FFD700"/>
+        <Setter Property="Foreground" Value="#FFFFFF"/>
+       </Trigger>
+       <Trigger Property="IsKeyboardFocused" Value="True">
+        <Setter TargetName="ring" Property="Background" Value="#4A1818"/>
+        <Setter TargetName="ring" Property="BorderBrush" Value="#FFD700"/>
+        <Setter Property="Foreground" Value="#FFD700"/>
+       </Trigger>
+       <Trigger Property="IsPressed" Value="True">
+        <Setter TargetName="ring" Property="Background" Value="#642020"/>
+       </Trigger>
+      </ControlTemplate.Triggers>
+     </ControlTemplate>
+    </Setter.Value>
+   </Setter>
+  </Style>
+
+  <!-- 左侧树状纯字符导航按钮：├─ / └─，悬停与激活变 ┣▸ ... ◄ -->
+  <Style x:Key="NavBtn" TargetType="Button" BasedOn="{StaticResource EraBtn}">
+   <Setter Property="Padding" Value="2,2,4,2"/>
+   <Setter Property="HorizontalContentAlignment" Value="Left"/>
+   <Setter Property="Template">
+    <Setter.Value>
+     <ControlTemplate TargetType="Button">
+      <Border x:Name="b" Background="{TemplateBinding Background}" Padding="{TemplateBinding Padding}">
+       <DockPanel>
+        <TextBlock x:Name="Prefix" DockPanel.Dock="Left" Width="22" Text="├─ " Foreground="#3A3A3A" VerticalAlignment="Center"/>
+        <TextBlock x:Name="Suffix" DockPanel.Dock="Right" Text=" ◄" Foreground="#B89030" Visibility="Collapsed" VerticalAlignment="Center"/>
+        <TextBlock x:Name="Caption" Text="{TemplateBinding Content}" TextWrapping="Wrap" VerticalAlignment="Center"/>
+       </DockPanel>
+      </Border>
+      <ControlTemplate.Triggers>
+       <Trigger Property="Tag" Value="last">
+        <Setter TargetName="Prefix" Property="Text" Value="└─ "/>
+       </Trigger>
+       <Trigger Property="AutomationProperties.ItemStatus" Value="已选">
+        <Setter TargetName="b" Property="Background" Value="#242010"/>
+        <Setter TargetName="Prefix" Property="Text" Value="┣▸ "/>
+        <Setter TargetName="Prefix" Property="Foreground" Value="#FFD700"/>
+        <Setter TargetName="Suffix" Property="Visibility" Value="Visible"/>
+        <Setter TargetName="Caption" Property="Foreground" Value="#FFD700"/>
+       </Trigger>
+       <Trigger Property="IsMouseOver" Value="True">
+        <Setter TargetName="b" Property="Background" Value="#242010"/>
+        <Setter TargetName="Prefix" Property="Text" Value="┣▸ "/>
+        <Setter TargetName="Prefix" Property="Foreground" Value="#FFD700"/>
+        <Setter Property="Foreground" Value="#FFD700"/>
+       </Trigger>
+       <Trigger Property="IsKeyboardFocused" Value="True">
+        <Setter TargetName="b" Property="Background" Value="#2C2510"/>
+        <Setter TargetName="Prefix" Property="Text" Value="┣▸ "/>
+        <Setter TargetName="Prefix" Property="Foreground" Value="#FFE266"/>
+        <Setter Property="Foreground" Value="#FFE266"/>
+       </Trigger>
+       <Trigger Property="IsPressed" Value="True">
+        <Setter TargetName="b" Property="Background" Value="#3D3212"/>
+       </Trigger>
+       <Trigger Property="IsEnabled" Value="False">
+        <Setter TargetName="Caption" Property="Foreground" Value="#545454"/>
+        <Setter Property="Foreground" Value="#545454"/>
+        <Setter Property="Cursor" Value="Arrow"/>
+       </Trigger>
+      </ControlTemplate.Triggers>
+     </ControlTemplate>
+    </Setter.Value>
+   </Setter>
+  </Style>
+
+  <!-- 救援模式左栏「保守功能配置」单行独立开关：严格对齐 NavBtn 22px 树干与列位，采用覆盖暗红底(#120303)的高对比互补青绿色 -->
+  <Style x:Key="NavBtnCautious" TargetType="Button" BasedOn="{StaticResource EraBtn}">
+   <Setter Property="Background" Value="#092224"/>
+   <Setter Property="Foreground" Value="#5CE8DC"/>
+   <Setter Property="Padding" Value="0,2,0,2"/>
+   <Setter Property="HorizontalContentAlignment" Value="Left"/>
+   <Setter Property="Template">
+    <Setter.Value>
+     <ControlTemplate TargetType="Button">
+      <Border x:Name="b" Background="{TemplateBinding Background}" Padding="{TemplateBinding Padding}">
+       <DockPanel>
+        <TextBlock x:Name="Prefix" DockPanel.Dock="Left" Width="22" Text="├─ " Foreground="#3CC4BC" VerticalAlignment="Center"/>
+        <TextBlock x:Name="StateTag" DockPanel.Dock="Right" Width="34" Text="{TemplateBinding Tag}" TextAlignment="Center" Margin="2,0,28,0" Foreground="#8CC8C4" FontWeight="Bold" VerticalAlignment="Center"/>
+        <TextBlock x:Name="Caption" Text="{TemplateBinding Content}" TextWrapping="Wrap" FontWeight="SemiBold" VerticalAlignment="Center"/>
+       </DockPanel>
+      </Border>
+      <ControlTemplate.Triggers>
+       <Trigger Property="AutomationProperties.ItemStatus" Value="已选">
+        <Setter TargetName="b" Property="Background" Value="#0E383A"/>
+        <Setter TargetName="Prefix" Property="Text" Value="┣▸ "/>
+        <Setter TargetName="Prefix" Property="Foreground" Value="#8CF7EE"/>
+        <Setter TargetName="Caption" Property="Foreground" Value="#98FFF6"/>
+        <Setter TargetName="Caption" Property="FontWeight" Value="Bold"/>
+        <Setter TargetName="StateTag" Property="Foreground" Value="#52F2AE"/>
+       </Trigger>
+       <Trigger Property="IsMouseOver" Value="True">
+        <Setter TargetName="b" Property="Background" Value="#134648"/>
+        <Setter TargetName="Prefix" Property="Text" Value="┣▸ "/>
+        <Setter TargetName="Prefix" Property="Foreground" Value="#98FFF6"/>
+        <Setter TargetName="Caption" Property="Foreground" Value="#D2FFF9"/>
+       </Trigger>
+       <Trigger Property="IsKeyboardFocused" Value="True">
+        <Setter TargetName="b" Property="Background" Value="#185458"/>
+        <Setter TargetName="Prefix" Property="Text" Value="┣▸ "/>
+        <Setter TargetName="Prefix" Property="Foreground" Value="#B4FFFA"/>
+        <Setter TargetName="Caption" Property="Foreground" Value="#E4FFFC"/>
+       </Trigger>
+       <Trigger Property="IsPressed" Value="True">
+        <Setter TargetName="b" Property="Background" Value="#1D6468"/>
+       </Trigger>
+       <Trigger Property="IsEnabled" Value="False">
+        <Setter TargetName="b" Property="Opacity" Value="0.6"/>
+        <Setter Property="Cursor" Value="Arrow"/>
+       </Trigger>
+      </ControlTemplate.Triggers>
+     </ControlTemplate>
+    </Setter.Value>
+   </Setter>
+  </Style>
+
+  <!-- 详细版左侧树状纯字符导航按钮（东京晴夜）：去掉对不齐的 ▸ 小箭头，统一用等宽 ├─/└─/┣━ + 2px 冰川青左标 -->
+  <Style x:Key="NavBtnDetail" TargetType="Button" BasedOn="{StaticResource EraBtn}">
+   <Setter Property="Padding" Value="4,2,4,2"/>
+   <Setter Property="HorizontalContentAlignment" Value="Left"/>
+   <Setter Property="Template">
+    <Setter.Value>
+     <ControlTemplate TargetType="Button">
+      <Border x:Name="b" Background="{TemplateBinding Background}" BorderBrush="Transparent" BorderThickness="2,0,0,0" Padding="{TemplateBinding Padding}">
+       <DockPanel>
+        <TextBlock x:Name="Prefix" DockPanel.Dock="Left" Width="22" Text="├─ " Foreground="#46537A" VerticalAlignment="Center"/>
+        <TextBlock x:Name="Suffix" DockPanel.Dock="Right" Text=" ◄" Foreground="#7DCFFF" Visibility="Collapsed" VerticalAlignment="Center"/>
+        <TextBlock x:Name="Caption" Text="{TemplateBinding Content}" TextWrapping="Wrap" VerticalAlignment="Center"/>
+       </DockPanel>
+      </Border>
+      <ControlTemplate.Triggers>
+       <Trigger Property="Tag" Value="last">
+        <Setter TargetName="Prefix" Property="Text" Value="└─ "/>
+       </Trigger>
+       <Trigger Property="AutomationProperties.ItemStatus" Value="已选">
+        <Setter TargetName="b" Property="Background" Value="#1B2945"/>
+        <Setter TargetName="b" Property="BorderBrush" Value="#7DCFFF"/>
+        <Setter TargetName="Prefix" Property="Text" Value="┣━ "/>
+        <Setter TargetName="Prefix" Property="Foreground" Value="#7DCFFF"/>
+        <Setter TargetName="Suffix" Property="Visibility" Value="Visible"/>
+        <Setter TargetName="Caption" Property="Foreground" Value="#FAD975"/>
+       </Trigger>
+       <Trigger Property="IsMouseOver" Value="True">
+        <Setter TargetName="b" Property="Background" Value="#1A2338"/>
+        <Setter TargetName="Prefix" Property="Text" Value="┣━ "/>
+        <Setter TargetName="Prefix" Property="Foreground" Value="#7AA2F7"/>
+        <Setter Property="Foreground" Value="#E6EEFF"/>
+       </Trigger>
+       <Trigger Property="IsKeyboardFocused" Value="True">
+        <Setter TargetName="b" Property="Background" Value="#1D2B47"/>
+        <Setter TargetName="b" Property="BorderBrush" Value="#7AA2F7"/>
+        <Setter TargetName="Prefix" Property="Text" Value="┣━ "/>
+        <Setter TargetName="Prefix" Property="Foreground" Value="#7DCFFF"/>
+        <Setter Property="Foreground" Value="#E6EEFF"/>
+       </Trigger>
+       <Trigger Property="IsPressed" Value="True">
+        <Setter TargetName="b" Property="Background" Value="#213254"/>
+       </Trigger>
+       <Trigger Property="IsEnabled" Value="False">
+        <Setter TargetName="Caption" Property="Foreground" Value="#46537A"/>
+        <Setter Property="Foreground" Value="#46537A"/>
+        <Setter Property="Cursor" Value="Arrow"/>
+       </Trigger>
+      </ControlTemplate.Triggers>
+     </ControlTemplate>
+    </Setter.Value>
+   </Setter>
+  </Style>
+
+  <!-- 详细版开关按钮：保留 ItemStatus="已选" 无障碍语义，但不强制覆盖为 #FFD700，使用按钮自身翡翠薄荷/暖杏蜜桃色 -->
+  <Style x:Key="DetailSwitchBtn" TargetType="Button" BasedOn="{StaticResource EraBtn}">
+   <Setter Property="Template">
+    <Setter.Value>
+     <ControlTemplate TargetType="Button">
+      <Border x:Name="b" Background="{TemplateBinding Background}" Padding="{TemplateBinding Padding}">
+       <Grid>
+        <TextBlock x:Name="Caption" Text="{TemplateBinding Content}" HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}" VerticalAlignment="Center" Margin="0,2,0,5"/>
+        <Border x:Name="Mark" Height="1.5" VerticalAlignment="Bottom" Background="{TemplateBinding Foreground}" Visibility="Collapsed"/>
+       </Grid>
+      </Border>
+      <ControlTemplate.Triggers>
+       <Trigger Property="AutomationProperties.ItemStatus" Value="已选">
+        <Setter TargetName="Mark" Property="Visibility" Value="Visible"/>
+        <Setter TargetName="Caption" Property="FontWeight" Value="Bold"/>
+       </Trigger>
+       <Trigger Property="IsMouseOver" Value="True">
+        <Setter TargetName="b" Property="Background" Value="#1A2338"/>
+        <Setter TargetName="Caption" Property="Foreground" Value="#E6EEFF"/>
+       </Trigger>
+       <Trigger Property="IsKeyboardFocused" Value="True">
+        <Setter TargetName="b" Property="Background" Value="#1D2B47"/>
+        <Setter TargetName="Caption" Property="Foreground" Value="#E6EEFF"/>
+       </Trigger>
+      </ControlTemplate.Triggers>
+     </ControlTemplate>
+    </Setter.Value>
+   </Setter>
+  </Style>
+
+  <!-- 紧急覆盖大红按钮：外圈纯字符四边顺时针滚动警示框 + 内层双线框 ╔══╗║╚══╝（零 GUI Border） -->
+  <Style x:Key="RedBtn" TargetType="Button">
+   <Setter Property="Background" Value="#200606"/>
+   <Setter Property="BorderBrush" Value="#9E2A2A"/>
+   <Setter Property="Foreground" Value="#F07878"/>
+   <Setter Property="Padding" Value="0"/>
+   <Setter Property="Cursor" Value="Hand"/>
+   <Setter Property="FontFamily" Value="{Binding FontFamily, RelativeSource={RelativeSource AncestorType=Window}}"/>
+   <Setter Property="FontSize" Value="14"/>
+   <Setter Property="FontWeight" Value="Bold"/>
+   <Setter Property="Template">
+    <Setter.Value>
+     <ControlTemplate TargetType="Button">
+      <Grid x:Name="outerShell" Background="#120303">
+       <local:RedMarqueeFrame x:Name="PART_MarqueeFrame"
+        Mode="{Binding Path=(local:RedMarqueeFrame.Mode), RelativeSource={RelativeSource TemplatedParent}}"
+        ThemeStyle="{Binding Path=(local:RedMarqueeFrame.ThemeStyle), RelativeSource={RelativeSource TemplatedParent}}"
+        AllowScroll="{Binding Path=(local:RedMarqueeFrame.AllowScroll), RelativeSource={RelativeSource TemplatedParent}}"
+        IsHot="{TemplateBinding IsMouseOver}"
+        IsFocusedHost="{TemplateBinding IsKeyboardFocused}"
+        Animate="{Binding RedFrameAnimated, RelativeSource={RelativeSource AncestorType=Window}}"/>
+       <Grid x:Name="rb" Background="{TemplateBinding Background}" Margin="12">
+        <Grid.RowDefinitions>
+         <RowDefinition Height="Auto"/>
+         <RowDefinition Height="Auto"/>
+         <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+        <DockPanel Grid.Row="0" ClipToBounds="True">
+         <TextBlock x:Name="tl" DockPanel.Dock="Left" Text="╔" Foreground="{TemplateBinding BorderBrush}" FontWeight="Normal"/>
+         <TextBlock x:Name="tr" DockPanel.Dock="Right" Text="╗" Foreground="{TemplateBinding BorderBrush}" FontWeight="Normal"/>
+         <TextBlock x:Name="tm" Text="════════════════════════════════════════════════════════════════════════════════════════════════════════════════" Foreground="{TemplateBinding BorderBrush}" FontWeight="Normal" ClipToBounds="True"/>
+        </DockPanel>
+        <DockPanel Grid.Row="1">
+         <TextBlock x:Name="ml" DockPanel.Dock="Left" Text="║ " Foreground="{TemplateBinding BorderBrush}" FontWeight="Normal" VerticalAlignment="Center"/>
+         <TextBlock x:Name="mr" DockPanel.Dock="Right" Text=" ║" Foreground="{TemplateBinding BorderBrush}" FontWeight="Normal" VerticalAlignment="Center"/>
+         <TextBlock Text="{TemplateBinding Content}" TextAlignment="Center" TextWrapping="Wrap" VerticalAlignment="Center" Margin="0,4"/>
+        </DockPanel>
+        <DockPanel Grid.Row="2" ClipToBounds="True">
+         <TextBlock x:Name="bl" DockPanel.Dock="Left" Text="╚" Foreground="{TemplateBinding BorderBrush}" FontWeight="Normal"/>
+         <TextBlock x:Name="br" DockPanel.Dock="Right" Text="╝" Foreground="{TemplateBinding BorderBrush}" FontWeight="Normal"/>
+         <TextBlock x:Name="bm" Text="════════════════════════════════════════════════════════════════════════════════════════════════════════════════" Foreground="{TemplateBinding BorderBrush}" FontWeight="Normal" ClipToBounds="True"/>
+        </DockPanel>
+       </Grid>
+      </Grid>
+      <ControlTemplate.Triggers>
+       <Trigger Property="local:RedMarqueeFrame.Mode" Value="Standby">
+        <Setter TargetName="outerShell" Property="Background" Value="#101216"/>
+        <Setter TargetName="tl" Property="Text" Value="┏"/>
+        <Setter TargetName="tr" Property="Text" Value="┓"/>
+        <Setter TargetName="bl" Property="Text" Value="┗"/>
+        <Setter TargetName="br" Property="Text" Value="┛"/>
+        <Setter TargetName="ml" Property="Text" Value="┆ "/>
+        <Setter TargetName="mr" Property="Text" Value=" ┆"/>
+        <Setter TargetName="tm" Property="Text" Value="╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍"/>
+        <Setter TargetName="bm" Property="Text" Value="╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍"/>
+       </Trigger>
+       <Trigger Property="local:RedMarqueeFrame.Mode" Value="Release">
+        <Setter TargetName="outerShell" Property="Background" Value="#05120A"/>
+        <Setter Property="Background" Value="#081E12"/>
+        <Setter Property="BorderBrush" Value="#388A58"/>
+        <Setter Property="Foreground" Value="#8CF0AC"/>
+       </Trigger>
+       <MultiTrigger>
+        <MultiTrigger.Conditions>
+         <Condition Property="local:RedMarqueeFrame.ThemeStyle" Value="Tokyo"/>
+         <Condition Property="local:RedMarqueeFrame.Mode" Value="Normal"/>
+        </MultiTrigger.Conditions>
+        <Setter TargetName="outerShell" Property="Background" Value="#160D1E"/>
+        <Setter Property="Background" Value="#241128"/>
+        <Setter Property="BorderBrush" Value="#D95384"/>
+        <Setter Property="Foreground" Value="#FF94B8"/>
+       </MultiTrigger>
+       <MultiTrigger>
+        <MultiTrigger.Conditions>
+         <Condition Property="local:RedMarqueeFrame.ThemeStyle" Value="Tokyo"/>
+         <Condition Property="local:RedMarqueeFrame.Mode" Value="Release"/>
+        </MultiTrigger.Conditions>
+        <Setter TargetName="outerShell" Property="Background" Value="#0B1A22"/>
+        <Setter Property="Background" Value="#102832"/>
+        <Setter Property="BorderBrush" Value="#45B8A8"/>
+        <Setter Property="Foreground" Value="#73E2B8"/>
+       </MultiTrigger>
+       <Trigger Property="IsMouseOver" Value="True">
+        <Setter TargetName="rb" Property="Background" Value="#481010"/>
+        <Setter Property="Foreground" Value="#FFFFFF"/>
+        <Setter TargetName="tl" Property="Foreground" Value="#FF5555"/>
+        <Setter TargetName="tr" Property="Foreground" Value="#FF5555"/>
+        <Setter TargetName="tm" Property="Foreground" Value="#FF5555"/>
+        <Setter TargetName="ml" Property="Foreground" Value="#FF5555"/>
+        <Setter TargetName="mr" Property="Foreground" Value="#FF5555"/>
+        <Setter TargetName="bl" Property="Foreground" Value="#FF5555"/>
+        <Setter TargetName="br" Property="Foreground" Value="#FF5555"/>
+        <Setter TargetName="bm" Property="Foreground" Value="#FF5555"/>
+       </Trigger>
+       <MultiTrigger>
+        <MultiTrigger.Conditions>
+         <Condition Property="local:RedMarqueeFrame.ThemeStyle" Value="Tokyo"/>
+         <Condition Property="local:RedMarqueeFrame.Mode" Value="Normal"/>
+         <Condition Property="IsMouseOver" Value="True"/>
+        </MultiTrigger.Conditions>
+        <Setter TargetName="rb" Property="Background" Value="#38183C"/>
+        <Setter Property="Foreground" Value="#FFFFFF"/>
+        <Setter TargetName="tl" Property="Foreground" Value="#FF7AA8"/>
+        <Setter TargetName="tr" Property="Foreground" Value="#FF7AA8"/>
+        <Setter TargetName="tm" Property="Foreground" Value="#FF7AA8"/>
+        <Setter TargetName="ml" Property="Foreground" Value="#FF7AA8"/>
+        <Setter TargetName="mr" Property="Foreground" Value="#FF7AA8"/>
+        <Setter TargetName="bl" Property="Foreground" Value="#FF7AA8"/>
+        <Setter TargetName="br" Property="Foreground" Value="#FF7AA8"/>
+        <Setter TargetName="bm" Property="Foreground" Value="#FF7AA8"/>
+       </MultiTrigger>
+       <MultiTrigger>
+        <MultiTrigger.Conditions>
+         <Condition Property="local:RedMarqueeFrame.Mode" Value="Release"/>
+         <Condition Property="IsMouseOver" Value="True"/>
+        </MultiTrigger.Conditions>
+        <Setter TargetName="rb" Property="Background" Value="#123C24"/>
+        <Setter Property="Foreground" Value="#FFFFFF"/>
+        <Setter TargetName="tl" Property="Foreground" Value="#78E89E"/>
+        <Setter TargetName="tr" Property="Foreground" Value="#78E89E"/>
+        <Setter TargetName="tm" Property="Foreground" Value="#78E89E"/>
+        <Setter TargetName="ml" Property="Foreground" Value="#78E89E"/>
+        <Setter TargetName="mr" Property="Foreground" Value="#78E89E"/>
+        <Setter TargetName="bl" Property="Foreground" Value="#78E89E"/>
+        <Setter TargetName="br" Property="Foreground" Value="#78E89E"/>
+        <Setter TargetName="bm" Property="Foreground" Value="#78E89E"/>
+       </MultiTrigger>
+       <MultiTrigger>
+        <MultiTrigger.Conditions>
+         <Condition Property="local:RedMarqueeFrame.ThemeStyle" Value="Tokyo"/>
+         <Condition Property="local:RedMarqueeFrame.Mode" Value="Release"/>
+         <Condition Property="IsMouseOver" Value="True"/>
+        </MultiTrigger.Conditions>
+        <Setter TargetName="rb" Property="Background" Value="#163A46"/>
+        <Setter Property="Foreground" Value="#FFFFFF"/>
+        <Setter TargetName="tl" Property="Foreground" Value="#7DCFFF"/>
+        <Setter TargetName="tr" Property="Foreground" Value="#7DCFFF"/>
+        <Setter TargetName="tm" Property="Foreground" Value="#7DCFFF"/>
+        <Setter TargetName="ml" Property="Foreground" Value="#7DCFFF"/>
+        <Setter TargetName="mr" Property="Foreground" Value="#7DCFFF"/>
+        <Setter TargetName="bl" Property="Foreground" Value="#7DCFFF"/>
+        <Setter TargetName="br" Property="Foreground" Value="#7DCFFF"/>
+        <Setter TargetName="bm" Property="Foreground" Value="#7DCFFF"/>
+       </MultiTrigger>
+       <MultiTrigger>
+        <MultiTrigger.Conditions>
+         <Condition Property="local:RedMarqueeFrame.Mode" Value="Standby"/>
+         <Condition Property="IsMouseOver" Value="True"/>
+        </MultiTrigger.Conditions>
+        <Setter TargetName="rb" Property="Background" Value="#1A1D24"/>
+        <Setter Property="Foreground" Value="#B0B6C2"/>
+        <Setter TargetName="tl" Property="Foreground" Value="#8A7B50"/>
+        <Setter TargetName="tr" Property="Foreground" Value="#8A7B50"/>
+        <Setter TargetName="tm" Property="Foreground" Value="#6E7480"/>
+        <Setter TargetName="ml" Property="Foreground" Value="#8A7B50"/>
+        <Setter TargetName="mr" Property="Foreground" Value="#8A7B50"/>
+        <Setter TargetName="bl" Property="Foreground" Value="#8A7B50"/>
+        <Setter TargetName="br" Property="Foreground" Value="#8A7B50"/>
+        <Setter TargetName="bm" Property="Foreground" Value="#6E7480"/>
+       </MultiTrigger>
+       <Trigger Property="IsKeyboardFocused" Value="True">
+        <Setter TargetName="tl" Property="Foreground" Value="#FFD700"/>
+        <Setter TargetName="tr" Property="Foreground" Value="#FFD700"/>
+        <Setter TargetName="tm" Property="Foreground" Value="#FFD700"/>
+        <Setter TargetName="ml" Property="Foreground" Value="#FFD700"/>
+        <Setter TargetName="mr" Property="Foreground" Value="#FFD700"/>
+        <Setter TargetName="bl" Property="Foreground" Value="#FFD700"/>
+        <Setter TargetName="br" Property="Foreground" Value="#FFD700"/>
+        <Setter TargetName="bm" Property="Foreground" Value="#FFD700"/>
+       </Trigger>
+       <Trigger Property="IsPressed" Value="True">
+        <Setter TargetName="rb" Property="Background" Value="#661818"/>
+       </Trigger>
+       <MultiTrigger>
+        <MultiTrigger.Conditions>
+         <Condition Property="local:RedMarqueeFrame.Mode" Value="Release"/>
+         <Condition Property="IsPressed" Value="True"/>
+        </MultiTrigger.Conditions>
+        <Setter TargetName="rb" Property="Background" Value="#1B5434"/>
+       </MultiTrigger>
+      </ControlTemplate.Triggers>
+     </ControlTemplate>
+    </Setter.Value>
+   </Setter>
+  </Style>
+
+  <!-- 抓拍按钮：100% 纯字符单线框 ┌──┐│└──┘（自适应宽度，零 GUI Border） -->
+  <Style x:Key="CaptureBtn" TargetType="Button">
+   <Setter Property="Background" Value="#081C12"/>
+   <Setter Property="Foreground" Value="#8AD8A0"/>
+   <Setter Property="Cursor" Value="Hand"/>
+   <Setter Property="FontFamily" Value="{Binding FontFamily, RelativeSource={RelativeSource AncestorType=Window}}"/>
+   <Setter Property="FontSize" Value="14"/>
+   <Setter Property="FontWeight" Value="Bold"/>
+   <Setter Property="Template">
+    <Setter.Value>
+     <ControlTemplate TargetType="Button">
+      <Grid x:Name="box" Background="{TemplateBinding Background}">
+       <Grid.RowDefinitions>
+        <RowDefinition Height="Auto"/>
+        <RowDefinition Height="Auto"/>
+        <RowDefinition Height="Auto"/>
+       </Grid.RowDefinitions>
+       <DockPanel Grid.Row="0" ClipToBounds="True">
+        <TextBlock x:Name="tl" DockPanel.Dock="Left" Text="┌" Foreground="#367852" FontWeight="Normal"/>
+        <TextBlock x:Name="tr" DockPanel.Dock="Right" Text="┐" Foreground="#367852" FontWeight="Normal"/>
+        <TextBlock x:Name="tm" Text="────────────────────────────────────────────────────────────────────────────────────────────────────────────────" Foreground="#367852" FontWeight="Normal" ClipToBounds="True"/>
+       </DockPanel>
+       <DockPanel Grid.Row="1">
+        <TextBlock x:Name="ml" DockPanel.Dock="Left" Text="│ " Foreground="#367852" FontWeight="Normal" VerticalAlignment="Center"/>
+        <TextBlock x:Name="mr" DockPanel.Dock="Right" Text=" │" Foreground="#367852" FontWeight="Normal" VerticalAlignment="Center"/>
+        <TextBlock Text="{TemplateBinding Content}" TextWrapping="Wrap" TextAlignment="Center" VerticalAlignment="Center" Margin="0,4"/>
+       </DockPanel>
+       <DockPanel Grid.Row="2" ClipToBounds="True">
+        <TextBlock x:Name="bl" DockPanel.Dock="Left" Text="└" Foreground="#367852" FontWeight="Normal"/>
+        <TextBlock x:Name="br" DockPanel.Dock="Right" Text="┘" Foreground="#367852" FontWeight="Normal"/>
+        <TextBlock x:Name="bm" Text="────────────────────────────────────────────────────────────────────────────────────────────────────────────────" Foreground="#367852" FontWeight="Normal" ClipToBounds="True"/>
+       </DockPanel>
+      </Grid>
+      <ControlTemplate.Triggers>
+       <Trigger Property="Tag" Value="Standby">
+        <Setter TargetName="box" Property="Background" Value="#13151A"/>
+        <Setter Property="Foreground" Value="#8A909C"/>
+        <Setter TargetName="tl" Property="Text" Value="┌"/>
+        <Setter TargetName="tr" Property="Text" Value="┐"/>
+        <Setter TargetName="bl" Property="Text" Value="└"/>
+        <Setter TargetName="br" Property="Text" Value="┘"/>
+        <Setter TargetName="ml" Property="Text" Value="┆ "/>
+        <Setter TargetName="mr" Property="Text" Value=" ┆"/>
+        <Setter TargetName="tm" Property="Text" Value="┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄"/>
+        <Setter TargetName="bm" Property="Text" Value="┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄"/>
+        <Setter TargetName="tl" Property="Foreground" Value="#8A8268"/>
+        <Setter TargetName="tr" Property="Foreground" Value="#8A8268"/>
+        <Setter TargetName="bl" Property="Foreground" Value="#8A8268"/>
+        <Setter TargetName="br" Property="Foreground" Value="#8A8268"/>
+        <Setter TargetName="ml" Property="Foreground" Value="#5C6270"/>
+        <Setter TargetName="mr" Property="Foreground" Value="#5C6270"/>
+        <Setter TargetName="tm" Property="Foreground" Value="#545A66"/>
+        <Setter TargetName="bm" Property="Foreground" Value="#545A66"/>
+       </Trigger>
+       <Trigger Property="Tag" Value="Tokyo">
+        <Setter TargetName="box" Property="Background" Value="#10252A"/>
+        <Setter Property="Foreground" Value="#73E2B8"/>
+        <Setter TargetName="tl" Property="Foreground" Value="#3E8C88"/>
+        <Setter TargetName="tr" Property="Foreground" Value="#3E8C88"/>
+        <Setter TargetName="tm" Property="Foreground" Value="#3E8C88"/>
+        <Setter TargetName="ml" Property="Foreground" Value="#3E8C88"/>
+        <Setter TargetName="mr" Property="Foreground" Value="#3E8C88"/>
+        <Setter TargetName="bl" Property="Foreground" Value="#3E8C88"/>
+        <Setter TargetName="br" Property="Foreground" Value="#3E8C88"/>
+        <Setter TargetName="bm" Property="Foreground" Value="#3E8C88"/>
+       </Trigger>
+       <Trigger Property="Tag" Value="Override">
+        <Setter TargetName="box" Property="Background" Value="#240A0B"/>
+        <Setter Property="Foreground" Value="#FFB878"/>
+        <Setter TargetName="tl" Property="Text" Value="╔"/>
+        <Setter TargetName="tr" Property="Text" Value="╗"/>
+        <Setter TargetName="bl" Property="Text" Value="╚"/>
+        <Setter TargetName="br" Property="Text" Value="╝"/>
+        <Setter TargetName="ml" Property="Text" Value="║ "/>
+        <Setter TargetName="mr" Property="Text" Value=" ║"/>
+        <Setter TargetName="tm" Property="Text" Value="════════════════════════════════════════════════════════════════════════════════════════════════════════════════"/>
+        <Setter TargetName="bm" Property="Text" Value="════════════════════════════════════════════════════════════════════════════════════════════════════════════════"/>
+        <Setter TargetName="tl" Property="Foreground" Value="#9E3232"/>
+        <Setter TargetName="tr" Property="Foreground" Value="#9E3232"/>
+        <Setter TargetName="tm" Property="Foreground" Value="#8E2C2C"/>
+        <Setter TargetName="ml" Property="Foreground" Value="#9E3232"/>
+        <Setter TargetName="mr" Property="Foreground" Value="#9E3232"/>
+        <Setter TargetName="bl" Property="Foreground" Value="#9E3232"/>
+        <Setter TargetName="br" Property="Foreground" Value="#9E3232"/>
+        <Setter TargetName="bm" Property="Foreground" Value="#8E2C2C"/>
+       </Trigger>
+       <Trigger Property="IsMouseOver" Value="True">
+        <Setter TargetName="box" Property="Background" Value="#123422"/>
+        <Setter Property="Foreground" Value="#FFFFFF"/>
+        <Setter TargetName="tl" Property="Foreground" Value="#70D090"/>
+        <Setter TargetName="tr" Property="Foreground" Value="#70D090"/>
+        <Setter TargetName="tm" Property="Foreground" Value="#70D090"/>
+        <Setter TargetName="ml" Property="Foreground" Value="#70D090"/>
+        <Setter TargetName="mr" Property="Foreground" Value="#70D090"/>
+        <Setter TargetName="bl" Property="Foreground" Value="#70D090"/>
+        <Setter TargetName="br" Property="Foreground" Value="#70D090"/>
+        <Setter TargetName="bm" Property="Foreground" Value="#70D090"/>
+       </Trigger>
+       <MultiTrigger>
+        <MultiTrigger.Conditions>
+         <Condition Property="Tag" Value="Tokyo"/>
+         <Condition Property="IsMouseOver" Value="True"/>
+        </MultiTrigger.Conditions>
+        <Setter TargetName="box" Property="Background" Value="#16363C"/>
+        <Setter Property="Foreground" Value="#FFFFFF"/>
+        <Setter TargetName="tl" Property="Foreground" Value="#7DCFFF"/>
+        <Setter TargetName="tr" Property="Foreground" Value="#7DCFFF"/>
+        <Setter TargetName="tm" Property="Foreground" Value="#7DCFFF"/>
+        <Setter TargetName="ml" Property="Foreground" Value="#7DCFFF"/>
+        <Setter TargetName="mr" Property="Foreground" Value="#7DCFFF"/>
+        <Setter TargetName="bl" Property="Foreground" Value="#7DCFFF"/>
+        <Setter TargetName="br" Property="Foreground" Value="#7DCFFF"/>
+        <Setter TargetName="bm" Property="Foreground" Value="#7DCFFF"/>
+       </MultiTrigger>
+       <MultiTrigger>
+        <MultiTrigger.Conditions>
+         <Condition Property="Tag" Value="Standby"/>
+         <Condition Property="IsMouseOver" Value="True"/>
+        </MultiTrigger.Conditions>
+        <Setter TargetName="box" Property="Background" Value="#1B1E26"/>
+        <Setter Property="Foreground" Value="#B0B6C2"/>
+        <Setter TargetName="tm" Property="Foreground" Value="#707784"/>
+        <Setter TargetName="bm" Property="Foreground" Value="#707784"/>
+       </MultiTrigger>
+       <MultiTrigger>
+        <MultiTrigger.Conditions>
+         <Condition Property="Tag" Value="Override"/>
+         <Condition Property="IsMouseOver" Value="True"/>
+        </MultiTrigger.Conditions>
+        <Setter TargetName="box" Property="Background" Value="#361012"/>
+        <Setter Property="Foreground" Value="#FFE2A8"/>
+        <Setter TargetName="tl" Property="Foreground" Value="#E86060"/>
+        <Setter TargetName="tr" Property="Foreground" Value="#E86060"/>
+        <Setter TargetName="tm" Property="Foreground" Value="#D84C4C"/>
+        <Setter TargetName="ml" Property="Foreground" Value="#E86060"/>
+        <Setter TargetName="mr" Property="Foreground" Value="#E86060"/>
+        <Setter TargetName="bl" Property="Foreground" Value="#E86060"/>
+        <Setter TargetName="br" Property="Foreground" Value="#E86060"/>
+        <Setter TargetName="bm" Property="Foreground" Value="#D84C4C"/>
+       </MultiTrigger>
+       <Trigger Property="IsKeyboardFocused" Value="True">
+        <Setter TargetName="tl" Property="Foreground" Value="#FFD700"/>
+        <Setter TargetName="tr" Property="Foreground" Value="#FFD700"/>
+        <Setter TargetName="tm" Property="Foreground" Value="#FFD700"/>
+        <Setter TargetName="ml" Property="Foreground" Value="#FFD700"/>
+        <Setter TargetName="mr" Property="Foreground" Value="#FFD700"/>
+        <Setter TargetName="bl" Property="Foreground" Value="#FFD700"/>
+        <Setter TargetName="br" Property="Foreground" Value="#FFD700"/>
+        <Setter TargetName="bm" Property="Foreground" Value="#FFD700"/>
+       </Trigger>
+       <Trigger Property="IsPressed" Value="True"><Setter TargetName="box" Property="Background" Value="#1B4830"/></Trigger>
+       <Trigger Property="IsEnabled" Value="False"><Setter TargetName="box" Property="Opacity" Value="0.6"/></Trigger>
+      </ControlTemplate.Triggers>
+     </ControlTemplate>
+    </Setter.Value>
+   </Setter>
+  </Style>
+
+  <!-- 纯字符行内输入框：[ 6.25 ] -->
+  <Style x:Key="EraTextBox" TargetType="TextBox">
+   <Setter Property="Background" Value="Transparent"/>
+   <Setter Property="Foreground" Value="#FFD700"/>
+   <Setter Property="BorderThickness" Value="0"/>
+   <Setter Property="CaretBrush" Value="#FFFFFF"/>
+   <Setter Property="SelectionBrush" Value="#5A4A18"/>
+   <Setter Property="Padding" Value="2,0"/>
+   <Setter Property="Template">
+    <Setter.Value>
+     <ControlTemplate TargetType="TextBox">
+      <DockPanel Background="{TemplateBinding Background}">
+       <TextBlock x:Name="lbr" DockPanel.Dock="Left" Text="[" Foreground="#6E6E6E" VerticalAlignment="Center"/>
+       <TextBlock x:Name="rbr" DockPanel.Dock="Right" Text="]" Foreground="#6E6E6E" VerticalAlignment="Center"/>
+       <ScrollViewer x:Name="PART_ContentHost" Focusable="False" Padding="{TemplateBinding Padding}"
+        HorizontalScrollBarVisibility="Hidden" VerticalScrollBarVisibility="Hidden"/>
+      </DockPanel>
+      <ControlTemplate.Triggers>
+       <Trigger Property="IsMouseOver" Value="True">
+        <Setter TargetName="lbr" Property="Foreground" Value="#B0B0B0"/>
+        <Setter TargetName="rbr" Property="Foreground" Value="#B0B0B0"/>
+       </Trigger>
+       <Trigger Property="IsKeyboardFocused" Value="True">
+        <Setter TargetName="lbr" Property="Foreground" Value="#FFD700"/>
+        <Setter TargetName="rbr" Property="Foreground" Value="#FFD700"/>
+       </Trigger>
+      </ControlTemplate.Triggers>
+     </ControlTemplate>
+    </Setter.Value>
+   </Setter>
+  </Style>
+
+  <!-- 详细版东京晴夜行内输入框：[ 6.25 ] -->
+  <Style x:Key="EraTextBoxDetail" TargetType="TextBox" BasedOn="{StaticResource EraTextBox}">
+   <Setter Property="Background" Value="#0D111C"/>
+   <Setter Property="Foreground" Value="#E6EEFF"/>
+   <Setter Property="CaretBrush" Value="#7DCFFF"/>
+   <Setter Property="SelectionBrush" Value="#2A406E"/>
+   <Setter Property="Template">
+    <Setter.Value>
+     <ControlTemplate TargetType="TextBox">
+      <DockPanel Background="{TemplateBinding Background}">
+       <TextBlock x:Name="lbr" DockPanel.Dock="Left" Text="[" Foreground="#7AA2F7" VerticalAlignment="Center"/>
+       <TextBlock x:Name="rbr" DockPanel.Dock="Right" Text="]" Foreground="#7AA2F7" VerticalAlignment="Center"/>
+       <ScrollViewer x:Name="PART_ContentHost" Focusable="False" Padding="{TemplateBinding Padding}"
+        HorizontalScrollBarVisibility="Hidden" VerticalScrollBarVisibility="Hidden"/>
+      </DockPanel>
+      <ControlTemplate.Triggers>
+       <Trigger Property="IsMouseOver" Value="True">
+        <Setter TargetName="lbr" Property="Foreground" Value="#98B8FF"/>
+        <Setter TargetName="rbr" Property="Foreground" Value="#98B8FF"/>
+       </Trigger>
+       <Trigger Property="IsKeyboardFocused" Value="True">
+        <Setter TargetName="lbr" Property="Foreground" Value="#7DCFFF"/>
+        <Setter TargetName="rbr" Property="Foreground" Value="#7DCFFF"/>
+       </Trigger>
+      </ControlTemplate.Triggers>
+     </ControlTemplate>
+    </Setter.Value>
+   </Setter>
+  </Style>
+
+  <!-- 四态动态表单色板（由 ApplyTheme() 随 简洁黑 / 东京晴夜 / 未识别冷灰 / 覆盖暗红 实时刷新） -->
+  <SolidColorBrush x:Key="EraBtnHoverBg" Color="#242010"/>
+  <SolidColorBrush x:Key="EraBtnHoverFg" Color="#FFD700"/>
+  <SolidColorBrush x:Key="EraBtnFocusBg" Color="#2C2510"/>
+  <SolidColorBrush x:Key="EraBtnFocusFg" Color="#FFE266"/>
+  <SolidColorBrush x:Key="EraBtnPressedBg" Color="#3D3212"/>
+  <SolidColorBrush x:Key="EraBtnSelectedBg" Color="#2A2410"/>
+  <SolidColorBrush x:Key="EraBtnSelectedFg" Color="#FFD700"/>
+  <SolidColorBrush x:Key="EraBtnSelectedBar" Color="#FFD700"/>
+  <SolidColorBrush x:Key="EraScrollTrack" Color="#121212"/>
+  <SolidColorBrush x:Key="EraScrollThumb" Color="#464646"/>
+  <SolidColorBrush x:Key="EraScrollThumbHover" Color="#686868"/>
+  <SolidColorBrush x:Key="EraScrollThumbDrag" Color="#8A8A8A"/>
+  <SolidColorBrush x:Key="EraCtlBg" Color="#0E0E0E"/>
+  <SolidColorBrush x:Key="EraCtlHoverBg" Color="#1C1A12"/>
+  <SolidColorBrush x:Key="EraCtlBorder" Color="#5A5236"/>
+  <SolidColorBrush x:Key="EraCtlAccent" Color="#FFD700"/>
+  <SolidColorBrush x:Key="EraCtlFg" Color="#E6E6E6"/>
+  <SolidColorBrush x:Key="EraCtlMutedFg" Color="#9A9A9A"/>
+  <SolidColorBrush x:Key="EraCtlPopupBg" Color="#0B0A07"/>
+  <SolidColorBrush x:Key="EraCtlSelectBg" Color="#2A2410"/>
+  <SolidColorBrush x:Key="EraCtlDisabledFg" Color="#666666"/>
+
+  <!-- 统一纯字符表单文本框（显式样式键，不误伤 CmdInput / SettingsReport / RedReport） -->
+  <Style x:Key="EraFormTextBox" TargetType="TextBox">
+   <Setter Property="Background" Value="{DynamicResource EraCtlBg}"/>
+   <Setter Property="Foreground" Value="{DynamicResource EraCtlFg}"/>
+   <Setter Property="BorderBrush" Value="{DynamicResource EraCtlBorder}"/>
+   <Setter Property="BorderThickness" Value="1"/>
+   <Setter Property="CaretBrush" Value="{DynamicResource EraCtlAccent}"/>
+   <Setter Property="SelectionBrush" Value="{DynamicResource EraCtlSelectBg}"/>
+   <Setter Property="Padding" Value="7,4"/>
+   <Setter Property="VerticalContentAlignment" Value="Center"/>
+   <Setter Property="Template">
+    <Setter.Value>
+     <ControlTemplate TargetType="TextBox">
+      <Border x:Name="Bd" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
+       BorderThickness="{TemplateBinding BorderThickness}" SnapsToDevicePixels="True">
+       <ScrollViewer x:Name="PART_ContentHost" Focusable="False" Padding="{TemplateBinding Padding}"
+        HorizontalScrollBarVisibility="Hidden" VerticalScrollBarVisibility="Auto"/>
+      </Border>
+      <ControlTemplate.Triggers>
+       <Trigger Property="IsMouseOver" Value="True">
+        <Setter TargetName="Bd" Property="Background" Value="{DynamicResource EraCtlHoverBg}"/>
+        <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource EraCtlAccent}"/>
+       </Trigger>
+       <Trigger Property="IsKeyboardFocused" Value="True">
+        <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource EraCtlAccent}"/>
+       </Trigger>
+       <Trigger Property="IsEnabled" Value="False">
+        <Setter TargetName="Bd" Property="Opacity" Value="0.52"/>
+        <Setter Property="Foreground" Value="{DynamicResource EraCtlDisabledFg}"/>
+       </Trigger>
+      </ControlTemplate.Triggers>
+     </ControlTemplate>
+    </Setter.Value>
+   </Setter>
+  </Style>
+
+  <!-- 纯字符复选框：[ ] / [■]（像素对齐几何方块，避免字形基线偏移导致勾选歪斜；保留原生 CheckBox 类型与无障碍契约） -->
+  <Style x:Key="EraCheckBox" TargetType="CheckBox">
+   <Setter Property="Background" Value="Transparent"/>
+   <Setter Property="Foreground" Value="{DynamicResource EraCtlFg}"/>
+   <Setter Property="Cursor" Value="Hand"/>
+   <Setter Property="Padding" Value="4,3"/>
+   <Setter Property="VerticalContentAlignment" Value="Center"/>
+   <Setter Property="Template">
+    <Setter.Value>
+     <ControlTemplate TargetType="CheckBox">
+      <Border x:Name="BoxHost" Background="{TemplateBinding Background}" Padding="{TemplateBinding Padding}" SnapsToDevicePixels="True">
+       <DockPanel VerticalAlignment="Center">
+        <Grid DockPanel.Dock="Left" VerticalAlignment="Top" Height="19" Margin="0,0,7,0" SnapsToDevicePixels="True">
+         <Grid.ColumnDefinitions>
+          <ColumnDefinition Width="Auto"/>
+          <ColumnDefinition Width="12"/>
+          <ColumnDefinition Width="Auto"/>
+         </Grid.ColumnDefinitions>
+         <TextBlock x:Name="Lbr" Grid.Column="0" Text="[" Foreground="{DynamicResource EraCtlBorder}" VerticalAlignment="Center" FontSize="13.5"/>
+         <Rectangle x:Name="MarkBox" Grid.Column="1" Width="8" Height="8" Fill="{DynamicResource EraCtlAccent}"
+          HorizontalAlignment="Center" VerticalAlignment="Center" Visibility="Collapsed" SnapsToDevicePixels="True"/>
+         <Rectangle x:Name="MarkNull" Grid.Column="1" Width="8" Height="2" Fill="{DynamicResource EraCtlAccent}"
+          HorizontalAlignment="Center" VerticalAlignment="Center" Visibility="Collapsed" SnapsToDevicePixels="True"/>
+         <TextBlock x:Name="Rbr" Grid.Column="2" Text="]" Foreground="{DynamicResource EraCtlBorder}" VerticalAlignment="Center" FontSize="13.5"/>
+        </Grid>
+        <ContentPresenter VerticalAlignment="{TemplateBinding VerticalContentAlignment}" HorizontalAlignment="Left" RecognizesAccessKey="False"/>
+       </DockPanel>
+      </Border>
+      <ControlTemplate.Triggers>
+       <Trigger Property="IsChecked" Value="True">
+        <Setter TargetName="MarkBox" Property="Visibility" Value="Visible"/>
+        <Setter TargetName="Lbr" Property="Foreground" Value="{DynamicResource EraCtlAccent}"/>
+        <Setter TargetName="Rbr" Property="Foreground" Value="{DynamicResource EraCtlAccent}"/>
+       </Trigger>
+       <Trigger Property="IsChecked" Value="{x:Null}">
+        <Setter TargetName="MarkNull" Property="Visibility" Value="Visible"/>
+        <Setter TargetName="Lbr" Property="Foreground" Value="{DynamicResource EraCtlAccent}"/>
+        <Setter TargetName="Rbr" Property="Foreground" Value="{DynamicResource EraCtlAccent}"/>
+       </Trigger>
+       <Trigger Property="IsMouseOver" Value="True">
+        <Setter TargetName="BoxHost" Property="Background" Value="{DynamicResource EraCtlHoverBg}"/>
+        <Setter TargetName="Lbr" Property="Foreground" Value="{DynamicResource EraCtlAccent}"/>
+        <Setter TargetName="Rbr" Property="Foreground" Value="{DynamicResource EraCtlAccent}"/>
+       </Trigger>
+       <Trigger Property="IsKeyboardFocused" Value="True">
+        <Setter TargetName="BoxHost" Property="Background" Value="{DynamicResource EraCtlHoverBg}"/>
+        <Setter TargetName="Lbr" Property="Foreground" Value="{DynamicResource EraCtlAccent}"/>
+        <Setter TargetName="Rbr" Property="Foreground" Value="{DynamicResource EraCtlAccent}"/>
+       </Trigger>
+       <Trigger Property="IsEnabled" Value="False">
+        <Setter TargetName="BoxHost" Property="Opacity" Value="0.52"/>
+        <Setter Property="Foreground" Value="{DynamicResource EraCtlDisabledFg}"/>
+       </Trigger>
+      </ControlTemplate.Triggers>
+     </ControlTemplate>
+    </Setter.Value>
+   </Setter>
+  </Style>
+  <Style TargetType="CheckBox" BasedOn="{StaticResource EraCheckBox}"/>
+
+  <!-- 纯字符单选框：( ) / (●)（居中几何圆点，避免字形偏移；保留原生 RadioButton 类型与同组互斥） -->
+  <Style x:Key="EraRadioButton" TargetType="RadioButton">
+   <Setter Property="Background" Value="Transparent"/>
+   <Setter Property="Foreground" Value="{DynamicResource EraCtlFg}"/>
+   <Setter Property="Cursor" Value="Hand"/>
+   <Setter Property="Padding" Value="4,3"/>
+   <Setter Property="VerticalContentAlignment" Value="Center"/>
+   <Setter Property="Template">
+    <Setter.Value>
+     <ControlTemplate TargetType="RadioButton">
+      <Border x:Name="BoxHost" Background="{TemplateBinding Background}" Padding="{TemplateBinding Padding}" SnapsToDevicePixels="True">
+       <DockPanel VerticalAlignment="Center">
+        <Grid DockPanel.Dock="Left" VerticalAlignment="Top" Height="19" Margin="0,0,7,0" SnapsToDevicePixels="True">
+         <Grid.ColumnDefinitions>
+          <ColumnDefinition Width="Auto"/>
+          <ColumnDefinition Width="12"/>
+          <ColumnDefinition Width="Auto"/>
+         </Grid.ColumnDefinitions>
+         <TextBlock x:Name="Lbr" Grid.Column="0" Text="(" Foreground="{DynamicResource EraCtlBorder}" VerticalAlignment="Center" FontSize="13.5"/>
+         <Ellipse x:Name="MarkDot" Grid.Column="1" Width="7" Height="7" Fill="{DynamicResource EraCtlAccent}"
+          HorizontalAlignment="Center" VerticalAlignment="Center" Visibility="Collapsed" SnapsToDevicePixels="True"/>
+         <TextBlock x:Name="Rbr" Grid.Column="2" Text=")" Foreground="{DynamicResource EraCtlBorder}" VerticalAlignment="Center" FontSize="13.5"/>
+        </Grid>
+        <ContentPresenter VerticalAlignment="{TemplateBinding VerticalContentAlignment}" HorizontalAlignment="Left" RecognizesAccessKey="False"/>
+       </DockPanel>
+      </Border>
+      <ControlTemplate.Triggers>
+       <Trigger Property="IsChecked" Value="True">
+        <Setter TargetName="MarkDot" Property="Visibility" Value="Visible"/>
+        <Setter TargetName="Lbr" Property="Foreground" Value="{DynamicResource EraCtlAccent}"/>
+        <Setter TargetName="Rbr" Property="Foreground" Value="{DynamicResource EraCtlAccent}"/>
+       </Trigger>
+       <Trigger Property="IsMouseOver" Value="True">
+        <Setter TargetName="BoxHost" Property="Background" Value="{DynamicResource EraCtlHoverBg}"/>
+        <Setter TargetName="Lbr" Property="Foreground" Value="{DynamicResource EraCtlAccent}"/>
+        <Setter TargetName="Rbr" Property="Foreground" Value="{DynamicResource EraCtlAccent}"/>
+       </Trigger>
+       <Trigger Property="IsKeyboardFocused" Value="True">
+        <Setter TargetName="BoxHost" Property="Background" Value="{DynamicResource EraCtlHoverBg}"/>
+        <Setter TargetName="Lbr" Property="Foreground" Value="{DynamicResource EraCtlAccent}"/>
+        <Setter TargetName="Rbr" Property="Foreground" Value="{DynamicResource EraCtlAccent}"/>
+       </Trigger>
+       <Trigger Property="IsEnabled" Value="False">
+        <Setter TargetName="BoxHost" Property="Opacity" Value="0.52"/>
+        <Setter Property="Foreground" Value="{DynamicResource EraCtlDisabledFg}"/>
+       </Trigger>
+      </ControlTemplate.Triggers>
+     </ControlTemplate>
+    </Setter.Value>
+   </Setter>
+  </Style>
+  <Style TargetType="RadioButton" BasedOn="{StaticResource EraRadioButton}"/>
+
+  <!-- 纯字符折叠面板：▸ [标题] / ▾ [标题]（保留原生 Expander 类型） -->
+  <Style x:Key="EraExpander" TargetType="Expander">
+   <Setter Property="Background" Value="Transparent"/>
+   <Setter Property="Foreground" Value="{DynamicResource EraCtlFg}"/>
+   <Setter Property="BorderThickness" Value="0"/>
+   <Setter Property="Template">
+    <Setter.Value>
+     <ControlTemplate TargetType="Expander">
+      <StackPanel>
+       <ToggleButton x:Name="HeaderSite" Cursor="Hand" Focusable="True"
+        Foreground="{TemplateBinding Foreground}"
+        IsChecked="{Binding IsExpanded, Mode=TwoWay, RelativeSource={RelativeSource TemplatedParent}}">
+        <ToggleButton.Template>
+         <ControlTemplate TargetType="ToggleButton">
+          <Border x:Name="HdrBd" Background="Transparent" Padding="4,3" SnapsToDevicePixels="True">
+           <DockPanel ClipToBounds="True">
+            <TextBlock x:Name="Caret" DockPanel.Dock="Left" Text="▸ " Foreground="{DynamicResource EraCtlAccent}" VerticalAlignment="Center"/>
+            <TextBlock x:Name="Lbr" DockPanel.Dock="Left" Text="[" Foreground="{DynamicResource EraCtlBorder}" VerticalAlignment="Center"/>
+            <ContentPresenter DockPanel.Dock="Left" VerticalAlignment="Center" Margin="2,0"/>
+            <TextBlock x:Name="Rbr" DockPanel.Dock="Left" Text="] " Foreground="{DynamicResource EraCtlBorder}" VerticalAlignment="Center"/>
+            <TextBlock Text="┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄"
+             Foreground="{DynamicResource EraCtlBorder}" FontSize="11" VerticalAlignment="Center" ClipToBounds="True"/>
+           </DockPanel>
+          </Border>
+          <ControlTemplate.Triggers>
+           <Trigger Property="IsChecked" Value="True">
+            <Setter TargetName="Caret" Property="Text" Value="▾ "/>
+            <Setter TargetName="Lbr" Property="Foreground" Value="{DynamicResource EraCtlAccent}"/>
+            <Setter TargetName="Rbr" Property="Foreground" Value="{DynamicResource EraCtlAccent}"/>
+           </Trigger>
+           <Trigger Property="IsMouseOver" Value="True">
+            <Setter TargetName="HdrBd" Property="Background" Value="{DynamicResource EraCtlHoverBg}"/>
+            <Setter TargetName="Lbr" Property="Foreground" Value="{DynamicResource EraCtlAccent}"/>
+            <Setter TargetName="Rbr" Property="Foreground" Value="{DynamicResource EraCtlAccent}"/>
+           </Trigger>
+           <Trigger Property="IsKeyboardFocused" Value="True">
+            <Setter TargetName="HdrBd" Property="Background" Value="{DynamicResource EraCtlHoverBg}"/>
+            <Setter TargetName="Lbr" Property="Foreground" Value="{DynamicResource EraCtlAccent}"/>
+            <Setter TargetName="Rbr" Property="Foreground" Value="{DynamicResource EraCtlAccent}"/>
+           </Trigger>
+          </ControlTemplate.Triggers>
+         </ControlTemplate>
+        </ToggleButton.Template>
+        <ContentPresenter ContentSource="Header" Content="{TemplateBinding Header}" ContentTemplate="{TemplateBinding HeaderTemplate}" RecognizesAccessKey="False"/>
+       </ToggleButton>
+       <Border x:Name="ExpandSite" Visibility="Collapsed" BorderThickness="1,0,0,0"
+        BorderBrush="{DynamicResource EraCtlBorder}" Margin="7,2,0,4" Padding="10,4,0,2">
+        <ContentPresenter/>
+       </Border>
+      </StackPanel>
+      <ControlTemplate.Triggers>
+       <Trigger Property="IsExpanded" Value="True">
+        <Setter TargetName="ExpandSite" Property="Visibility" Value="Visible"/>
+       </Trigger>
+       <Trigger Property="IsEnabled" Value="False">
+        <Setter Property="Opacity" Value="0.52"/>
+       </Trigger>
+      </ControlTemplate.Triggers>
+     </ControlTemplate>
+    </Setter.Value>
+   </Setter>
+  </Style>
+  <Style TargetType="Expander" BasedOn="{StaticResource EraExpander}"/>
+
+  <!-- 纯字符下拉项（配合 EraComboBox） -->
+  <Style x:Key="EraComboBoxItem" TargetType="ComboBoxItem">
+   <Setter Property="Background" Value="Transparent"/>
+   <Setter Property="Foreground" Value="{DynamicResource EraCtlFg}"/>
+   <Setter Property="Padding" Value="8,5"/>
+   <Setter Property="Cursor" Value="Hand"/>
+   <Setter Property="HorizontalContentAlignment" Value="Left"/>
+   <Setter Property="VerticalContentAlignment" Value="Center"/>
+   <Setter Property="Template">
+    <Setter.Value>
+     <ControlTemplate TargetType="ComboBoxItem">
+      <Border x:Name="Bd" Background="{TemplateBinding Background}" Padding="{TemplateBinding Padding}" SnapsToDevicePixels="True">
+       <DockPanel>
+        <TextBlock x:Name="Lead" DockPanel.Dock="Left" Text="▸ " Foreground="{DynamicResource EraCtlAccent}" Visibility="Hidden" VerticalAlignment="Center"/>
+        <ContentPresenter VerticalAlignment="{TemplateBinding VerticalContentAlignment}" HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"/>
+       </DockPanel>
+      </Border>
+      <ControlTemplate.Triggers>
+       <Trigger Property="IsHighlighted" Value="True">
+        <Setter TargetName="Bd" Property="Background" Value="{DynamicResource EraCtlHoverBg}"/>
+        <Setter TargetName="Lead" Property="Visibility" Value="Visible"/>
+        <Setter Property="Foreground" Value="{DynamicResource EraCtlAccent}"/>
+       </Trigger>
+       <Trigger Property="IsSelected" Value="True">
+        <Setter TargetName="Bd" Property="Background" Value="{DynamicResource EraCtlSelectBg}"/>
+        <Setter TargetName="Lead" Property="Visibility" Value="Visible"/>
+        <Setter Property="Foreground" Value="{DynamicResource EraCtlAccent}"/>
+        <Setter Property="FontWeight" Value="Bold"/>
+       </Trigger>
+       <Trigger Property="IsEnabled" Value="False">
+        <Setter TargetName="Bd" Property="Opacity" Value="0.52"/>
+        <Setter Property="Foreground" Value="{DynamicResource EraCtlDisabledFg}"/>
+       </Trigger>
+      </ControlTemplate.Triggers>
+     </ControlTemplate>
+    </Setter.Value>
+   </Setter>
+  </Style>
+  <Style TargetType="ComboBoxItem" BasedOn="{StaticResource EraComboBoxItem}"/>
+
+  <!-- 纯字符下拉框（保留原生 ComboBox 类型，同时支持只读选单与 IsEditable="True" 可编辑输入） -->
+  <Style x:Key="EraComboBox" TargetType="ComboBox">
+   <Setter Property="Background" Value="{DynamicResource EraCtlBg}"/>
+   <Setter Property="Foreground" Value="{DynamicResource EraCtlFg}"/>
+   <Setter Property="BorderBrush" Value="{DynamicResource EraCtlBorder}"/>
+   <Setter Property="BorderThickness" Value="1"/>
+   <Setter Property="Padding" Value="8,4"/>
+   <Setter Property="MinHeight" Value="30"/>
+   <Setter Property="SnapsToDevicePixels" Value="True"/>
+   <Setter Property="ScrollViewer.HorizontalScrollBarVisibility" Value="Auto"/>
+   <Setter Property="ScrollViewer.VerticalScrollBarVisibility" Value="Auto"/>
+   <Setter Property="ScrollViewer.CanContentScroll" Value="True"/>
+   <Setter Property="Template">
+    <Setter.Value>
+     <ControlTemplate TargetType="ComboBox">
+      <Grid x:Name="MainGrid" SnapsToDevicePixels="True">
+       <ToggleButton x:Name="ToggleButton" Focusable="False" ClickMode="Press" Cursor="Hand"
+        IsChecked="{Binding IsDropDownOpen, Mode=TwoWay, RelativeSource={RelativeSource TemplatedParent}}">
+        <ToggleButton.Template>
+         <ControlTemplate TargetType="ToggleButton">
+          <Border x:Name="BoxBd"
+           Background="{Binding Background, RelativeSource={RelativeSource AncestorType=ComboBox}}"
+           BorderBrush="{Binding BorderBrush, RelativeSource={RelativeSource AncestorType=ComboBox}}"
+           BorderThickness="{Binding BorderThickness, RelativeSource={RelativeSource AncestorType=ComboBox}}"
+           SnapsToDevicePixels="True">
+           <Grid>
+            <Grid.ColumnDefinitions>
+             <ColumnDefinition Width="*"/>
+             <ColumnDefinition Width="24"/>
+            </Grid.ColumnDefinitions>
+            <Border Grid.Column="1" BorderThickness="1,0,0,0" BorderBrush="{DynamicResource EraCtlBorder}">
+             <TextBlock x:Name="Arrow" Text="▾" Foreground="{DynamicResource EraCtlAccent}" HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="12"/>
+            </Border>
+           </Grid>
+          </Border>
+          <ControlTemplate.Triggers>
+           <Trigger Property="IsChecked" Value="True">
+            <Setter TargetName="Arrow" Property="Text" Value="▴"/>
+           </Trigger>
+          </ControlTemplate.Triggers>
+         </ControlTemplate>
+        </ToggleButton.Template>
+       </ToggleButton>
+       <ContentPresenter x:Name="ContentSite" IsHitTestVisible="False"
+        Content="{TemplateBinding SelectionBoxItem}"
+        ContentTemplate="{TemplateBinding SelectionBoxItemTemplate}"
+        ContentTemplateSelector="{TemplateBinding ItemTemplateSelector}"
+        Margin="8,4,28,4" VerticalAlignment="Center" HorizontalAlignment="Left"/>
+       <TextBox x:Name="PART_EditableTextBox" Style="{x:Null}" Visibility="Hidden"
+        Background="Transparent" Foreground="{DynamicResource EraCtlFg}"
+        CaretBrush="{DynamicResource EraCtlAccent}" SelectionBrush="{DynamicResource EraCtlSelectBg}"
+        BorderThickness="0" Focusable="True" Margin="8,4,28,4"
+        VerticalAlignment="Center" HorizontalAlignment="Stretch"
+        IsReadOnly="{TemplateBinding IsReadOnly}"/>
+       <Popup x:Name="Popup" Placement="Bottom" IsOpen="{TemplateBinding IsDropDownOpen}"
+        AllowsTransparency="True" Focusable="False" PopupAnimation="Fade">
+        <Grid x:Name="DropDown" SnapsToDevicePixels="True"
+         MinWidth="{TemplateBinding ActualWidth}" MaxHeight="{TemplateBinding MaxDropDownHeight}">
+         <Border x:Name="DropDownBorder" Background="{DynamicResource EraCtlPopupBg}"
+          BorderBrush="{DynamicResource EraCtlAccent}" BorderThickness="1" Padding="2">
+          <ScrollViewer SnapsToDevicePixels="True">
+           <StackPanel IsItemsHost="True" KeyboardNavigation.DirectionalNavigation="Contained"/>
+          </ScrollViewer>
+         </Border>
+        </Grid>
+       </Popup>
+      </Grid>
+      <ControlTemplate.Triggers>
+       <Trigger Property="IsEditable" Value="True">
+        <Setter Property="IsTabStop" Value="False"/>
+        <Setter TargetName="PART_EditableTextBox" Property="Visibility" Value="Visible"/>
+        <Setter TargetName="ContentSite" Property="Visibility" Value="Hidden"/>
+       </Trigger>
+       <Trigger Property="IsMouseOver" Value="True">
+        <Setter Property="Background" Value="{DynamicResource EraCtlHoverBg}"/>
+        <Setter Property="BorderBrush" Value="{DynamicResource EraCtlAccent}"/>
+       </Trigger>
+       <Trigger Property="IsKeyboardFocusWithin" Value="True">
+        <Setter Property="BorderBrush" Value="{DynamicResource EraCtlAccent}"/>
+       </Trigger>
+       <Trigger Property="IsDropDownOpen" Value="True">
+        <Setter Property="BorderBrush" Value="{DynamicResource EraCtlAccent}"/>
+       </Trigger>
+       <Trigger Property="IsEnabled" Value="False">
+        <Setter TargetName="MainGrid" Property="Opacity" Value="0.52"/>
+        <Setter Property="Foreground" Value="{DynamicResource EraCtlDisabledFg}"/>
+       </Trigger>
+      </ControlTemplate.Triggers>
+     </ControlTemplate>
+    </Setter.Value>
+   </Setter>
+  </Style>
+  <Style TargetType="ComboBox" BasedOn="{StaticResource EraComboBox}"/>
+
+  <Style x:Key="TrackArea" TargetType="RepeatButton">
+   <Setter Property="Focusable" Value="False"/>
+   <Setter Property="Template">
+    <Setter.Value><ControlTemplate TargetType="RepeatButton"><Border Background="Transparent"/></ControlTemplate></Setter.Value>
+   </Setter>
+  </Style>
+  <Style TargetType="ScrollBar">
+   <Setter Property="MinWidth" Value="0"/>
+   <Setter Property="Width" Value="10"/>
+   <Setter Property="Template">
+    <Setter.Value>
+     <ControlTemplate TargetType="ScrollBar">
+      <Border Background="Transparent" Padding="2,2">
+       <Border Background="{DynamicResource EraScrollTrack}" CornerRadius="3">
+        <Track x:Name="PART_Track" IsDirectionReversed="True" Orientation="Vertical">
+         <Track.DecreaseRepeatButton>
+          <RepeatButton Style="{StaticResource TrackArea}" Command="ScrollBar.PageUpCommand"/>
+         </Track.DecreaseRepeatButton>
+         <Track.Thumb>
+          <Thumb MinHeight="28" Cursor="Hand">
+           <Thumb.Template>
+            <ControlTemplate TargetType="Thumb">
+             <Border x:Name="handle" Background="{DynamicResource EraScrollThumb}" CornerRadius="3"/>
+             <ControlTemplate.Triggers>
+              <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="handle" Property="Background" Value="{DynamicResource EraScrollThumbHover}"/></Trigger>
+              <Trigger Property="IsDragging" Value="True"><Setter TargetName="handle" Property="Background" Value="{DynamicResource EraScrollThumbDrag}"/></Trigger>
+             </ControlTemplate.Triggers>
+            </ControlTemplate>
+           </Thumb.Template>
+          </Thumb>
+         </Track.Thumb>
+         <Track.IncreaseRepeatButton>
+          <RepeatButton Style="{StaticResource TrackArea}" Command="ScrollBar.PageDownCommand"/>
+         </Track.IncreaseRepeatButton>
+        </Track>
+       </Border>
+      </Border>
+     </ControlTemplate>
+    </Setter.Value>
+   </Setter>
+  </Style>
+
+  <!-- 全局悬停描述框：保持原版清爽浅色样式，仅保留外层透明垫片（20,12）维持东南方向偏移 -->
+  <Style TargetType="ToolTip">
+   <Setter Property="HasDropShadow" Value="False"/>
+   <Setter Property="Background" Value="Transparent"/>
+   <Setter Property="BorderThickness" Value="0"/>
+   <Setter Property="Padding" Value="0"/>
+   <Setter Property="Foreground" Value="#1E1E1E"/>
+   <Setter Property="FontFamily" Value="Microsoft YaHei UI, Segoe UI"/>
+   <Setter Property="FontSize" Value="12"/>
+   <Setter Property="Template">
+    <Setter.Value>
+     <ControlTemplate TargetType="ToolTip">
+      <Border Background="Transparent" Padding="20,12,6,6" IsHitTestVisible="False">
+       <Border Background="#FFFFFF" BorderBrush="#767676" BorderThickness="1" Padding="6,4,6,4" MaxWidth="440" SnapsToDevicePixels="True">
+        <Border.Effect>
+         <DropShadowEffect Color="#60000000" BlurRadius="6" ShadowDepth="2" Direction="315" Opacity="0.35"/>
+        </Border.Effect>
+        <ContentPresenter>
+         <ContentPresenter.Resources>
+          <Style TargetType="TextBlock">
+           <Setter Property="Foreground" Value="#1E1E1E"/>
+           <Setter Property="TextWrapping" Value="Wrap"/>
+          </Style>
+         </ContentPresenter.Resources>
+        </ContentPresenter>
+       </Border>
+      </Border>
+     </ControlTemplate>
+    </Setter.Value>
+   </Setter>
+  </Style>
+ </Window.Resources>
+
+ <Border x:Name="OuterFrame" Background="#000000" BorderThickness="0">
+  <Grid x:Name="RootScaleHost">
+   <Grid.LayoutTransform>
+    <ScaleTransform x:Name="UiScale" ScaleX="1" ScaleY="1"/>
+   </Grid.LayoutTransform>
+   <Grid.RowDefinitions>
+    <RowDefinition Height="Auto"/>
+    <RowDefinition Height="Auto"/>
+    <RowDefinition Height="Auto"/>
+    <RowDefinition Height="*"/>
+    <RowDefinition Height="Auto"/>
+    <RowDefinition Height="Auto"/>
+    <RowDefinition Height="Auto"/>
+   </Grid.RowDefinitions>
+
+   <!-- 顶边：纯字符双线框 ╔══...══╗ -->
+   <DockPanel Grid.Row="0" ClipToBounds="True" Margin="4,2,4,0">
+    <TextBlock x:Name="TopRailL" DockPanel.Dock="Left" Text="╔" Foreground="#444444" FontSize="13"/>
+    <TextBlock x:Name="TopRailR" DockPanel.Dock="Right" Text="╗" Foreground="#444444" FontSize="13"/>
+    <TextBlock x:Name="TopRailM" Text="════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════"
+     Foreground="#444444" FontSize="13" ClipToBounds="True"/>
+   </DockPanel>
+
+   <!-- 顶栏双行合区：无救援条时左侧终端标题放大跨两行、[运行监测] 落于模块计数正下方；救援条显示时恢复单行标题、[运行监测] 移至就绪右侧 -->
+   <Grid x:Name="HeaderBar" Grid.Row="1" Background="#000000" Margin="4,0,4,0">
+    <Grid.ColumnDefinitions>
+     <ColumnDefinition Width="Auto"/>
+     <ColumnDefinition Width="*"/>
+     <ColumnDefinition Width="Auto"/>
+    </Grid.ColumnDefinitions>
+    <Grid.RowDefinitions>
+     <RowDefinition Height="*"/>
+     <RowDefinition Height="*"/>
+    </Grid.RowDefinitions>
+
+    <Canvas Grid.Row="0" Grid.Column="0" Width="13" ClipToBounds="True" IsHitTestVisible="False">
+     <TextBlock x:Name="HdrRailL" Text="║&#10;║&#10;║&#10;║&#10;║&#10;║" Foreground="#444444" FontSize="13" LineHeight="13"/>
+    </Canvas>
+    <Canvas Grid.Row="0" Grid.Column="2" Width="13" ClipToBounds="True" IsHitTestVisible="False">
+     <TextBlock x:Name="HdrRailR" Canvas.Right="0" Text="║&#10;║&#10;║&#10;║&#10;║&#10;║" Foreground="#444444" FontSize="13" LineHeight="13"/>
+    </Canvas>
+    <Canvas Grid.Row="1" Grid.Column="0" Width="13" ClipToBounds="True" IsHitTestVisible="False">
+     <TextBlock x:Name="RescueRailL" Foreground="#444444" FontSize="13" LineHeight="13"/>
+    </Canvas>
+    <Canvas Grid.Row="1" Grid.Column="2" Width="13" ClipToBounds="True" IsHitTestVisible="False">
+     <TextBlock x:Name="RescueRailR" Canvas.Right="0" Foreground="#444444" FontSize="13" LineHeight="13"/>
+    </Canvas>
+
+    <Grid x:Name="RescueLineBar" Grid.Row="0" Grid.RowSpan="2" Grid.Column="1" Background="#000000" Margin="6,2,6,3">
+     <Grid.ColumnDefinitions>
+      <ColumnDefinition Width="Auto"/>
+      <ColumnDefinition Width="Auto"/>
+      <ColumnDefinition Width="*"/>
+     </Grid.ColumnDefinitions>
+     <Grid.RowDefinitions>
+      <RowDefinition Height="Auto"/>
+      <RowDefinition Height="Auto"/>
+     </Grid.RowDefinitions>
+
+     <Button x:Name="TerminalTitleBtn" Grid.Row="0" Grid.RowSpan="2" Grid.Column="0" Style="{StaticResource EraPanelBtn}"
+      Padding="4,1,6,1" Margin="-4,0,0,0" VerticalAlignment="Center"
+      ToolTip="展开终端切换（SNOWRUNNER 配置终端 / 设置终端 / 运行监测）">
+      <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+       <TextBlock x:Name="TerminalTitle" Text="SNOWRUNNER 配置终端" Foreground="#FFD700" FontSize="21" FontWeight="Bold" VerticalAlignment="Center"/>
+       <TextBlock x:Name="TerminalTitleCaret" Text=" ▾" Foreground="#8E8E8E" FontSize="15" VerticalAlignment="Center" Margin="2,1,0,0"/>
+      </StackPanel>
+     </Button>
+
+     <Canvas x:Name="HeaderSepHost" Grid.Row="0" Grid.RowSpan="2" Grid.Column="1" Width="18" ClipToBounds="True"
+      VerticalAlignment="Stretch" Margin="4,2,6,2" IsHitTestVisible="False">
+      <TextBlock x:Name="HeaderSep1" Text="│&#10;│&#10;│&#10;│&#10;│&#10;│" Foreground="#444444" FontSize="13" LineHeight="13" Canvas.Left="5"/>
+     </Canvas>
+
+     <DockPanel Grid.Row="0" Grid.Column="2" Margin="0,1,0,2">
+      <WrapPanel x:Name="HeaderControls" DockPanel.Dock="Right" HorizontalAlignment="Right" Orientation="Horizontal" VerticalAlignment="Center">
+       <Button x:Name="RescueSwitch" Style="{StaticResource EraBtn}" Foreground="#FF8080" FontSize="13" Padding="4,2" Margin="0,0,8,0"/>
+       <Button x:Name="SettingsSwitch" Style="{StaticResource EraBtn}" Content="[设置终端]" Foreground="#FFD700" FontSize="13" Padding="4,2" Margin="0,0,8,0"/>
+       <TextBlock Text="│ " Foreground="#3A3A3A" FontSize="13" VerticalAlignment="Center"/>
+       <StackPanel Orientation="Horizontal">
+        <TextBlock Text="缩放 " Foreground="#707070" FontSize="12" VerticalAlignment="Center"/>
+        <Button x:Name="ScaleReset" Style="{StaticResource EraBtn}" Content="⟨1:1⟩" Foreground="#8E8E8E" FontSize="12" Padding="2,0"/>
+        <Button x:Name="ScaleDown" Style="{StaticResource EraBtn}" Content="[-]" Foreground="#8E8E8E" FontSize="12" Padding="2,0"/>
+        <TextBlock x:Name="ScaleText" Text="100%" Foreground="#D4D4D4" Width="40" TextAlignment="Center" FontSize="12" VerticalAlignment="Center"/>
+        <Button x:Name="ScaleUp" Style="{StaticResource EraBtn}" Content="[+]" Foreground="#8E8E8E" FontSize="12" Padding="2,0"/>
+       </StackPanel>
+      </WrapPanel>
+      <WrapPanel x:Name="HeaderStatusStrip" Orientation="Horizontal" VerticalAlignment="Center">
+       <TextBlock Text="模块:" Foreground="#C0C0C0" FontSize="13" VerticalAlignment="Center"/>
+       <TextBlock x:Name="HeaderMods" Text="3/3" Foreground="#88C888" FontSize="13" VerticalAlignment="Center" Margin="0,0,8,0"/>
+       <TextBlock Text="改动:" Foreground="#C0C0C0" FontSize="13" VerticalAlignment="Center"/>
+       <TextBlock x:Name="HeaderChanges" Text="0" Foreground="#E8E8E8" FontSize="13" VerticalAlignment="Center" Margin="0,0,8,0"/>
+       <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+        <TextBlock x:Name="HeaderReadyDot" Text="●" Foreground="#5CA87C" FontSize="12" VerticalAlignment="Center"/>
+        <TextBlock x:Name="HeaderSignalText" Text=" 就绪 [─────]" Foreground="#5CA87C" FontSize="12" VerticalAlignment="Center"/>
+       </StackPanel>
+       <StackPanel x:Name="MonitorSlotInline" Orientation="Horizontal" VerticalAlignment="Center"/>
+      </WrapPanel>
+     </DockPanel>
+
+     <DockPanel x:Name="SubHeaderDock" Grid.Row="1" Grid.Column="2" Margin="0,1,0,0" LastChildFill="True">
+      <WrapPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+       <TextBlock x:Name="HeaderModeBadge" Text="⟦ 标准 · 默认配置单 ⟧" Foreground="#70C070" FontSize="12.5" FontWeight="Bold" Margin="0,0,8,0" VerticalAlignment="Center"/>
+       <TextBlock x:Name="SubHeaderSep" Text="│ " Foreground="#3A3A3A" FontSize="12.5" VerticalAlignment="Center"/>
+       <Button x:Name="TheaterBtn" Style="{StaticResource EraBtn}" Content="[演出:全开]" Foreground="#B89030" FontSize="12" Padding="3,0" Margin="0" ToolTip="切换文字演出强度：全开 / 克制 / 关 / 自定义（111 演出设置）"/>
+      </WrapPanel>
+      <StackPanel x:Name="MonitorSlotSub" DockPanel.Dock="Left" Orientation="Horizontal" VerticalAlignment="Center">
+       <Button x:Name="MonitorSwitch" Style="{StaticResource EraBtn}" Content="[运行监测]" Foreground="#72DFA7" FontSize="13" Padding="4,2" Margin="-4,0,8,0"/>
+      </StackPanel>
+      <Grid x:Name="RescueBarHost" Margin="0,0,12,0" HorizontalAlignment="Left" VerticalAlignment="Center" Visibility="Collapsed">
+       <Grid.ColumnDefinitions>
+        <ColumnDefinition Width="*"/>
+        <ColumnDefinition Width="Auto"/>
+       </Grid.ColumnDefinitions>
+       <TextBlock x:Name="RescueLine" Grid.Column="0" TextWrapping="Wrap" Margin="0,0,8,0" FontSize="12.5" Foreground="#FFD700" VerticalAlignment="Center" AutomationProperties.LiveSetting="Polite"/>
+       <Button x:Name="RescueGuideBtn" Grid.Column="1" Style="{StaticResource RescueHelpCircleBtn}" Content="?" VerticalAlignment="Center"
+        ToolTip="点击查看救援模式操作指南与三项状态说明" AutomationProperties.Name="救援模式操作指南"/>
+      </Grid>
+     </DockPanel>
+    </Grid>
+   </Grid>
+
+   <!-- 顶栏分隔线：╠══...══╣ -->
+   <DockPanel Grid.Row="2" ClipToBounds="True" Margin="4,0,4,0">
+    <TextBlock x:Name="MidRailL" DockPanel.Dock="Left" Text="╠" Foreground="#444444" FontSize="13"/>
+    <TextBlock x:Name="MidRailR" DockPanel.Dock="Right" Text="╣" Foreground="#444444" FontSize="13"/>
+    <TextBlock x:Name="MidRailM" Text="════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════"
+     Foreground="#444444" FontSize="13" ClipToBounds="True"/>
+   </DockPanel>
+   <!-- 中部三栏：║ 左菜单 │ 中主舞台 │ 右操作信息框 ║ -->
+   <Grid x:Name="ConfigPanel" Grid.Row="3" Margin="4,0,4,0">
+    <Grid.ColumnDefinitions>
+     <ColumnDefinition Width="Auto"/>
+     <ColumnDefinition Width="286"/>
+     <ColumnDefinition Width="Auto"/>
+     <ColumnDefinition Width="*"/>
+     <ColumnDefinition x:Name="InfoRailCol" Width="Auto"/>
+     <ColumnDefinition x:Name="InfoColumn" Width="312"/>
+     <ColumnDefinition Width="Auto"/>
+    </Grid.ColumnDefinitions>
+
+    <TextBlock x:Name="RailOuterL" Grid.Column="0" Foreground="#444444" FontSize="13" LineHeight="13" ClipToBounds="True" IsHitTestVisible="False"/>
+
+    <!-- 左栏：树状纯字符编号菜单 -->
+    <Border x:Name="LeftSidebar" Grid.Column="1" Padding="8,6,6,6" Background="#000000">
+     <DockPanel>
+      <StackPanel DockPanel.Dock="Bottom" Margin="2,6,2,0">
+       <TextBlock x:Name="NavFootRule" Text="─────────────────────────" Foreground="#2A2A2A" FontSize="11" TextTrimming="None" ClipToBounds="True"/>
+       <StackPanel Margin="0,4,0,0">
+        <TextBlock x:Name="FontInfo" Text="◆ 字体: -" Foreground="#787878" FontSize="12" TextWrapping="Wrap"/>
+        <TextBlock Text="Ctrl+F 搜索 · Ctrl+Z 撤销" Foreground="#686868" FontSize="12" Margin="0,2,0,0"/>
+        <TextBlock Text="↑↓ 历史 · Esc 清空/关窗" Foreground="#686868" FontSize="12" Margin="0,1,0,0"/>
+       </StackPanel>
+      </StackPanel>
+      <ScrollViewer VerticalScrollBarVisibility="Auto">
+       <StackPanel>
+        <TextBlock x:Name="NavHdrMain" ToolTip="鼠标侧键或 Alt + ← / → 后退、前进" Text="┏━ ◈ 主控 ━━━━━━━━━━" Foreground="#7A7A7A" FontSize="12" Margin="2,0,0,4" ClipToBounds="True"/>
+        <StackPanel x:Name="MainNavList"/>
+        <DockPanel>
+         <Button x:Name="FoldDirectory" DockPanel.Dock="Right" Style="{StaticResource EraBtn}" Content="[-]" Width="26" Padding="0,1,0,1" Margin="2,8,0,0" HorizontalContentAlignment="Center" VerticalAlignment="Center" ToolTip="展开或收起配置目录" Foreground="#8CB4DD"/>
+         <TextBlock x:Name="NavHdrCfg" Cursor="Hand" Text="┏━ ◈ 配置终端 ━━━━━━" Foreground="#7A7A7A" FontSize="12" Margin="2,12,0,4" ClipToBounds="True"/>
+        </DockPanel>
+        <StackPanel x:Name="NavList"/>
+        <TextBlock x:Name="NavHdrAct" Text="┏━ ◈ 快捷指令 ━━━━━━" Foreground="#7A7A7A" FontSize="12" Margin="2,12,0,4" ClipToBounds="True"/>
+        <StackPanel x:Name="ActionList"/>
+       </StackPanel>
+      </ScrollViewer>
+     </DockPanel>
+    </Border>
+
+    <TextBlock x:Name="RailInnerL" Grid.Column="2" Foreground="#303030" FontSize="13" LineHeight="13" ClipToBounds="True" IsHitTestVisible="False"/>
+
+    <!-- 中栏：主界面 / 配置终端 -->
+    <Grid x:Name="StageHost" Grid.Column="3" Background="#000000">
+     <Grid.RowDefinitions>
+      <RowDefinition Height="Auto"/>
+      <RowDefinition Height="Auto"/>
+      <RowDefinition Height="*"/>
+     </Grid.RowDefinitions>
+
+     <!-- 顶部横幅堆叠：启动握手 + 覆盖警示跑马灯（无锯齿波纹） -->
+     <StackPanel Grid.Row="0">
+      <Border x:Name="BootTicker" Background="#100F08" BorderBrush="#3A3214" BorderThickness="0,0,0,1" Padding="12,4" Visibility="Collapsed">
+       <DockPanel>
+        <Button x:Name="BootSkipBtn" DockPanel.Dock="Right" Style="{StaticResource EraBtn}" Content="[跳过]" Foreground="#9A8848" FontSize="12" Padding="4,0"/>
+        <TextBlock x:Name="BootTickerText" Foreground="#D8C068" FontSize="12" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+       </DockPanel>
+      </Border>
+      <Border x:Name="OverrideBanner" Background="#320A0A" BorderBrush="#8E2C2C" BorderThickness="0,1,0,1" Padding="12,5" Visibility="Collapsed">
+       <DockPanel>
+        <TextBlock x:Name="OverrideBannerLead" DockPanel.Dock="Left" Text="▲ 覆盖锁定  " Foreground="#FFD700" FontSize="12" FontWeight="Bold" VerticalAlignment="Center"/>
+        <Button x:Name="BannerRestoreBtn" DockPanel.Dock="Right" Style="{StaticResource EraBtn}"
+         Content="⟦ 666 救援 ⟧" Background="#521414" Foreground="#FFD700" FontSize="12" FontWeight="Bold" Padding="6,0" Margin="8,0,0,0"/>
+        <Canvas x:Name="OverrideMarqueeHost" Height="18" ClipToBounds="True" VerticalAlignment="Center">
+         <TextBlock x:Name="OverrideBannerText" Canvas.Top="1" TextWrapping="NoWrap" Text=""
+          Foreground="#F59898" FontSize="12" FontWeight="Bold">
+          <TextBlock.RenderTransform>
+           <TranslateTransform x:Name="OverrideMarqueeX" X="0"/>
+          </TextBlock.RenderTransform>
+         </TextBlock>
+        </Canvas>
+       </DockPanel>
+      </Border>
+      <Border x:Name="ExternalChangeBanner" Background="#121E24" BorderBrush="#3A7888" BorderThickness="3,0,0,1" Padding="12,5" Visibility="Collapsed">
+       <DockPanel>
+        <Button x:Name="ExternalDismissBtn" DockPanel.Dock="Right" Style="{StaticResource EraBtn}"
+         Content="[暂不处理]" Foreground="#94A8B2" FontSize="12" Padding="5,1" Margin="6,0,0,0"/>
+        <Button x:Name="ExternalMergeBtn" DockPanel.Dock="Right" Style="{StaticResource EraBtn}"
+         Content="⟦ 重读并保留草稿 ⟧" Background="#1C343C" Foreground="#88E6E0" FontSize="12" FontWeight="Bold" Padding="7,1" Margin="8,0,0,0"/>
+        <Border x:Name="ExternalChangePill" DockPanel.Dock="Left" Background="#162E36" BorderBrush="#3A7888" BorderThickness="1" Padding="5,0,5,1" Margin="0,0,8,0" VerticalAlignment="Center">
+         <TextBlock x:Name="ExternalChangeBadge" Text="⟦ 外部变更 ⟧" Foreground="#88E6E0" FontSize="11.5" FontWeight="Bold"/>
+        </Border>
+        <TextBlock x:Name="ExternalChangeText" Foreground="#9EDCE0" FontSize="12.5" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+       </DockPanel>
+      </Border>
+     </StackPanel>
+
+     <!-- 筛选条（纯字符重工装饰） -->
+     <StackPanel x:Name="FilterRow" Grid.Row="1" Background="#000000" Margin="12,4,8,0" Visibility="Collapsed">
+      <DockPanel LastChildFill="True">
+       <TextBlock x:Name="FilterRailL" DockPanel.Dock="Left" Text="╠═ " Foreground="#555555" FontSize="13" VerticalAlignment="Center"/>
+       <TextBlock x:Name="SummaryBadge" DockPanel.Dock="Right" Text="109 组" Foreground="#7A7A7A" FontSize="12" VerticalAlignment="Center" Margin="8,0,4,0"/>
+       <TextBlock x:Name="FilterRailR" DockPanel.Dock="Right" Text=" ═╣" Foreground="#555555" FontSize="13" VerticalAlignment="Center"/>
+       <WrapPanel x:Name="FilterBar" Orientation="Horizontal" VerticalAlignment="Center"/>
+      </DockPanel>
+      <Border x:Name="BatchBarHost" Visibility="Collapsed" Background="#14120A" BorderBrush="#4C4220" BorderThickness="0,1,0,0" Padding="6,3,6,3" Margin="0,2,0,0">
+       <WrapPanel x:Name="BatchBar" Orientation="Horizontal" VerticalAlignment="Center"/>
+      </Border>
+      <TextBlock x:Name="FilterRuleText" Text="────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────"
+       Foreground="#262626" FontSize="11" Height="11" LineHeight="11" Margin="0,2,0,0" ClipToBounds="True"/>
+     </StackPanel>
+
+     <!-- 主内容滚动区 -->
+     <ScrollViewer Grid.Row="2" x:Name="ListScroll" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Padding="12,8,6,10">
+      <StackPanel x:Name="StageContent" Width="{Binding ViewportWidth, ElementName=ListScroll}"/>
+     </ScrollViewer>
+    </Grid>
+
+    <TextBlock x:Name="RailInnerR" Grid.Column="4" Foreground="#303030" FontSize="13" LineHeight="13" ClipToBounds="True" IsHitTestVisible="False"/>
+
+    <!-- 右栏：纯文本常驻信息框（当前焦点 + 操作记录） -->
+    <Border x:Name="SideInfo" Grid.Column="5" Background="#000000">
+     <Grid>
+      <Grid.RowDefinitions>
+       <RowDefinition Height="Auto" MinHeight="186" MaxHeight="296"/>
+       <RowDefinition Height="Auto"/>
+       <RowDefinition Height="*"/>
+      </Grid.RowDefinitions>
+
+      <!-- 上半区：纯文字当前焦点说明 -->
+      <Border Grid.Row="0" Padding="10,7,8,6">
+       <DockPanel>
+        <DockPanel DockPanel.Dock="Top" Margin="0,0,0,5">
+         <TextBlock x:Name="InfoStateTag" DockPanel.Dock="Right" Text="就绪" Foreground="#666666" FontSize="11" VerticalAlignment="Center"/>
+         <TextBlock x:Name="InfoHeaderTitle" Text="┏━ ◇ 当前焦点 ◇ ━━━━━━━━" Foreground="#8E8E8E" FontSize="12" FontWeight="Bold" ClipToBounds="True"/>
+        </DockPanel>
+        <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+         <StackPanel>
+          <TextBlock x:Name="InfoTitle" Text="[000] 主界面" Foreground="#FFD700" FontSize="15" FontWeight="Bold" TextWrapping="Wrap"/>
+          <TextBlock x:Name="InfoMeta" Text="系统总览 · 模块开关与黑匣子" Foreground="#8098E0" FontSize="12" Margin="0,3,0,0" TextWrapping="Wrap"/>
+          <TextBlock x:Name="InfoDivider" Text="┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄" Foreground="#2A2A2A" FontSize="11" Margin="0,5,0,5" ClipToBounds="True"/>
+          <TextBlock x:Name="InfoBody" Text="将鼠标移到或聚焦到任意模块卡片、开关、档位或按钮上，这里会显示中文作用、当前值与生效时机。"
+           Foreground="#C4C4C4" FontSize="13" LineHeight="20" TextWrapping="Wrap"/>
+          <TextBlock x:Name="InfoWarn" Text="" Foreground="#F0A040" FontSize="12" Margin="0,6,0,0" LineHeight="19"
+           TextWrapping="Wrap" Visibility="Collapsed"/>
+         </StackPanel>
+        </ScrollViewer>
+       </DockPanel>
+      </Border>
+
+      <TextBlock x:Name="SideMidRule" Grid.Row="1" Text="──────────────────────────────────────────" Foreground="#2A2A2A" FontSize="11" Height="12" LineHeight="12" Margin="0,0,0,0" ClipToBounds="True"/>
+
+      <!-- 下半区：纯文字实时操作回显框 -->
+      <DockPanel Grid.Row="2" Margin="10,4,6,6">
+       <DockPanel DockPanel.Dock="Top" Margin="0,0,2,4">
+        <Button x:Name="LogClearBtn" DockPanel.Dock="Right" Style="{StaticResource EraBtn}"
+         Content="⟨清空⟩" Foreground="#848484" FontSize="12" Padding="4,0"/>
+        <TextBlock x:Name="LogHeaderTitle" DockPanel.Dock="Left" Text="┏━ ◇ 操作记录 ◇ ━━━━━━" Foreground="#8E8E8E" FontSize="12" FontWeight="Bold" VerticalAlignment="Center"/>
+       </DockPanel>
+       <ScrollViewer x:Name="LogScroll" VerticalScrollBarVisibility="Auto">
+        <StackPanel x:Name="OpLog"/>
+       </ScrollViewer>
+      </DockPanel>
+     </Grid>
+    </Border>
+
+    <TextBlock x:Name="RailOuterR" Grid.Column="6" Foreground="#444444" FontSize="13" LineHeight="13" ClipToBounds="True" IsHitTestVisible="False"/>
+   </Grid>
+
+   <!-- 运行监测终端：与主界面/设置终端对齐的纯字符双线外框 ║ ... ║ + 状态横幅 + 监测底栏 -->
+   <Grid x:Name="MonitorShell" Grid.Row="3" Margin="4,0,4,0" Visibility="Collapsed">
+    <Grid.ColumnDefinitions>
+     <ColumnDefinition Width="Auto"/>
+     <ColumnDefinition Width="*"/>
+     <ColumnDefinition Width="Auto"/>
+    </Grid.ColumnDefinitions>
+    <TextBlock x:Name="MonitorRailL" Grid.Column="0" Foreground="#444444" FontSize="13" LineHeight="13" ClipToBounds="True" IsHitTestVisible="False"/>
+    <Grid Grid.Column="1">
+     <Grid.RowDefinitions>
+      <RowDefinition Height="Auto"/>
+      <RowDefinition Height="*"/>
+     </Grid.RowDefinitions>
+     <Border x:Name="MonitorModeBanner" Grid.Row="0" Background="#1A1D22" BorderBrush="#545A66" BorderThickness="0,0,0,1" Padding="14,5" Visibility="Collapsed">
+      <DockPanel>
+       <TextBlock x:Name="MonitorBannerLead" DockPanel.Dock="Left" Text="○ 未识别插件  " Foreground="#D4D8E0" FontSize="12" FontWeight="Bold" VerticalAlignment="Center"/>
+       <Button x:Name="MonitorBannerBtn" DockPanel.Dock="Right" Style="{StaticResource EraBtn}" Content="⟦ ▸ 进入设置终端 ⟧"
+        Background="#3A2E0A" Foreground="#FFE66D" FontSize="12" FontWeight="Bold" Padding="6,0" Margin="10,0,0,0"/>
+       <TextBlock x:Name="MonitorBannerText" Foreground="#C4C8D0" FontSize="12" FontWeight="Bold" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+      </DockPanel>
+     </Border>
+     <ScrollViewer x:Name="MonitorPanel" Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"/>
+    </Grid>
+    <TextBlock x:Name="MonitorRailR" Grid.Column="2" Foreground="#444444" FontSize="13" LineHeight="13" ClipToBounds="True" IsHitTestVisible="False"/>
+   </Grid>
+   <Grid x:Name="MonitorFooterBar" Grid.Row="5" Background="#000000" Margin="4,0,4,0" Visibility="Collapsed">
+    <Grid.ColumnDefinitions>
+     <ColumnDefinition Width="Auto"/>
+     <ColumnDefinition Width="*"/>
+     <ColumnDefinition Width="Auto"/>
+    </Grid.ColumnDefinitions>
+    <TextBlock x:Name="MonitorFtrL" Grid.Column="0" Text="║ " Foreground="#444444" FontSize="13" VerticalAlignment="Center"/>
+    <DockPanel Grid.Column="1" Margin="4,3,4,3">
+     <Button x:Name="MonitorBack" DockPanel.Dock="Right" Content="[返回配置终端]" Style="{StaticResource EraBtn}" Foreground="#81C7FF" FontSize="12.5" Padding="6,1" Margin="8,0,0,0"/>
+     <TextBlock x:Name="MonitorPrompt" DockPanel.Dock="Left" Text="⟦MON⟧ ▸ " Foreground="#FFD700" FontWeight="Bold" FontSize="12.5" VerticalAlignment="Center"/>
+     <TextBlock x:Name="MonitorFooterTip" Text="每 2 秒检查一次 · 离开页面后仍在后台监测 · Esc 返回" Foreground="#90A5B4" FontSize="12.5" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+    </DockPanel>
+    <TextBlock x:Name="MonitorFtrR" Grid.Column="2" Text=" ║" Foreground="#444444" FontSize="13" VerticalAlignment="Center"/>
+   </Grid>
+   <Grid x:Name="SettingsPanel" Grid.Row="3" Margin="4,0,4,0" Visibility="Collapsed">
+    <Grid.ColumnDefinitions>
+     <ColumnDefinition Width="Auto"/>
+     <ColumnDefinition Width="*"/>
+     <ColumnDefinition Width="Auto"/>
+    </Grid.ColumnDefinitions>
+
+    <TextBlock x:Name="SettingsRailL" Grid.Column="0" Foreground="#444444" FontSize="13" LineHeight="13" ClipToBounds="True" IsHitTestVisible="False"/>
+
+    <Grid Grid.Column="1">
+     <Grid.RowDefinitions>
+      <RowDefinition Height="Auto"/>
+      <RowDefinition Height="*"/>
+     </Grid.RowDefinitions>
+     <Border x:Name="SettingsModeBanner" Grid.Row="0" Background="#1A1D22" BorderBrush="#545A66" BorderThickness="0,0,0,1" Padding="14,5" Visibility="Collapsed">
+      <DockPanel>
+       <TextBlock x:Name="SettingsBannerLead" DockPanel.Dock="Left" Text="○ 未识别插件  " Foreground="#D4D8E0" FontSize="12" FontWeight="Bold" VerticalAlignment="Center"/>
+       <Button x:Name="SettingsBannerBtn" DockPanel.Dock="Right" Style="{StaticResource EraBtn}" Content="⟦ ▸ 选择目录 ⟧"
+        Background="#3A2E0A" Foreground="#FFE66D" FontSize="12" FontWeight="Bold" Padding="6,0" Margin="10,0,0,0"/>
+       <TextBlock x:Name="SettingsBannerText" Foreground="#C4C8D0" FontSize="12" FontWeight="Bold" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+      </DockPanel>
+     </Border>
+    <Grid Grid.Row="1" Margin="12,6,12,6">
+     <Grid.RowDefinitions>
+      <RowDefinition Height="Auto"/>
+      <RowDefinition Height="*"/>
+     </Grid.RowDefinitions>
+
+     <!-- 顶部目标车库铭牌框：╭─ ◈ 目标目录 · TARGET BIN ──╮ -->
+     <Grid Grid.Row="0" Margin="0,0,0,8">
+      <Grid.RowDefinitions>
+       <RowDefinition Height="Auto"/>
+       <RowDefinition Height="Auto"/>
+       <RowDefinition Height="Auto"/>
+      </Grid.RowDefinitions>
+      <DockPanel Grid.Row="0" ClipToBounds="True">
+       <TextBlock x:Name="SettingsBinTopTitle" DockPanel.Dock="Left" Text="╭─ ◈ 游戏目录 · TARGET BIN " Foreground="#7A7A7A" FontSize="12"/>
+       <TextBlock x:Name="SettingsBinTopR" DockPanel.Dock="Right" Text="╮" Foreground="#3C3C3C" FontSize="12"/>
+       <TextBlock x:Name="SettingsModeSeal" DockPanel.Dock="Right" Text=" ⟦ 实盘通道 ⟧ " Foreground="#82B888" FontSize="11.5" VerticalAlignment="Center"/>
+       <TextBlock x:Name="SettingsBinTopRule" Text="────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────"
+        Foreground="#3C3C3C" FontSize="12" ClipToBounds="True"/>
+      </DockPanel>
+      <DockPanel x:Name="SettingsBinBody" Grid.Row="1" Background="#070707">
+       <TextBlock x:Name="SettingsBinMidL" DockPanel.Dock="Left" Text="│ " Foreground="#3C3C3C" FontSize="12" VerticalAlignment="Center"/>
+       <TextBlock x:Name="SettingsBinMidR" DockPanel.Dock="Right" Text=" │" Foreground="#3C3C3C" FontSize="12" VerticalAlignment="Center"/>
+       <DockPanel Margin="4,4,4,4">
+        <Button DockPanel.Dock="Right" x:Name="ChooseCopy" Style="{StaticResource EraBtn}" Content="⟦ 打开配置副本 ⟧" Foreground="#78D8D8" Padding="6,2" Margin="8,0,0,0" ToolTip="选择单独复制的插件目录的上级目录，保留登记结构，不含 SnowRunner.exe"/>
+        <Button DockPanel.Dock="Right" x:Name="ChooseBin" Style="{StaticResource EraBtn}" Content="⟦ 选择目录 ⟧" Foreground="#FFD700" FontWeight="Bold" Padding="6,2" Margin="8,0,0,0"/>
+        <TextBlock x:Name="BinStateDot" DockPanel.Dock="Left" Text="○ " Foreground="#E0A040" FontSize="13" VerticalAlignment="Center"/>
+        <TextBlock x:Name="BinStateTag" DockPanel.Dock="Left" Text="待指定  " Foreground="#9A9A9A" FontSize="12.5" VerticalAlignment="Center"/>
+        <TextBlock x:Name="BinLabel" Text="请选择包含 SnowRunner.exe 的 Sources\Bin" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" Foreground="#D0D0D0"/>
+       </DockPanel>
+      </DockPanel>
+      <DockPanel Grid.Row="2" ClipToBounds="True">
+       <TextBlock x:Name="SettingsBinBotL" DockPanel.Dock="Left" Text="╰" Foreground="#3C3C3C" FontSize="12"/>
+       <TextBlock x:Name="SettingsBinBotR" DockPanel.Dock="Right" Text="╯" Foreground="#3C3C3C" FontSize="12"/>
+       <TextBlock x:Name="SettingsBinBotRule" Text="────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────"
+        Foreground="#3C3C3C" FontSize="12" ClipToBounds="True"/>
+      </DockPanel>
+     </Grid>
+
+     <Grid Grid.Row="1">
+      <Grid.ColumnDefinitions>
+       <ColumnDefinition Width="264"/>
+       <ColumnDefinition Width="Auto"/>
+       <ColumnDefinition Width="*"/>
+      </Grid.ColumnDefinitions>
+
+      <!-- 左栏：三大异形分组标题 + 操作指令 + 底部守则框 -->
+      <DockPanel Grid.Column="0" Margin="0,0,6,0">
+       <Grid DockPanel.Dock="Bottom" Margin="2,8,2,0">
+        <Grid.RowDefinitions>
+         <RowDefinition Height="Auto"/>
+         <RowDefinition Height="Auto"/>
+         <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+        <DockPanel Grid.Row="0" ClipToBounds="True">
+         <TextBlock x:Name="SettingsTipTitle" DockPanel.Dock="Left" Text="┌─ ◈ 使用提示 " Foreground="#6E6E6E" FontSize="11.5"/>
+         <TextBlock x:Name="SettingsTipTopR" DockPanel.Dock="Right" Text="┐" Foreground="#3E3E3E" FontSize="11.5"/>
+         <TextBlock x:Name="SettingsTipTopRule" Text="────────────────────────────────────────────" Foreground="#3E3E3E" FontSize="11.5" ClipToBounds="True"/>
+        </DockPanel>
+        <Grid Grid.Row="1">
+         <Grid.ColumnDefinitions>
+          <ColumnDefinition Width="12"/>
+          <ColumnDefinition Width="*"/>
+          <ColumnDefinition Width="12"/>
+         </Grid.ColumnDefinitions>
+         <Canvas Grid.Column="0" ClipToBounds="True" IsHitTestVisible="False">
+          <TextBlock x:Name="SettingsTipL" Text="│&#10;│&#10;│&#10;│&#10;│" Foreground="#3E3E3E" FontSize="11.5" LineHeight="15"/>
+         </Canvas>
+         <StackPanel Grid.Column="1" Margin="2,2,2,2">
+          <TextBlock x:Name="SettingsTip1" Text="▸ 右侧切模式，左侧点执行" Foreground="#7A7A7A" FontSize="11.5" LineHeight="16"/>
+          <TextBlock x:Name="SettingsTip2" Text="▸ 安装/卸载/修复前请退出游戏" Foreground="#7A7A7A" FontSize="11.5" LineHeight="16"/>
+          <TextBlock x:Name="SettingsTip3" Text="▸ Esc 随时返回配置终端" Foreground="#7A7A7A" FontSize="11.5" LineHeight="16"/>
+         </StackPanel>
+         <Canvas Grid.Column="2" ClipToBounds="True" IsHitTestVisible="False">
+          <TextBlock x:Name="SettingsTipR" Canvas.Right="0" Text="│&#10;│&#10;│&#10;│&#10;│" Foreground="#3E3E3E" FontSize="11.5" LineHeight="15"/>
+         </Canvas>
+        </Grid>
+        <DockPanel Grid.Row="2" ClipToBounds="True">
+         <TextBlock x:Name="SettingsTipBotL" DockPanel.Dock="Left" Text="└" Foreground="#3E3E3E" FontSize="11.5"/>
+         <TextBlock x:Name="SettingsTipBotR" DockPanel.Dock="Right" Text="┘" Foreground="#3E3E3E" FontSize="11.5"/>
+         <TextBlock x:Name="SettingsTipBotRule" Text="────────────────────────────────────────────" Foreground="#3E3E3E" FontSize="11.5" ClipToBounds="True"/>
+        </DockPanel>
+       </Grid>
+       <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="0,0,4,0">
+        <StackPanel x:Name="SettingActions">
+         <StackPanel.Resources>
+          <Style TargetType="Button" BasedOn="{StaticResource EraBtn}">
+           <Setter Property="HorizontalContentAlignment" Value="Left"/>
+           <Setter Property="Padding" Value="12,5"/>
+           <Setter Property="Margin" Value="0,1,6,1"/>
+           <Setter Property="Foreground" Value="#D8D8D8"/>
+          </Style>
+         </StackPanel.Resources>
+         <StackPanel x:Name="PluginActions">
+         <TextBlock x:Name="SettingsHdrPlugin" Text="┏━ ◈ 插件整备 ━━━━━━━━━┓" Foreground="#B8A060" FontSize="12.5" Margin="0,2,0,5" ClipToBounds="True"/>
+         <StackPanel Orientation="Horizontal">
+          <Button x:Name="InstallPlugin" Content="[安装插件]" Foreground="#88DC98"/>
+          <Button x:Name="InstallPluginAuto" Content="[自动]" Padding="5,5" ToolTip="自动定位，再点「安装插件」"/>
+          <Button x:Name="InstallPluginManual" Content="[手动]" Padding="5,5" ToolTip="手动指定位置，再点「安装插件」"/>
+         </StackPanel>
+         <WrapPanel>
+          <Button x:Name="RepairPlugin" Content="[一键修复]" Foreground="#88DC98"/>
+          <Button x:Name="RemovePlugin" Content="[卸载/恢复]" Foreground="#EF8585"/>
+         </WrapPanel>
+         <Button x:Name="TogglePlugin" Content="[停用/恢复引擎]" Foreground="#D0B878"/>
+         <Button x:Name="DownloadPlugin" Content="[下载插件]  ↗ GitHub" Foreground="#88B8EE"/>
+         <WrapPanel>
+          <Button x:Name="CheckPlugins" Content="[环境诊断]" Foreground="#78CECE"/>
+          <Button x:Name="ProblemHelp" Content="[遇到问题]"/>
+         </WrapPanel>
+         <Button x:Name="OpenPlugin" Content="[打开插件目录]"/>
+         </StackPanel>
+         <TextBlock x:Name="SettingsHdrIni" Text="╞═ ◇ 游戏配置 INI ┄┄┄┄┄╡" Foreground="#7EA0B8" FontSize="12.5" Margin="0,12,0,5" ClipToBounds="True"/>
+         <StackPanel Orientation="Horizontal">
+          <TextBlock x:Name="SettingsViewLbl" Text="[配置视图]" Padding="12,5" Foreground="#98A8B8" FontSize="14" VerticalAlignment="Center"/>
+          <Button x:Name="SimpleViewBtn" Content="[简洁版]" Padding="5,5" ToolTip="按功能组快速调节，保留草稿，按 Esc 返回配置终端查看"/>
+          <Button x:Name="DetailedViewBtn" Content="[详细版]" Padding="5,5" ToolTip="逐项查看和编辑完整参数，保留草稿，按 Esc 返回配置终端查看"/>
+         </StackPanel>
+         <Button x:Name="CopyBackups" Content="[恢复副本备份]" Foreground="#7CD0CC" Visibility="Collapsed"/>
+         <StackPanel x:Name="GameActions">
+         <StackPanel Orientation="Horizontal">
+          <Button x:Name="ImportConfig" Content="[导入配置]" Foreground="#96D6A6"/>
+          <Button x:Name="ImportConfigFiles" Content="[文件]" Padding="5,5" ToolTip="选择一份或多份 INI，再点「导入配置」"/>
+          <Button x:Name="ImportConfigFolder" Content="[目录]" Padding="5,5" ToolTip="导入整个文件夹中的插件 INI，再点「导入配置」"/>
+         </StackPanel>
+         <StackPanel Orientation="Horizontal">
+          <Button x:Name="ExportConfig" Content="[导出配置]" Foreground="#9AC4E8"/>
+          <Button x:Name="ExportConfigAll" Content="[全部]" Padding="5,5"/>
+          <Button x:Name="ExportConfigOne" Content="[单个]" Padding="5,5"/>
+         </StackPanel>
+         <WrapPanel x:Name="ExportConfigChoices" Visibility="Collapsed" Margin="10,0,0,2"/>
+         <StackPanel Orientation="Horizontal">
+          <Button x:Name="BackupConfig" Content="[备份配置]" Foreground="#D8C478"/>
+          <Button x:Name="BackupConfigAll" Content="[全部]" Padding="5,5"/>
+          <Button x:Name="BackupConfigOne" Content="[单个]" Padding="5,5"/>
+         </StackPanel>
+         <WrapPanel x:Name="BackupConfigChoices" Visibility="Collapsed" Margin="10,0,0,2"/>
+         <Button x:Name="RestoreConfig" Content="[恢复备份]" Foreground="#7CD0CC"/>
+         <TextBlock x:Name="SettingsHdrLogs" Text="╭─ ✦ 日志与反馈 ───────╮" Foreground="#9A96C4" FontSize="12.5" Margin="0,12,0,5" ClipToBounds="True"/>
+         <StackPanel Orientation="Horizontal">
+          <Button x:Name="PackLogs" Content="[打包日志]" Foreground="#C8B4EC"/>
+          <Button x:Name="PackLogsAuto" Content="[自动]" Padding="5,5" ToolTip="自动定位，再点「打包日志」"/>
+          <Button x:Name="PackLogsManual" Content="[手动]" Padding="5,5" ToolTip="手动指定位置，再点「打包日志」"/>
+         </StackPanel>
+         <Button x:Name="SendLogs" Content="[发送日志]  ↗ GitHub" Foreground="#88B8EE"/>
+         </StackPanel>
+        </StackPanel>
+       </ScrollViewer>
+      </DockPanel>
+
+      <TextBlock x:Name="SettingsRailMid" Grid.Column="1" Foreground="#2E2E2E" FontSize="13" LineHeight="13" ClipToBounds="True" IsHitTestVisible="False"/>
+
+      <!-- 右栏：仪式装饰剧场 + 状态标题条 + 报告/备份区 -->
+      <DockPanel Grid.Column="2" Margin="12,0,0,0">
+       <!-- 动态纯字符仪式装饰舞台（欢迎/感谢安装/安详离开/雷达/保险箱/倒带等） -->
+       <Border x:Name="SettingsDecorHost" DockPanel.Dock="Top" Background="#050505" Padding="6,4" Margin="0,0,0,8">
+        <StackPanel x:Name="SettingsDecorContent"/>
+       </Border>
+
+       <!-- 状态标题行 -->
+       <DockPanel DockPanel.Dock="Top" Margin="0,0,0,4">
+        <Button x:Name="CopySettingsReportBtn" DockPanel.Dock="Right" Style="{StaticResource EraBtn}"
+         Content="[复制报告]" Foreground="#90A4B4" FontSize="12" Padding="6,1" Margin="8,0,0,0" VerticalAlignment="Center"
+         ToolTip="复制当前右侧报告内容到剪贴板"/>
+        <TextBlock x:Name="SettingsStatePill" DockPanel.Dock="Right" Text="⟦ 待命 ⟧" Foreground="#70C070" FontSize="12" VerticalAlignment="Center" Margin="8,0,0,0"/>
+        <TextBlock x:Name="SettingsBusyWave" DockPanel.Dock="Right" Text="" Foreground="#78CECE" FontSize="12" VerticalAlignment="Center" Visibility="Collapsed"/>
+        <TextBlock x:Name="SettingsStatusLead" DockPanel.Dock="Left" Text="▸ " Foreground="#B89030" FontSize="14" FontWeight="Bold" VerticalAlignment="Center"/>
+        <TextBlock x:Name="SettingsStatus" TextWrapping="Wrap" Foreground="#FFD700" FontSize="15" FontWeight="Bold" VerticalAlignment="Center" Text="操作说明"/>
+       </DockPanel>
+       <TextBlock x:Name="SettingsStatusRule" DockPanel.Dock="Top" Text="┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄"
+        Foreground="#2E2E2E" FontSize="11" Height="12" LineHeight="12" Margin="0,0,0,6" ClipToBounds="True"/>
+
+       <Button x:Name="ApplyImport" Content="▪▫■ [备份并导入游戏] ■▫▪" Visibility="Collapsed" DockPanel.Dock="Bottom"
+        Style="{StaticResource EraBtn}" Background="#1E1A0B" Foreground="#FFD700" FontWeight="Bold" Margin="0,8,0,0" Padding="10,6" HorizontalAlignment="Left"/>
+       <Button x:Name="BackToBackups" Content="◄ [返回备份列表]" Visibility="Collapsed" DockPanel.Dock="Top"
+        Style="{StaticResource EraBtn}" HorizontalAlignment="Left" Foreground="#92BFFF" Margin="0,0,0,6" Padding="4,2"/>
+       <Grid>
+        <Grid.ColumnDefinitions>
+         <ColumnDefinition Width="Auto"/>
+         <ColumnDefinition Width="*"/>
+        </Grid.ColumnDefinitions>
+        <ScrollViewer x:Name="BackupScroll" Grid.ColumnSpan="2" Visibility="Collapsed" VerticalScrollBarVisibility="Auto">
+         <StackPanel x:Name="BackupRows"/>
+        </ScrollViewer>
+        <Border x:Name="Diagnosis" Visibility="Collapsed" Width="232" Margin="0,0,10,0"
+         Background="#0A0E10" BorderBrush="#2A4A4C" BorderThickness="1" Padding="10,8">
+         <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+          <StackPanel>
+           <TextBlock x:Name="DiagHeader" Text="┏━ ◈ 环境诊断 · 本次检查" Foreground="#78CECE" FontSize="13" FontWeight="Bold"/>
+           <TextBlock x:Name="DiagRule" Text="┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄" Foreground="#284044" FontSize="10.5" Margin="0,4,0,6" ClipToBounds="True"/>
+           <TextBlock x:Name="Evidence" TextWrapping="Wrap" Foreground="#DBDBDB" Margin="0,2,0,8" FontSize="12.5" LineHeight="20"/>
+           <TextBlock x:Name="DiagRule2" Text="┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄" Foreground="#284044" FontSize="10.5" Margin="0,0,0,6" ClipToBounds="True"/>
+           <TextBlock x:Name="DiagScopeHint" Text="这里只检查文件和运行状态，实际功能需在游戏中验证。" TextWrapping="Wrap" Foreground="#CCCCCC" FontSize="12" LineHeight="18"/>
+           <Button x:Name="ExportDiagnosis" Content="⟦ 导出诊断记录 ⟧" Style="{StaticResource EraBtn}"
+            Background="#10282A" Foreground="#7CD0CC" FontWeight="Bold" FontSize="13"
+            Padding="10,5" Margin="0,10,0,8" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"/>
+           <Border x:Name="DiagPrivacyBox" Background="#1D160A" BorderBrush="#6B5420" BorderThickness="1" Padding="8,5" Margin="0,0,0,8">
+            <TextBlock x:Name="DiagPrivacyText" Text="⚠ TXT 可能含本机路径，分享前请检查。" TextWrapping="Wrap" FontSize="11.5" LineHeight="17" Foreground="#E8C060"/>
+           </Border>
+           <TextBlock x:Name="DiagFooterNote" Text="退出游戏后可停用、恢复或卸载，保留个人数据。" TextWrapping="Wrap" FontSize="11.5" LineHeight="17" Foreground="#9A9A9A"/>
+          </StackPanel>
+         </ScrollViewer>
+        </Border>
+        <TextBox Grid.Column="1" x:Name="SettingsReport" IsReadOnly="True" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto"
+         Background="#070707" Foreground="#CDCDCD" BorderBrush="#2E2E2E" BorderThickness="1" CaretBrush="#FFD700"
+         SelectionBrush="#2A2410" Padding="12,10" FontSize="13"
+         FontFamily="{Binding FontFamily, RelativeSource={RelativeSource AncestorType=Window}}"/>
+       </Grid>
+      </DockPanel>
+     </Grid>
+    </Grid>
+    </Grid>
+
+    <TextBlock x:Name="SettingsRailR" Grid.Column="2" Foreground="#444444" FontSize="13" LineHeight="13" ClipToBounds="True" IsHitTestVisible="False"/>
+   </Grid>
+
+   <!-- 底栏上分隔线：╠══...══╣ -->
+   <DockPanel Grid.Row="4" ClipToBounds="True" Margin="4,0,4,0">
+    <TextBlock x:Name="BotMidRailL" DockPanel.Dock="Left" Text="╠" Foreground="#444444" FontSize="13"/>
+    <TextBlock x:Name="BotMidRailR" DockPanel.Dock="Right" Text="╣" Foreground="#444444" FontSize="13"/>
+    <TextBlock x:Name="BotMidRailM" Text="════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════"
+     Foreground="#444444" FontSize="13" ClipToBounds="True"/>
+   </DockPanel>
+
+   <!-- 设置终端底栏：纯字符氛围台词 + 演出预览切换 -->
+   <Grid x:Name="SettingsFooterBar" Grid.Row="5" Background="#000000" Margin="4,0,4,0" Visibility="Collapsed">
+    <Grid.ColumnDefinitions>
+     <ColumnDefinition Width="Auto"/>
+     <ColumnDefinition Width="*"/>
+     <ColumnDefinition Width="Auto"/>
+    </Grid.ColumnDefinitions>
+    <TextBlock x:Name="SettingsFtrL" Grid.Column="0" Text="║ " Foreground="#444444" FontSize="13" VerticalAlignment="Center"/>
+    <DockPanel Grid.Column="1" Margin="4,3,4,3">
+     <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Margin="8,0,0,0">
+      <Button x:Name="SettingsFrontendPreviewBtn" Style="{StaticResource EraBtn}" Content="⟨▸ 预览前端⟩" Foreground="#78D8D8" FontSize="12.5" Padding="5,1" Margin="0,0,6,0"
+       ToolTip="未安装插件时可临时解锁配置终端预览样式，不改动游戏文件"/>
+      <Button x:Name="SettingsHelpBtn" Style="{StaticResource EraBtn}" Content="[操作说明]" Foreground="#949494" FontSize="12.5" Padding="4,1"/>
+     </StackPanel>
+     <TextBlock x:Name="SettingsSetPrompt" DockPanel.Dock="Left" Text="⟦SET⟧ ▸ " Foreground="#B89030" FontWeight="Bold" FontSize="12.5" VerticalAlignment="Center"/>
+     <TextBlock x:Name="SettingsFlavorStrip" Text="选好右侧模式后点击左侧操作按钮执行 · 按 Esc 返回配置终端"
+      Foreground="#8A8A8A" FontSize="12.5" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+    </DockPanel>
+    <TextBlock x:Name="SettingsFtrR" Grid.Column="2" Text=" ║" Foreground="#444444" FontSize="13" VerticalAlignment="Center"/>
+   </Grid>
+
+   <!-- 底栏：经典 Emuera 纯文本命令行（两侧 ║ 随提示行高度自适应延展） -->
+   <Grid x:Name="FooterBar" Grid.Row="5" Background="#000000" Margin="4,0,4,0">
+    <Grid.ColumnDefinitions>
+     <ColumnDefinition Width="Auto"/>
+     <ColumnDefinition Width="*"/>
+     <ColumnDefinition Width="Auto"/>
+    </Grid.ColumnDefinitions>
+    <Canvas Grid.Column="0" Width="16" ClipToBounds="True" IsHitTestVisible="False">
+     <TextBlock x:Name="FtrRailL" Foreground="#444444" FontSize="13" LineHeight="13"/>
+    </Canvas>
+    <StackPanel Grid.Column="1" Margin="2,0,2,0">
+     <Border x:Name="CmdEchoHost" Background="#0E0E0E" BorderBrush="#262626" BorderThickness="0,0,0,1" Padding="6,3" Visibility="Collapsed">
+      <TextBlock x:Name="CmdEchoBar" FontSize="12" TextTrimming="CharacterEllipsis"/>
+     </Border>
+     <TextBlock x:Name="RecentResult" Margin="6,3,6,1" FontSize="13" Visibility="Collapsed" TextTrimming="CharacterEllipsis"/>
+     <DockPanel Margin="4,3,4,3">
+      <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Margin="8,0,0,0">
+       <Button x:Name="CmdRun" Style="{StaticResource EraBtn}" Content="⟦执行⟧" Foreground="#FFD700" FontWeight="Bold" FontSize="13" Padding="6,0" Margin="0,0,4,0"/>
+       <Button x:Name="CmdClear" Style="{StaticResource EraBtn}" Content="[清空]" Foreground="#808080" FontSize="13" Padding="4,0"/>
+      </StackPanel>
+      <TextBlock x:Name="CmdPromptText" DockPanel.Dock="Left" Text="⟦CMD⟧ ▸ " Foreground="#FFD700" FontWeight="Bold" FontSize="13" VerticalAlignment="Center"/>
+      <Grid>
+       <TextBlock x:Name="CmdHint"
+        Text="输入编号执行/开关功能 · 01 3 切换档位 · 输入关键词模糊/近义搜索 · help 查看指令"
+        Foreground="#5A5A5A" FontSize="13" VerticalAlignment="Center" IsHitTestVisible="False" TextTrimming="CharacterEllipsis"/>
+       <TextBox x:Name="CmdInput" Background="Transparent" Foreground="#E8E8E8" CaretBrush="#FFD700"
+        BorderThickness="0" VerticalContentAlignment="Center" FontSize="13"
+        FontFamily="{Binding FontFamily, RelativeSource={RelativeSource AncestorType=Window}}"
+        AutomationProperties.Name="命令与搜索输入"/>
+      </Grid>
+     </DockPanel>
+    </StackPanel>
+    <Canvas Grid.Column="2" Width="16" ClipToBounds="True" IsHitTestVisible="False">
+     <TextBlock x:Name="FtrRailR" Canvas.Right="0" Foreground="#444444" FontSize="13" LineHeight="13"/>
+    </Canvas>
+   </Grid>
+
+   <!-- 底边：纯字符双线框 ╚══...══╝ -->
+   <DockPanel Grid.Row="6" ClipToBounds="True" Margin="4,0,4,2">
+    <TextBlock x:Name="BotRailL" DockPanel.Dock="Left" Text="╚" Foreground="#444444" FontSize="13"/>
+    <TextBlock x:Name="BotRailR" DockPanel.Dock="Right" Text="╝" Foreground="#444444" FontSize="13"/>
+    <TextBlock x:Name="BotRailM" Text="════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════"
+     Foreground="#444444" FontSize="13" ClipToBounds="True"/>
+   </DockPanel>
+
+   <!-- 覆盖/待启动态静态水印框（限定在中部三栏右下角，绝不压住文字或上下双线框） -->
+   <Grid x:Name="OverrideCorners" Grid.Row="3" Margin="18,4,18,6" IsHitTestVisible="False" Visibility="Collapsed">
+    <Grid x:Name="WatermarkFrame" Width="162" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,10,4" Opacity="0.34" TextElement.Foreground="#FF5555">
+     <Grid.RowDefinitions>
+      <RowDefinition Height="Auto"/>
+      <RowDefinition Height="Auto"/>
+      <RowDefinition Height="Auto"/>
+      <RowDefinition Height="Auto"/>
+     </Grid.RowDefinitions>
+     <DockPanel Grid.Row="0" ClipToBounds="True">
+      <TextBlock x:Name="WatermarkTitle" DockPanel.Dock="Left" Text="┌─ OVERRIDE " FontSize="11"/>
+      <TextBlock DockPanel.Dock="Right" Text="┐" FontSize="11"/>
+      <TextBlock Text="────────────────────" FontSize="11"/>
+     </DockPanel>
+     <DockPanel Grid.Row="1">
+      <TextBlock DockPanel.Dock="Left" Text="│ " FontSize="11"/>
+      <TextBlock DockPanel.Dock="Right" Text=" │" FontSize="11"/>
+      <TextBlock x:Name="WatermarkLine1" Text="DEFAULTS ONLY" FontSize="11" HorizontalAlignment="Center"/>
+     </DockPanel>
+     <DockPanel Grid.Row="2">
+      <TextBlock DockPanel.Dock="Left" Text="│ " FontSize="11"/>
+      <TextBlock DockPanel.Dock="Right" Text=" │" FontSize="11"/>
+      <TextBlock x:Name="WatermarkLine2" Text="USER INI SAFE" FontSize="11" HorizontalAlignment="Center"/>
+     </DockPanel>
+     <DockPanel Grid.Row="3" ClipToBounds="True">
+      <TextBlock DockPanel.Dock="Left" Text="└" FontSize="11"/>
+      <TextBlock DockPanel.Dock="Right" Text="┘" FontSize="11"/>
+      <TextBlock Text="────────────────────" FontSize="11"/>
+     </DockPanel>
+    </Grid>
+   </Grid>
+
+   <!-- 静态 CRT 扫描线叠层（不参与命中） -->
+   <Rectangle x:Name="CrtOverlay" Grid.RowSpan="7" IsHitTestVisible="False" Visibility="Collapsed"/>
+
+   <!-- 事件级屏幕扫光与行内绝对定位浮字层（不参与命中） -->
+   <Canvas x:Name="SweepOverlay" Grid.RowSpan="7" IsHitTestVisible="False" ClipToBounds="True">
+    <Rectangle x:Name="SweepLine" Opacity="0" IsHitTestVisible="False"/>
+   </Canvas>
+   <Canvas x:Name="ToastOverlay" Grid.RowSpan="7" IsHitTestVisible="False" ClipToBounds="True"/>
+
+   <!-- 左上角终端折叠切换菜单（点击空白或 Esc 收起，提供三页直达跳转） -->
+   <Grid x:Name="TerminalNavOverlay" Grid.RowSpan="7" Background="#01000000" Visibility="Collapsed">
+    <Border x:Name="TerminalNavCard" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="14,38,0,0"
+     MinWidth="318" Background="#090909" BorderBrush="#585028" BorderThickness="1" Padding="0">
+     <StackPanel>
+      <DockPanel x:Name="TerminalNavHead" Background="#121008" Margin="0,0,0,4">
+       <TextBlock x:Name="TerminalNavTopTag" DockPanel.Dock="Right" Text=" ⟦ 3 页直达 ⟧ " Foreground="#8E8E8E" FontSize="11" VerticalAlignment="Center" Margin="8,3,6,3"/>
+       <TextBlock x:Name="TerminalNavTopTitle" Text="┏━ ◈ 页面导航 · TERMINAL" Foreground="#FFD700" FontSize="12" FontWeight="Bold" VerticalAlignment="Center" Margin="8,3,0,3"/>
+      </DockPanel>
+      <StackPanel x:Name="TerminalNavItems" Margin="6,2,6,6"/>
+     </StackPanel>
+    </Border>
+   </Grid>
+
+   <!-- 纯字符「查看改动」弹窗：╔═ ◈ □ 本次改动清单 □ ◈ ═╗（四态主题适配 + 快捷保存入口） -->
+   <Grid x:Name="DiffOverlay" KeyboardNavigation.TabNavigation="Cycle" KeyboardNavigation.ControlTabNavigation="Cycle" Grid.RowSpan="7" Background="#DC000000" Visibility="Collapsed">
+    <Grid x:Name="DiffCard" MaxWidth="740" MinWidth="480" VerticalAlignment="Center" Background="#0B0A05" Margin="18">
+     <Grid.RowDefinitions>
+      <RowDefinition Height="Auto"/>
+      <RowDefinition Height="*"/>
+      <RowDefinition Height="Auto"/>
+     </Grid.RowDefinitions>
+     <DockPanel Grid.Row="0" ClipToBounds="True">
+      <TextBlock x:Name="DiffTopL" DockPanel.Dock="Left" Text="╔═ " Foreground="#A08230" FontSize="15"/>
+      <TextBlock x:Name="DiffTitle" DockPanel.Dock="Left" Text="◈ □ 本次改动清单 □ ◈" Foreground="#FFD700" FontSize="15" FontWeight="Bold"/>
+      <TextBlock x:Name="DiffTopR" DockPanel.Dock="Right" Text="╗" Foreground="#A08230" FontSize="15"/>
+      <TextBlock x:Name="DiffTopTag" DockPanel.Dock="Right" Text=" ⟦ 900 改动 ⟧ " Foreground="#FFD700" FontSize="12" VerticalAlignment="Center"/>
+      <TextBlock x:Name="DiffTopM" Text=" ════════════════════════════════════════════════════════════════════════════════════════════════" Foreground="#A08230" FontSize="15" ClipToBounds="True"/>
+     </DockPanel>
+     <Grid Grid.Row="1">
+      <Grid.ColumnDefinitions>
+       <ColumnDefinition Width="Auto"/>
+       <ColumnDefinition Width="*"/>
+       <ColumnDefinition Width="Auto"/>
+      </Grid.ColumnDefinitions>
+      <Canvas Grid.Column="0" Width="15" ClipToBounds="True" IsHitTestVisible="False">
+       <TextBlock x:Name="DiffRailL" Foreground="#A08230" FontSize="15" LineHeight="15"/>
+      </Canvas>
+      <StackPanel Grid.Column="1" Margin="16,10,16,10">
+       <TextBlock x:Name="DiffNotice" Text="普通改动用 [903] 保存。" Foreground="#E8A040" FontSize="12.5" TextWrapping="Wrap" Margin="0,0,0,8"/>
+       <ScrollViewer MaxHeight="340" VerticalScrollBarVisibility="Auto">
+        <StackPanel x:Name="DiffList"/>
+       </ScrollViewer>
+       <TextBlock x:Name="DiffSep" Text="┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄" Foreground="#3C3216" FontSize="11" Margin="0,10,0,8" ClipToBounds="True"/>
+       <DockPanel>
+        <WrapPanel DockPanel.Dock="Right" HorizontalAlignment="Right">
+         <Button x:Name="DiffSave" Visibility="Collapsed" Style="{StaticResource EraBtn}" Content="⟦ 903 备份并保存 ⟧"
+          Background="#142E1B" Foreground="#88E098" FontWeight="Bold" FontSize="13" Padding="10,4" Margin="0,0,8,0"/>
+         <Button x:Name="DiffClose" Style="{StaticResource EraBtn}" Content="⟦ 0 返回继续调整 ⟧"
+          Background="#28220E" Foreground="#FFD700" FontSize="13" Padding="10,4"/>
+        </WrapPanel>
+        <TextBlock x:Name="DiffCount" Foreground="#8E8E8E" VerticalAlignment="Center" FontSize="13"/>
+       </DockPanel>
+      </StackPanel>
+      <Canvas Grid.Column="2" Width="15" ClipToBounds="True" IsHitTestVisible="False">
+       <TextBlock x:Name="DiffRailR" Canvas.Right="0" Foreground="#A08230" FontSize="15" LineHeight="15"/>
+      </Canvas>
+     </Grid>
+     <DockPanel Grid.Row="2" ClipToBounds="True">
+      <TextBlock x:Name="DiffBotL" DockPanel.Dock="Left" Text="╚" Foreground="#A08230" FontSize="15"/>
+      <TextBlock x:Name="DiffBotR" DockPanel.Dock="Right" Text="╝" Foreground="#A08230" FontSize="15"/>
+      <TextBlock x:Name="DiffBotM" Text="════════════════════════════════════════════════════════════════════════════════════════════════" Foreground="#A08230" FontSize="15" ClipToBounds="True"/>
+     </DockPanel>
+    </Grid>
+   </Grid>
+
+   <!-- 纯字符「日志占用与异常现场」弹层（四态主题适配，替代素颜系统窗与白底 ComboBox） -->
+   <Grid x:Name="EvidenceOverlay" KeyboardNavigation.TabNavigation="Cycle" KeyboardNavigation.ControlTabNavigation="Cycle" Grid.RowSpan="7" Background="#DC000000" Visibility="Collapsed">
+    <Grid x:Name="EvidenceCard" MaxWidth="860" MinWidth="540" MaxHeight="680" VerticalAlignment="Center" Background="#080B0E" Margin="18">
+     <Grid.RowDefinitions>
+      <RowDefinition Height="Auto"/>
+      <RowDefinition Height="*"/>
+      <RowDefinition Height="Auto"/>
+      <RowDefinition Height="Auto"/>
+     </Grid.RowDefinitions>
+     <DockPanel Grid.Row="0" ClipToBounds="True">
+      <TextBlock x:Name="EvidenceTopL" DockPanel.Dock="Left" Text="╔═ " Foreground="#3C7E82" FontSize="15"/>
+      <TextBlock x:Name="EvidenceTitle" DockPanel.Dock="Left" Text="◈ □ 日志占用与异常现场 □ ◈" Foreground="#7CD0CC" FontSize="15" FontWeight="Bold"/>
+      <TextBlock x:Name="EvidenceTopR" DockPanel.Dock="Right" Text="╗" Foreground="#3C7E82" FontSize="15"/>
+      <TextBlock x:Name="EvidenceTopTag" DockPanel.Dock="Right" Text=" ⟦ 现场档案 ⟧ " Foreground="#7CD0CC" FontSize="12" VerticalAlignment="Center"/>
+      <TextBlock x:Name="EvidenceTopM" Text=" ════════════════════════════════════════════════════════════════════════════════════════════════════════" Foreground="#3C7E82" FontSize="15" ClipToBounds="True"/>
+     </DockPanel>
+     <Grid Grid.Row="1">
+      <Grid.ColumnDefinitions>
+       <ColumnDefinition Width="Auto"/>
+       <ColumnDefinition Width="*"/>
+       <ColumnDefinition Width="Auto"/>
+      </Grid.ColumnDefinitions>
+      <Canvas Grid.Column="0" Width="15" ClipToBounds="True" IsHitTestVisible="False">
+       <TextBlock x:Name="EvidenceRailL" Foreground="#3C7E82" FontSize="15" LineHeight="15"/>
+      </Canvas>
+      <ScrollViewer x:Name="EvidenceScroll" Grid.Column="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+       <StackPanel Margin="14,10,14,8">
+        <Border x:Name="EvidenceBinBar" Background="#0D1216" BorderBrush="#26343A" BorderThickness="1" Padding="10,5" Margin="0,0,0,10">
+         <DockPanel>
+          <TextBlock x:Name="EvidenceSessionTag" DockPanel.Dock="Right" Text="" Foreground="#7CD0CC" FontSize="12" FontWeight="Bold" VerticalAlignment="Center" Margin="10,0,0,0"/>
+          <TextBlock x:Name="EvidenceBinText" Text="▸ 目标目录：-" Foreground="#A8D0F0" FontSize="12.5" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
+         </DockPanel>
+        </Border>
+
+        <TextBlock x:Name="EvidenceUsageHdr" Text="┏━ ◈ 磁盘日志占用 · QUOTA ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━" Foreground="#7CD0CC" FontSize="12.5" FontWeight="Bold" Margin="0,0,0,6" ClipToBounds="True"/>
+        <Border x:Name="EvidenceUsageBox" Background="#0B1014" BorderBrush="#243238" BorderThickness="1" Padding="10,7" Margin="0,0,0,12">
+         <StackPanel x:Name="EvidenceUsageRows"/>
+        </Border>
+
+        <TextBlock x:Name="EvidenceIncHdr" Text="┏━ ◇ 保全异常现场 · INCIDENTS ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━" Foreground="#FFD700" FontSize="12.5" FontWeight="Bold" Margin="0,0,0,6" ClipToBounds="True"/>
+        <Border x:Name="EvidenceInfoBar" Background="#141108" BorderBrush="#B89030" BorderThickness="2,0,0,0" Padding="10,6" Margin="0,0,0,8">
+         <TextBlock x:Name="EvidenceInfoText" Text="正在核对本地现场…" Foreground="#E8C878" FontSize="12.5" TextWrapping="Wrap" LineHeight="19"/>
+        </Border>
+        <Border x:Name="EvidenceListBox" Background="#0A0E12" BorderBrush="#243238" BorderThickness="1" Padding="6,4" Margin="0,0,0,8">
+         <ScrollViewer MaxHeight="142" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+          <StackPanel x:Name="EvidenceIncidentList"/>
+         </ScrollViewer>
+        </Border>
+        <Border x:Name="EvidenceSummaryBox" Background="#0C1116" BorderBrush="#243238" BorderThickness="1" Padding="12,8">
+         <StackPanel>
+          <TextBlock x:Name="EvidenceSummaryHdr" Text="▸ 选中现场摘要 · SESSION" Foreground="#7E98A8" FontSize="11.5" FontWeight="Bold" Margin="0,0,0,4"/>
+          <TextBlock x:Name="EvidenceSummaryText" Text="选择上方保全现场后显示本局摘要。" Foreground="#D4DCE2" FontSize="13" TextWrapping="Wrap" LineHeight="20"/>
+         </StackPanel>
+        </Border>
+       </StackPanel>
+      </ScrollViewer>
+      <Canvas Grid.Column="2" Width="15" ClipToBounds="True" IsHitTestVisible="False">
+       <TextBlock x:Name="EvidenceRailR" Canvas.Right="0" Foreground="#3C7E82" FontSize="15" LineHeight="15"/>
+      </Canvas>
+     </Grid>
+     <Grid Grid.Row="2">
+      <Grid.ColumnDefinitions>
+       <ColumnDefinition Width="Auto"/>
+       <ColumnDefinition Width="*"/>
+       <ColumnDefinition Width="Auto"/>
+      </Grid.ColumnDefinitions>
+      <Canvas Grid.Column="0" Width="15" ClipToBounds="True" IsHitTestVisible="False">
+       <TextBlock x:Name="EvidenceFootRailL" Foreground="#3C7E82" FontSize="15" LineHeight="15"/>
+      </Canvas>
+      <StackPanel Grid.Column="1" Margin="14,2,14,10">
+       <TextBlock x:Name="EvidenceSep" Text="┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄" Foreground="#243438" FontSize="11" Margin="0,2,0,8" ClipToBounds="True"/>
+       <DockPanel>
+        <Button x:Name="EvidenceCloseBtn" DockPanel.Dock="Right" Style="{StaticResource EraBtn}" Content="⟦ 0 返回 ⟧"
+         Background="#1A2228" Foreground="#E2E8EE" FontSize="13" Padding="10,4" Margin="8,0,0,0"/>
+        <WrapPanel x:Name="EvidenceActions" VerticalAlignment="Center">
+         <Button x:Name="EvidenceRefreshBtn" Style="{StaticResource EraBtn}" Content="[刷新占用与现场]" Foreground="#7CD0CC" FontSize="13" Padding="8,4" Margin="0,0,8,0"/>
+         <Button x:Name="EvidenceExportBtn" Style="{StaticResource EraBtn}" Content="[导出所选现场]" Foreground="#FFD700" FontSize="13" Padding="8,4" Margin="0,0,8,0"/>
+         <Button x:Name="EvidenceRemoveBtn" Style="{StaticResource EraBtn}" Content="[释放所选现场]" Foreground="#EF8585" FontSize="13" Padding="8,4" Margin="0,0,8,0"/>
+        </WrapPanel>
+       </DockPanel>
+      </StackPanel>
+      <Canvas Grid.Column="2" Width="15" ClipToBounds="True" IsHitTestVisible="False">
+       <TextBlock x:Name="EvidenceFootRailR" Canvas.Right="0" Foreground="#3C7E82" FontSize="15" LineHeight="15"/>
+      </Canvas>
+     </Grid>
+     <DockPanel Grid.Row="3" ClipToBounds="True">
+      <TextBlock x:Name="EvidenceBotL" DockPanel.Dock="Left" Text="╚" Foreground="#3C7E82" FontSize="15"/>
+      <TextBlock x:Name="EvidenceBotR" DockPanel.Dock="Right" Text="╝" Foreground="#3C7E82" FontSize="15"/>
+      <TextBlock x:Name="EvidenceBotM" Text="════════════════════════════════════════════════════════════════════════════════════════════════════════" Foreground="#3C7E82" FontSize="15" ClipToBounds="True"/>
+     </DockPanel>
+    </Grid>
+   </Grid>
+
+   <!-- 纯字符「天堂之门」大红按钮最终确认弹窗：外圈平和逆时针巡航框 + 内层 ╔══╗║╚══╝（支持进入覆盖红 / 解除覆盖绿 / 未识别冷灰 / 东京晴夜） -->
+   <Grid x:Name="RedOverlay" KeyboardNavigation.TabNavigation="Cycle" KeyboardNavigation.ControlTabNavigation="Cycle" Grid.RowSpan="7" Background="#DC080202" Visibility="Collapsed">
+    <Grid MaxWidth="804" VerticalAlignment="Center" Margin="10">
+     <local:RedMarqueeFrame x:Name="RedModalFrame" Variant="Calm" Direction="-1" AllowScroll="True"
+      IsHot="{Binding IsMouseOver, ElementName=RedConfirmBtn}"
+      Animate="{Binding RedFrameAnimated, RelativeSource={RelativeSource AncestorType=Window}}"/>
+     <Grid x:Name="RedModalCard" Background="#120303" Margin="14">
+      <Grid.RowDefinitions>
+       <RowDefinition Height="Auto"/>
+       <RowDefinition Height="*"/>
+       <RowDefinition Height="Auto"/>
+      </Grid.RowDefinitions>
+      <DockPanel Grid.Row="0" ClipToBounds="True">
+       <TextBlock x:Name="RedTopL" DockPanel.Dock="Left" Text="╔═ " Foreground="#B82C2C" FontSize="15"/>
+       <TextBlock x:Name="RedModalTitle" DockPanel.Dock="Left" Text="⚠ □ [666] 紧急救援 □ ⚠" Foreground="#F06060" FontSize="15" FontWeight="Bold"/>
+       <TextBlock x:Name="RedTopR" DockPanel.Dock="Right" Text="╗" Foreground="#B82C2C" FontSize="15"/>
+       <TextBlock x:Name="RedTopTag" DockPanel.Dock="Right" Text=" ⟦ 666 救援 ⟧ " Foreground="#F06060" FontSize="12" VerticalAlignment="Center"/>
+       <TextBlock x:Name="RedTopM" Text=" ════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════" Foreground="#B82C2C" FontSize="15" ClipToBounds="True"/>
+      </DockPanel>
+      <Grid Grid.Row="1">
+       <Grid.ColumnDefinitions>
+        <ColumnDefinition Width="Auto"/>
+        <ColumnDefinition Width="*"/>
+        <ColumnDefinition Width="Auto"/>
+       </Grid.ColumnDefinitions>
+       <!-- Decorative rails must not contribute their 90 lines to the dialog height. -->
+       <Canvas Grid.Column="0" Width="15" ClipToBounds="True" IsHitTestVisible="False">
+        <TextBlock x:Name="RedRailL" Foreground="#B82C2C" FontSize="15" LineHeight="15"/>
+       </Canvas>
+       <DockPanel Grid.Column="1">
+        <Border x:Name="RescueProgress" DockPanel.Dock="Top" Margin="16,8,16,0" Padding="10,6"
+         Background="#24160A" BorderBrush="#8A5E24" BorderThickness="1" Visibility="Collapsed">
+         <DockPanel>
+          <Button x:Name="StopRescueRead" DockPanel.Dock="Right" Style="{StaticResource EraBtn}" Content="⟦ 取消读取 ⟧" Foreground="#FFE080" Padding="8,2" Margin="8,0,0,0"/>
+          <TextBlock x:Name="RescueStep" Foreground="#FFE080" FontSize="12.5" VerticalAlignment="Center" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite"/>
+         </DockPanel>
+        </Border>
+        <ScrollViewer AutomationProperties.Name="救援详情与操作" x:Name="RedBody" Grid.Column="1" VerticalScrollBarVisibility="Auto">
+        <StackPanel Margin="16,10,16,10">
+         <Border x:Name="RedKaomojiBox" Background="#1C0808" BorderBrush="#6E2828" BorderThickness="2,0,0,0" Padding="10,5" Margin="0,0,0,9">
+          <TextBlock x:Name="RedKaomoji" Text="(｀・ω・´)ゞ 别慌，先稳住现场——这里只做临时默认隔离，绝不改写你的个人 INI！"
+           Foreground="#F2C89B" FontSize="12.5" TextWrapping="Wrap" LineHeight="19"/>
+         </Border>
+         <StackPanel x:Name="RedBlockHost" Visibility="Collapsed" Margin="0,0,0,4"/>
+         <StackPanel x:Name="RedAdvisoryHost" Visibility="Collapsed" Margin="0,0,0,4"/>
+         <TextBlock x:Name="RedModalLead" TextWrapping="Wrap" Margin="0,0,0,10" Foreground="#DCBBBB" FontSize="13" LineHeight="21"/>
+         <TextBox x:Name="RedReport" AutomationProperties.Name="检查与反馈结果" AutomationProperties.LiveSetting="Polite"
+          IsReadOnly="True" Visibility="Collapsed" TextWrapping="Wrap" MaxHeight="245" VerticalScrollBarVisibility="Auto"
+          Background="#170D11" Foreground="#EEE0DF" BorderBrush="#5C2626" BorderThickness="1" CaretBrush="#FFD700"
+          Padding="10,8" Margin="0,0,0,8" FontSize="12.5"
+          FontFamily="{Binding FontFamily, RelativeSource={RelativeSource AncestorType=Window}}"/>
+         <Border x:Name="RedScope" Visibility="Collapsed" Background="#1A0B0B" BorderBrush="#5C2626" BorderThickness="1" Padding="10,8" Margin="0,0,0,8">
+          <WrapPanel VerticalAlignment="Center">
+           <ComboBox x:Name="RedScenario" AutomationProperties.Name="确认正常的场景" MinWidth="170" Margin="0,0,10,0" SelectedIndex="-1">
+            <ComboBoxItem>启动至主菜单</ComboBoxItem><ComboBoxItem>单机驾驶</ComboBoxItem>
+            <ComboBoxItem>联机房主</ComboBoxItem><ComboBoxItem>联机客机</ComboBoxItem><ComboBoxItem>保存与读档</ComboBoxItem>
+           </ComboBox>
+           <Button x:Name="RedNormal" Style="{StaticResource EraBtn}" Content="⟦ 这次玩起来正常 · 保存所选场景的个人配置 ⟧" Foreground="#FFD700" Background="#2A1E0C" Padding="10,5"/>
+          </WrapPanel>
+         </Border>
+         <TextBlock x:Name="RedSep1" Text="┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄" Foreground="#4A1C1C" FontSize="11" Margin="0,0,0,7" ClipToBounds="True"/>
+         <TextBlock x:Name="RedSection1Title" TextWrapping="Wrap" Text="■ 救援说明 · 当场生效（不改动个人配置）" Foreground="#FFD700" FontSize="13" FontWeight="Bold"/>
+         <TextBlock x:Name="RedPolicyNote"
+          Foreground="#C8C8C8" FontSize="13" Margin="0,3,0,10" TextWrapping="Wrap" LineHeight="20"/>
+         <TextBlock x:Name="RedSep2" Text="┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄" Foreground="#4A1C1C" FontSize="11" Margin="0,0,0,7" ClipToBounds="True"/>
+         <TextBlock x:Name="RedSection2Title" TextWrapping="Wrap" FontSize="13" FontWeight="Bold"/>
+         <TextBlock x:Name="RedSection2Note" FontSize="13" Margin="0,4,0,8" TextWrapping="Wrap" LineHeight="21"/>
+         <WrapPanel Margin="0,2,0,8">
+          <Button x:Name="RedVisit" Style="{StaticResource EraBtn}" Content="[回访 / 更正 / 继续]" Padding="10,5" Margin="0,0,10,4" Background="#241610" Foreground="#FFD700"/>
+          <Button x:Name="RedFeedback" Style="{StaticResource EraBtn}" Content="[生成本地反馈]" Padding="10,5" Margin="0,0,0,4" Background="#241610" Foreground="#FFD700"/>
+         </WrapPanel>
+         <Border x:Name="RedModes" Visibility="Collapsed" Background="#1A0B0B" BorderBrush="#5C2626" BorderThickness="1" Padding="10,8" Margin="0,0,0,8">
+          <StackPanel>
+           <TextBlock x:Name="RedModesNote" Text="救援模式切换后当场生效，并继续暂停两项地形相关功能。保守救援会进一步停用高阶驾驶与悬挂辅助，仅保留基础物理与常用辅助。正常配置试用仅作临时对照，如需长期采用请先结束救援，再到恢复备份里恢复。" TextWrapping="Wrap" Foreground="#E8C878" FontSize="12.5" LineHeight="19"/>
+           <WrapPanel Margin="0,8,0,0" VerticalAlignment="Center">
+            <ComboBox x:Name="RedMode" AutomationProperties.Name="切换救援模式" MinWidth="235" Margin="0,0,10,0"/>
+            <Button x:Name="RedSwitch" Style="{StaticResource EraBtn}" Content="⟦ 确认切换 ⟧" Padding="10,5" Background="#2A1E0C" Foreground="#FFD700"/>
+           </WrapPanel>
+          </StackPanel>
+         </Border>
+         <CheckBox x:Name="RedDetail" AutomationProperties.Name="仅下一次启动增强联机诊断" Margin="0,2,0,8">
+          <TextBlock TextWrapping="Wrap" FontSize="12.5" LineHeight="19" Text="本轮仅下一次启动增强联机诊断（3 级高频明细）。会增加 CPU 和磁盘写入，可能更快达到 [110] 日志容量上限。1 小时内有效，触发一次后自动失效，退出游戏即结束。"/>
+         </CheckBox>
+         <DockPanel Margin="0,2,0,8">
+          <TextBlock x:Name="RedLinksLabel" DockPanel.Dock="Left" Text="▸ 快捷跳转：" Foreground="#988484" FontSize="12" VerticalAlignment="Center" Margin="0,0,6,0"/>
+          <WrapPanel x:Name="RescueLinks"/>
+         </DockPanel>
+         <TextBlock x:Name="RedSep3" Text="┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄" Foreground="#4A1C1C" FontSize="11" Margin="0,4,0,10" ClipToBounds="True"/>
+         <Button x:Name="RedConfirmBtn" Style="{StaticResource RedBtn}" local:RedMarqueeFrame.AllowScroll="True"
+          Margin="0,0,0,10" MinWidth="320" HorizontalAlignment="Stretch"/>
+         <DockPanel LastChildFill="False">
+          <WrapPanel DockPanel.Dock="Left" VerticalAlignment="Center">
+           <Button x:Name="RedCheckBtn" Style="{StaticResource EraBtn}" Content="[仅检查]" Foreground="#FFD700" Background="#241610" Padding="12,7" Margin="0,0,10,4"/>
+           <Button x:Name="RedEndScene" Style="{StaticResource EraBtn}" Content="[结束保全并保留资料]" Foreground="#E8C878" Background="#1D1210" Padding="12,7" Margin="0,0,10,4"/>
+           <Button x:Name="RedGaps" Style="{StaticResource EraBtn}" Content="[保存缺项报告]" Foreground="#E8C878" Background="#1D1210" Padding="12,7" Margin="0,0,10,4"/>
+          </WrapPanel>
+          <Button x:Name="RedCancelBtn" DockPanel.Dock="Right" Style="{StaticResource EraBtn}" Content="⟦ 0 返回 ⟧" Foreground="#E0D0D0" Background="#2A1616" FontWeight="Bold" Padding="14,7" Margin="0,0,0,4"/>
+         </DockPanel>
+        </StackPanel>
+       </ScrollViewer>
+       </DockPanel>
+       <Canvas Grid.Column="2" Width="15" ClipToBounds="True" IsHitTestVisible="False">
+        <TextBlock x:Name="RedRailR" Canvas.Right="0" Foreground="#B82C2C" FontSize="15" LineHeight="15"/>
+       </Canvas>
+      </Grid>
+      <DockPanel Grid.Row="2" ClipToBounds="True">
+       <TextBlock x:Name="RedBotL" DockPanel.Dock="Left" Text="╚" Foreground="#B82C2C" FontSize="15"/>
+       <TextBlock x:Name="RedBotR" DockPanel.Dock="Right" Text="╝" Foreground="#B82C2C" FontSize="15"/>
+       <TextBlock x:Name="RedBotM" Text="════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════" Foreground="#B82C2C" FontSize="15" ClipToBounds="True"/>
+      </DockPanel>
+     </Grid>
+    </Grid>
+   </Grid>
+
+   <!-- 通用纯字符模态弹窗：替代全部原生系统 MessageBox（支持 5 套语义色、[903] 结构化保存确认与短窗滚动） -->
+   <Grid x:Name="DialogOverlay" KeyboardNavigation.TabNavigation="Cycle" KeyboardNavigation.ControlTabNavigation="Cycle" Grid.RowSpan="7" Background="#DC000000" Visibility="Collapsed">
+    <Grid x:Name="DialogCard" MaxWidth="740" MinWidth="460" VerticalAlignment="Center" Background="#0B0A05" Margin="18">
+     <Grid.RowDefinitions>
+      <RowDefinition Height="Auto"/>
+      <RowDefinition Height="*"/>
+      <RowDefinition Height="Auto"/>
+      <RowDefinition Height="Auto"/>
+     </Grid.RowDefinitions>
+     <DockPanel Grid.Row="0" ClipToBounds="True">
+      <TextBlock x:Name="DialogTopL" DockPanel.Dock="Left" Text="╔═ " Foreground="#A08230" FontSize="15"/>
+      <TextBlock x:Name="DialogTitle" DockPanel.Dock="Left" Text="◈ □ 提示 □ ◈" Foreground="#FFD700" FontSize="15" FontWeight="Bold"/>
+      <TextBlock x:Name="DialogTopR" DockPanel.Dock="Right" Text="╗" Foreground="#A08230" FontSize="15"/>
+      <TextBlock x:Name="DialogTopTag" DockPanel.Dock="Right" Text=" ⟦ 确认 ⟧ " Foreground="#FFD700" FontSize="12" VerticalAlignment="Center"/>
+      <TextBlock x:Name="DialogTopM" Text=" ════════════════════════════════════════════════════════════════════════════════════════════════" Foreground="#A08230" FontSize="15" ClipToBounds="True"/>
+     </DockPanel>
+     <Grid Grid.Row="1">
+      <Grid.ColumnDefinitions>
+       <ColumnDefinition Width="Auto"/>
+       <ColumnDefinition Width="*"/>
+       <ColumnDefinition Width="Auto"/>
+      </Grid.ColumnDefinitions>
+      <Canvas Grid.Column="0" Width="15" ClipToBounds="True" IsHitTestVisible="False">
+       <TextBlock x:Name="DialogRailL" Foreground="#A08230" FontSize="15" LineHeight="15"/>
+      </Canvas>
+      <ScrollViewer x:Name="DialogScroll" Grid.Column="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+       <StackPanel x:Name="DialogBody" Margin="16,12,16,8"/>
+      </ScrollViewer>
+      <Canvas Grid.Column="2" Width="15" ClipToBounds="True" IsHitTestVisible="False">
+       <TextBlock x:Name="DialogRailR" Canvas.Right="0" Foreground="#A08230" FontSize="15" LineHeight="15"/>
+      </Canvas>
+     </Grid>
+     <Grid Grid.Row="2">
+      <Grid.ColumnDefinitions>
+       <ColumnDefinition Width="Auto"/>
+       <ColumnDefinition Width="*"/>
+       <ColumnDefinition Width="Auto"/>
+      </Grid.ColumnDefinitions>
+      <Canvas Grid.Column="0" Width="15" ClipToBounds="True" IsHitTestVisible="False">
+       <TextBlock x:Name="DialogFootRailL" Foreground="#A08230" FontSize="15" LineHeight="15"/>
+      </Canvas>
+      <StackPanel Grid.Column="1" Margin="16,2,16,10">
+       <TextBlock x:Name="DialogSep" Text="┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄" Foreground="#3C3216" FontSize="11" Margin="0,2,0,8" ClipToBounds="True"/>
+       <DockPanel x:Name="DialogFooter">
+        <WrapPanel x:Name="DialogActions" DockPanel.Dock="Right" HorizontalAlignment="Right"/>
+        <TextBlock x:Name="DialogKeyHint" Foreground="#7A7A7A" FontSize="12" VerticalAlignment="Center" Margin="0,0,12,0" TextWrapping="Wrap"/>
+       </DockPanel>
+      </StackPanel>
+      <Canvas Grid.Column="2" Width="15" ClipToBounds="True" IsHitTestVisible="False">
+       <TextBlock x:Name="DialogFootRailR" Canvas.Right="0" Foreground="#A08230" FontSize="15" LineHeight="15"/>
+      </Canvas>
+     </Grid>
+     <DockPanel Grid.Row="3" ClipToBounds="True">
+      <TextBlock x:Name="DialogBotL" DockPanel.Dock="Left" Text="╚" Foreground="#A08230" FontSize="15"/>
+      <TextBlock x:Name="DialogBotR" DockPanel.Dock="Right" Text="╝" Foreground="#A08230" FontSize="15"/>
+      <TextBlock x:Name="DialogBotM" Text="════════════════════════════════════════════════════════════════════════════════════════════════" Foreground="#A08230" FontSize="15" ClipToBounds="True"/>
+     </DockPanel>
+    </Grid>
+   </Grid>
+
+   <!-- 模式切换全宽横幅转场（零阻塞、0ms 可打断，颜色由目标界面决定） -->
+   <Grid x:Name="TransitionOverlay" Grid.RowSpan="7" IsHitTestVisible="False" Visibility="Collapsed" ClipToBounds="True">
+    <Border x:Name="BannerBand" Height="124" VerticalAlignment="Center" Background="#E605110A" RenderTransformOrigin="0.5,0.5">
+     <Border.RenderTransform>
+      <ScaleTransform x:Name="BannerBandScale" ScaleX="1" ScaleY="1"/>
+     </Border.RenderTransform>
+     <Grid>
+      <Grid.RowDefinitions>
+       <RowDefinition Height="Auto"/>
+       <RowDefinition Height="*"/>
+       <RowDefinition Height="Auto"/>
+      </Grid.RowDefinitions>
+      <StackPanel Grid.Row="0">
+       <Border x:Name="BannerTopEdge" Height="2" Background="#6CE094"/>
+       <TextBlock x:Name="BannerTopRule" Text="════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════"
+        Foreground="#2B6A42" FontSize="10" Height="11" LineHeight="11" ClipToBounds="True"/>
+      </StackPanel>
+
+      <Grid Grid.Row="1" HorizontalAlignment="Center" VerticalAlignment="Center">
+       <Grid.RenderTransform>
+        <TranslateTransform x:Name="BannerDriftX" X="0"/>
+       </Grid.RenderTransform>
+       <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+        <!-- 左侧矢量战术徽标：切角工业盾框 + 几何暗纹 + 上 SR / 下 Engine（非字符构成） -->
+        <Grid x:Name="BannerEmblemBox" Width="96" Height="84" Margin="0,0,22,0" SnapsToDevicePixels="True">
+         <Grid.RenderTransform>
+          <TranslateTransform x:Name="BannerEmblemSlide" X="0"/>
+         </Grid.RenderTransform>
+         <!-- 切角战术外盾与内框 -->
+         <Path x:Name="BannerEmblemOuter" Data="M 11,0 L 95,0 L 95,72 L 83,83 L 0,83 L 0,11 Z"
+          Fill="#E8050709" Stroke="#6CE094" StrokeThickness="1.6"/>
+         <Path x:Name="BannerEmblemInner" Data="M 14,4 L 91,4 L 91,69 L 80,79 L 4,79 L 4,14 Z"
+          Fill="Transparent" Stroke="#2B6A42" StrokeThickness="1"/>
+         <!-- 背景极克制几何工业暗纹（双斜切轨 + 十字微准星） -->
+         <Path x:Name="BannerEmblemPattern" Data="M 18,75 L 44,9 M 34,75 L 60,9 M 50,75 L 76,9 M 12,42 L 84,42"
+          Stroke="#6CE094" StrokeThickness="1" Opacity="0.13"/>
+         <!-- 右上角战术实心三角 + 左下切角块 + 左竖强色条 -->
+         <Path x:Name="BannerEmblemCorner" Data="M 81,0 L 95,0 L 95,14 Z" Fill="#6CE094"/>
+         <Path x:Name="BannerEmblemNotch" Data="M 0,74 L 9,83 L 0,83 Z" Fill="#2B6A42"/>
+         <Rectangle x:Name="BannerEmblemBar" Width="3" Height="46" HorizontalAlignment="Left" VerticalAlignment="Center" Margin="6,0,0,0" Fill="#6CE094"/>
+         <!-- 中心内容：上 SR / 矢量准星分割线 / 下 Engine -->
+         <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" Margin="4,0,0,0">
+          <Grid HorizontalAlignment="Center">
+           <TextBlock Text="SR" Foreground="#B0000000" FontFamily="Bahnschrift, Segoe UI, Arial Black" FontSize="31" FontWeight="Bold" LineHeight="31" Margin="1.5,1.5,0,0"/>
+           <TextBlock x:Name="BannerEmblemTop" Text="SR" Foreground="#F0FFF4" FontFamily="Bahnschrift, Segoe UI, Arial Black" FontSize="31" FontWeight="Bold" LineHeight="31"/>
+          </Grid>
+          <Grid Width="64" Height="7" Margin="0,2,0,2" HorizontalAlignment="Center">
+           <Line x:Name="BannerEmblemLineL" X1="0" Y1="3.5" X2="25" Y2="3.5" Stroke="#2B6A42" StrokeThickness="1.2"/>
+           <Polygon x:Name="BannerEmblemDiamond" Points="32,0.5 35,3.5 32,6.5 29,3.5" Fill="#6CE094"/>
+           <Line x:Name="BannerEmblemLineR" X1="39" Y1="3.5" X2="64" Y2="3.5" Stroke="#2B6A42" StrokeThickness="1.2"/>
+          </Grid>
+          <TextBlock x:Name="BannerEmblemBottom" Text="Engine" Foreground="#8CE6AA" FontFamily="Bahnschrift, Segoe UI, Consolas" FontSize="12.5" FontWeight="SemiBold" TextAlignment="Center"/>
+         </StackPanel>
+        </Grid>
+
+        <!-- 右侧四角括弧 + 双行中文大字 + 英文副标 -->
+        <Grid x:Name="BannerMainBlock">
+         <Grid.RenderTransform>
+          <TranslateTransform x:Name="BannerMainSlide" X="0"/>
+         </Grid.RenderTransform>
+         <Path x:Name="BannerBracketTL" Data="M 0,16 L 0,0 L 16,0" Stroke="#6CE094" StrokeThickness="2.5" HorizontalAlignment="Left" VerticalAlignment="Top"/>
+         <Path x:Name="BannerBracketTR" Data="M 0,0 L 16,0 L 16,16" Stroke="#6CE094" StrokeThickness="2.5" HorizontalAlignment="Right" VerticalAlignment="Top"/>
+         <Path x:Name="BannerBracketBL" Data="M 0,0 L 0,16 L 16,16" Stroke="#6CE094" StrokeThickness="2.5" HorizontalAlignment="Left" VerticalAlignment="Bottom"/>
+         <Path x:Name="BannerBracketBR" Data="M 16,0 L 16,16 L 0,16" Stroke="#6CE094" StrokeThickness="2.5" HorizontalAlignment="Right" VerticalAlignment="Bottom"/>
+         <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="20,8,22,8">
+          <StackPanel VerticalAlignment="Center" Margin="2,0,16,0">
+           <Grid>
+            <TextBlock x:Name="BannerCn1Shadow" Text="终端" Foreground="#AA000000" FontSize="30" FontWeight="Bold" LineHeight="32">
+             <TextBlock.RenderTransform><TranslateTransform X="2" Y="2"/></TextBlock.RenderTransform>
+            </TextBlock>
+            <TextBlock x:Name="BannerCn1" Text="终端" Foreground="#F0FFF4" FontSize="30" FontWeight="Bold" LineHeight="32"/>
+           </Grid>
+           <Grid Margin="0,-2,0,0">
+            <TextBlock x:Name="BannerCn2Shadow" Text="就绪" Foreground="#AA000000" FontSize="30" FontWeight="Bold" LineHeight="32">
+             <TextBlock.RenderTransform><TranslateTransform X="2" Y="2"/></TextBlock.RenderTransform>
+            </TextBlock>
+            <TextBlock x:Name="BannerCn2" Text="就绪" Foreground="#F0FFF4" FontSize="30" FontWeight="Bold" LineHeight="32"/>
+           </Grid>
+          </StackPanel>
+          <StackPanel VerticalAlignment="Center">
+           <TextBlock x:Name="BannerEn1" Text="SYSTEM ONLINE" Foreground="#F0FFF4" FontSize="15" FontWeight="Bold"/>
+           <TextBlock x:Name="BannerEn2" Text="NORMAL MODE" Foreground="#8CE6AA" FontSize="14" FontWeight="Bold" Margin="0,1,0,0"/>
+           <TextBlock x:Name="BannerTagText" Text="MODE SHIFT ▸ NORMAL" Foreground="#6CE094" FontSize="10.5" Margin="0,5,0,0" Opacity="0.85"/>
+          </StackPanel>
+         </StackPanel>
+        </Grid>
+       </StackPanel>
+      </Grid>
+
+      <StackPanel Grid.Row="2">
+       <TextBlock x:Name="BannerBotRule" Text="════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════"
+        Foreground="#2B6A42" FontSize="10" Height="11" LineHeight="11" ClipToBounds="True"/>
+       <Border x:Name="BannerBotEdge" Height="2" Background="#6CE094"/>
+      </StackPanel>
+     </Grid>
+    </Border>
+   </Grid>
+  </Grid>
+ </Border>
+</Window>

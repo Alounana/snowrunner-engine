@@ -1,0 +1,50 @@
+<Project>
+  <PropertyGroup>
+    <TargetFramework>net9.0-windows</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <SRRepoRoot>$([System.IO.Path]::GetFullPath('$(MSBuildThisFileDirectory)../..'))</SRRepoRoot>
+    <SRConfigRoot>$(MSBuildThisFileDirectory)</SRConfigRoot>
+    <SRProbe Condition="'$(SRRelease)' == 'true'">true</SRProbe>
+    <CatalogDir Condition="'$(SRRelease)' == 'true'">$(BaseIntermediateOutputPath)catalog-release</CatalogDir>
+    <CatalogDir Condition="'$(SRRelease)' != 'true'">$(BaseIntermediateOutputPath)catalog-dev</CatalogDir>
+    <CatalogArgs Condition="'$(SRRelease)' == 'true'">--release</CatalogArgs>
+    <LoadMarkerDll>$(BaseIntermediateOutputPath)load_marker.dll</LoadMarkerDll>
+    <SRPythonExe Condition="'$(SRPythonExe)' == ''">python</SRPythonExe>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="$(SRConfigRoot)Core/**/*.cs" LinkBase="Core" />
+    <EmbeddedResource Include="$(SRRepoRoot)/安装升级_Install.bat" LogicalName="install.bat" />
+    <EmbeddedResource Include="$(SRRepoRoot)/收集日志_CollectLogs.bat" LogicalName="collect.bat" />
+    <EmbeddedResource Condition="'$(SRRelease)' == 'true'"
+                      Include="$(SRRepoRoot)/build/candidates/hid.dll;$(SRRepoRoot)/build/candidates/iphlpapi.dll"
+                      LogicalName="repair.candidates/%(Filename)%(Extension)" />
+    <EmbeddedResource Condition="'$(SRRelease)' == 'true'"
+                      Include="$(SRRepoRoot)/build/SR_Engine.asi;$(SRRepoRoot)/build/winmm.dll"
+                      LogicalName="repair.%(Filename)%(Extension)" />
+    <EmbeddedResource Condition="'$(SRProbe)' == 'true'"
+                      Include="$(LoadMarkerDll)"
+                      LogicalName="load_marker.dll" />
+    <EmbeddedResource Include="$(CatalogDir)/240Hz.default.ini;$(CatalogDir)/SR_Tweaks.default.ini;$(CatalogDir)/SR_Coop.default.ini"
+                      LogicalName="%(Filename)%(Extension)" />
+    <EmbeddedResource Include="$(CatalogDir)/catalog.json" LogicalName="catalog.json" />
+  </ItemGroup>
+
+  <Target Name="GameEvidence" BeforeTargets="GetAssemblyAttributes"
+          Condition="'$(SRRelease)' == 'true' and Exists('$(SRRepoRoot)/dist/SnowRunner_pristine.exe')">
+    <GetFileHash Files="$(SRRepoRoot)/dist/SnowRunner_pristine.exe" Algorithm="SHA256">
+      <Output TaskParameter="Hash" PropertyName="GameDigest" />
+    </GetFileHash>
+    <ItemGroup>
+      <AssemblyMetadata Include="SteamGameHash" Value="$(GameDigest)" />
+    </ItemGroup>
+  </Target>
+
+  <Target Name="Export" BeforeTargets="PrepareForBuild">
+    <MakeDir Directories="$(BaseIntermediateOutputPath);$(CatalogDir)" />
+    <Exec Condition="'$(SRProbe)' == 'true'"
+          Command="&quot;$(SRRepoRoot)/build/zig/zig-x86_64-windows-0.14.1/zig.exe&quot; build-lib &quot;$(SRConfigRoot)load_marker.c&quot; -dynamic -target x86_64-windows-gnu -O ReleaseSmall -femit-bin=&quot;$(LoadMarkerDll)&quot; --cache-dir &quot;$(SRRepoRoot)/build/zcache&quot; --global-cache-dir &quot;$(SRRepoRoot)/build/zglobal&quot;" />
+    <Exec Command="&quot;$(SRPythonExe)&quot; -X utf8 &quot;$(SRRepoRoot)/tools/export_config_ui.py&quot; &quot;$(CatalogDir)/catalog.json&quot; $(CatalogArgs)" />
+  </Target>
+</Project>

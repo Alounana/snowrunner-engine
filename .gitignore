@@ -1,0 +1,33 @@
+# Build outputs, toolchain & caches
+build/
+.zig-cache/
+dist/
+release/
+tools/config_ui/**/bin/
+tools/config_ui/**/obj/
+TestResults/
+.pytest_cache/
+*.trx
+
+# Compiled binaries & object files
+*.asi
+*.dll
+*.exe
+*.o
+*.obj
+*.pdb
+*.lib
+*.exp
+*.zip
+!third_party/asi_loader/Ultimate-ASI-Loader-NoPDB_x64.zip
+
+# Python caches & temporary files
+__pycache__/
+*.py[cod]
+*.tmp
+*.bak
+*.log
+# OS / Editor local workspace state
+.DS_Store
+Thumbs.db
+.obsidian/
