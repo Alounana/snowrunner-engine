@@ -38,8 +38,8 @@
 
 > 仅支持 **Windows Steam 版 SnowRunner**（暂不支持 Epic / Microsoft Store / Xbox 版）。首次进图前请务必备份存档。
 
-1. 前往本仓库 [Releases](https://github.com/Alounana/snowrunner-engine/releases) 下载发行包，**在游戏目录外完整解压**。
-2. 安装微软官方 **.NET 9 Desktop Runtime (x64)**（仅图形终端 `SRConfig.exe` 需要；游戏内原生引擎 `SR_Engine.asi` 不依赖 .NET）。
+1. 前往本仓库 [Releases](https://github.com/Alounana/snowrunner-engine/releases) 下载发行包（默认提供**框架依赖版，约 3.3 MiB**，不含内置 .NET 运行时），**在游戏目录外完整解压**。
+2. 安装微软官方 **.NET 9 Desktop Runtime (x64)**（因发行包为框架依赖版，仅图形终端 `SRConfig.exe` 需要该运行时；游戏内原生引擎 `SR_Engine.asi` 为纯原生代码，不依赖 .NET）。
 3. **完全退出游戏**，运行解压目录内的 `SRConfig.exe` → 右上角进入「设置终端」→「安装插件」，核对目标 `Sources\Bin` 与预演清单后确认。
 4. 也可查看详细文档：
    - [安装、升级、冲突与卸载](docs/player/安装与恢复.md)
