@@ -10,6 +10,7 @@ public partial class EraWindow
     string? gameBin { get => session.GameBin; set => session.GameBin = value; }
     SavePlan? pendingSave;
     string? importSummary;
+    bool pendingSaveIsCommentRewrite;
 
     static string SettingsHelpText => T("""
         游戏配置栏顶部点「简洁版」按组调节，点「详细版」逐项编辑。切换后仍留在设置终端，按 Esc 返回查看。保留草稿和撤销记录，自动记住选择。
@@ -105,6 +106,8 @@ public partial class EraWindow
         SettingsFrontendPreviewBtn.Click += (_, _) => ToggleFrontendPreview();
         SettingsHelpBtn.Click += (_, _) => ShowSettingsHelp();
         CopySettingsReportBtn.Click += (_, _) => CopySettingsReport();
+        CopyLastSavedPathBtn.Click += (_, _) => CopyLastSavedPath();
+        OpenLastSavedDirBtn.Click += (_, _) => OpenLastSavedLocation();
         SyncSettingsFrontendPreviewButton();
         SettingsReport.Text = SettingsHelpText;
         ShowSettingsDecor(SettingsDecorKind.Welcome, lockBanner: false);
@@ -239,7 +242,10 @@ public partial class EraWindow
         if (show)
         {
             SyncSettingsChrome();
-            if (!settingsDecorLocked || (currentSettingsDecor == SettingsDecorKind.OverrideBlocked && !OverrideLocked))
+            SyncSettingsLastSavedBar();
+            if (!settingsDecorLocked ||
+                (!settingsBusy && currentSettingsDecor == SettingsDecorKind.Busy) ||
+                (currentSettingsDecor == SettingsDecorKind.OverrideBlocked && !OverrideLocked))
             {
                 ShowSettingsDecor(SettingsDecorKind.Welcome, lockBanner: false);
                 var (flavorText, flavorCol) = DefaultSettingsFlavor();
@@ -248,12 +254,13 @@ public partial class EraWindow
             suppressSettingsHover = true;
             ChooseBin.Focus();
             suppressSettingsHover = false;
-            if (gameBin == null && !EditingCopy && host.EnableLiveDiskWorkflow) RunSettingsRead(DetectGame, "游戏目录");
+            if (gameBin == null && !EditingCopy && host.EnableLiveDiskWorkflow && !settingsDecorLocked)
+                RunSettingsRead(DetectGame, "游戏目录");
         }
         else
         {
             coordinator.InvalidateReadDomain(ReadDomain.Settings);
-            StopSettingsBusyVisual();
+            StopSettingsBusyVisual(resetBusyDecor: true);
             Refresh();
             CmdInput.Focus();
         }
@@ -284,6 +291,7 @@ public partial class EraWindow
         BackupRows.Children.Clear();
         pendingSave = null;
         importSummary = null;
+        pendingSaveIsCommentRewrite = false;
         ApplyImport.Visibility = Visibility.Collapsed;
         SettingsStatus.Text = title;
         SettingsReport.Text = body;
@@ -324,7 +332,7 @@ public partial class EraWindow
             {
                 if (lease.IsCurrent && !stopped)
                 {
-                    StopSettingsBusyVisual();
+                    StopSettingsBusyVisual(resetBusyDecor: true);
                     SyncSource();
                 }
             }
@@ -381,7 +389,7 @@ public partial class EraWindow
             }
             finally
             {
-                StopSettingsBusyVisual();
+                StopSettingsBusyVisual(resetBusyDecor: true);
                 if (!stopped)
                 {
                     SettingsSwitch.IsEnabled = ChooseCopy.IsEnabled = ChooseBin.IsEnabled = SettingActions.IsEnabled = BackupScroll.IsEnabled =

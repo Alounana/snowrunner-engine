@@ -52,6 +52,7 @@ internal interface IWorkspaceHost : IDisposable
 
     string SendLiveReload(string? expectedBin);
     string SendLiveCapture(string? expectedBin);
+    EngineIpcResponse? QueryLiveStatus(string? expectedBin);
     PluginTools.Observation PollMonitor(string? bin);
     void ResetMonitorSession();
 
@@ -143,6 +144,8 @@ internal class LiveWorkspaceHost : IWorkspaceHost
 
     public virtual string SendLiveCapture(string? expectedBin) => CaptureFromGame(expectedBin);
 
+    public virtual EngineIpcResponse? QueryLiveStatus(string? expectedBin) => QueryLiveEngineStatus(expectedBin);
+
     public virtual PluginTools.Observation PollMonitor(string? bin)
     {
         monitor ??= new PluginTools.GameMonitor();
@@ -210,6 +213,26 @@ internal class LiveWorkspaceHost : IWorkspaceHost
         if (live.UnreadableCount > 0) return T("无法读取游戏进程目录（可能正在退出或权限受限），未发送{0}请求。", action);
         if (live.OtherTargetCount > 0) return T("当前游戏与选定目录不符，未发送{0}请求。", action);
         return T("未检测到游戏，请先启动 SnowRunner。");
+    }
+
+    public static EngineIpcResponse? QueryLiveEngineStatus(string? expectedBin)
+    {
+        try
+        {
+            if (ResolveLiveGame(expectedBin, T("查询状态"), out var game, out _, out DateTime startUtc) != null || game == null)
+                return null;
+            using var liveGame = game;
+            if (GameProcessLocator.IsExited(liveGame)) return null;
+            string session = PluginTools.LaunchKey(liveGame.Id, startUtc.ToFileTimeUtc());
+            var call = EngineIpcClient.QueryStatus(liveGame.Id, 450);
+            if (call.Status != EngineIpcCallStatus.Ok || call.Response is not { } resp)
+                return null;
+            return EngineIpcClient.MatchesProcessSession(resp, session, liveGame.Id) ? resp : null;
+        }
+        catch (Exception)
+        {
+            return null;
+        }
     }
 
     public static string ReloadInGame(string? expectedBin)
@@ -312,7 +335,7 @@ internal class LiveWorkspaceHost : IWorkspaceHost
             }
             return resp.CaptureReason switch
             {
-                "disabled" => T("游戏已拒绝抓拍：手动黑匣子抓拍已关闭（请在 [109] 开启 ManualSnapshot）。"),
+                "disabled" => T("游戏已拒绝抓拍：手动黑匣子抓拍已关闭（请在 [110] 黑匣子与日志开启 [20] 手动抓拍键，或在 [109] 快捷键下开启 ManualSnapshotHotkey）。"),
                 "manual_budget" => T("游戏已拒绝抓拍：本局手动快照导出次数已达上限。"),
                 _ => T("游戏已收到抓拍请求，但写入快照文件失败（请检查日志目录权限或磁盘空间）。")
             };
@@ -332,6 +355,7 @@ internal sealed class PreviewTestWorkspaceHost : LiveWorkspaceHost
     public override bool EnableTheaterByDefault => false;
     public override bool EnableLiveDiskWorkflow => false;
 
+    public override EngineIpcResponse? QueryLiveStatus(string? expectedBin) => null;
     public override string? ResolvePreferenceToRead(string fileName, bool includeLegacy = true) => null;
     public override void SaveNamedPreference(string fileName, byte[] data) { }
 }

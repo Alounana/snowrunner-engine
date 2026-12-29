@@ -4,45 +4,45 @@
 8 Log 日志 - EventLog HistoryLimitMiB HistorySessions IncidentDays PhysicsAutoCapture AutoCaptureCount ManualCaptureCount CaptureCooldownSec LogBootMiB LogPhysicsMiB LogTweaksMiB LogCoopMiB LogTraceMiB LogConflictMiB LogOffroadMiB LogStepsMiB LogRutsMiB LogSoilMiB
 8 HotReload 热重载 -
 8 Hotkeys 快捷键 - ReloadHotkey ToggleHotkey HotkeyBeep ManualSnapshotHotkey
-0 Drive 起步和爬坡 Core DriveTorque DriveOverspeed
-0 Engine 发动机物理修正 Core
+0 Drive 动力极速归一化 Core DriveTorque DriveOverspeed
+0 Engine 油门响应归一化 Core
 0 Launch 起步与换挡缓冲 - LaunchMinScale LaunchRampAngVel ShiftKickScale
-0 Handbrake 手刹修正 Core
-0 Brake 制动修正 Core BrakeLockMaxSpeed
-1 Core 物理核心 - PhysicsHz MaxSubstepsPerFrame
-1 CameraSmooth 镜头平滑 Core
-1 CameraFirstPersonSmooth 第一人称平滑 CameraSmooth
-1 CameraFollowSmooth 跟随平滑 CameraSmooth
-2 Suspension 悬挂基础修正 - SuspensionStrengthScale SuspensionDampingScale
-2 ContactFriction 接触摩擦 Core ContactFrictionScale
-2 ContactRecovery 接触回弹 Core ContactBounceScale LimitBounceScale
-2 WheelImpulse 车轮冲量 Core WheelImpulseScale
-2 BodyDigFix 车身防陷 Core BodyDigImpactBypass
-3 WheelSubstance 轮胎介质修正 Core
-3 WheelWaterFix 轮胎过水 WheelSubstance WheelWaterScale WheelWaterBuoyancy WheelWaterThrustScale
-3 WheelMudFix 轮胎过泥 WheelSubstance WheelMudScale WheelMudSupport WheelMudThrustScale
-3 Water 车身水阻与浮力 Core WaterDrag WaterBuoyancy
-3 Mud 车身泥阻与支撑 Core MudDrag MudSupport
-3 IceTerrainRestore 冰面与地形恢复 Core
-3 IceLoadAssist 冰面承重辅助 Core
-3 IceGroundAssist 冰面触底辅助 Core
-4 Breakable 可破坏物修正 Core
-4 BreakableImpulseFix 可破坏物耐撞 Breakable BreakableThresholdScale
-4 PlantDamageFix 植物受损修正 Breakable
-5 Winch 绞盘与吊机总开关 -
-5 WinchReelControl 收绳快慢 Winch WinchReelMaxSpeed
-5 WinchStrengthFix 绞盘和吊机拉力 Winch WinchStrengthScale
-5 Hydraulic 液压动力 Core HydraulicForceScale
+0 Handbrake 手刹停坡归一化 Core
+0 Brake 刹车力度归一化 Core BrakeLockMaxSpeed
+1 Core 高步频物理核心 - PhysicsHz MaxSubstepsPerFrame
+1 CameraSmooth 镜头平滑归一化 Core
+1 CameraFirstPersonSmooth 第一人称平滑归一化 CameraSmooth
+1 CameraFollowSmooth 跟随镜头平滑归一化 CameraSmooth
+2 Suspension 基础悬挂归一化 - SuspensionStrengthScale SuspensionDampingScale
+2 ContactFriction 接触摩擦归一化 Core ContactFrictionScale
+2 ContactRecovery 接触回弹归一化 Core ContactBounceScale LimitBounceScale
+2 WheelImpulse 车轮冲量归一化 Core WheelImpulseScale
+2 BodyDigFix 底盘挖坑速率归一化 Core BodyDigImpactBypass
+3 WheelSubstance 轮胎水/泥归一化 Core
+3 WheelWaterFix 轮胎水体归一化 WheelSubstance WheelWaterScale WheelWaterBuoyancy WheelWaterThrustScale
+3 WheelMudFix 轮胎泥雪归一化 WheelSubstance WheelMudScale WheelMudSupport WheelMudThrustScale
+3 Water 车身水体归一化 Core WaterDrag WaterBuoyancy
+3 Mud 车身泥雪归一化 Core MudDrag MudSupport
+3 IceTerrainRestore 冰面与地形自动复原 Core
+3 IceLoadAssist 薄冰压碎判定补正 Core
+3 IceGroundAssist 冰面接地判定补正 Core
+4 Breakable 可破坏物归一化 Core
+4 BreakableImpulseFix 瞬时撞击归一化 Breakable BreakableThresholdScale
+4 PlantDamageFix 植物受损归一化 Breakable
+5 Winch 绞盘与吊机归一化 -
+5 WinchReelControl 绞盘收绳稳速归一化 Winch WinchReelMaxSpeed
+5 WinchStrengthFix 绞盘拉力归一化 Winch WinchStrengthScale
+5 Hydraulic 液压推力归一化 Core HydraulicForceScale
 [SR_Tweaks]
 8 Enabled 驾驶与越野模块 -
 8 Log 日志 - EventLog
 8 HotReload 热重载 -
 8 Hotkeys 快捷键 - ReloadHotkey ToggleHotkey HotkeyBeep
-0 EngineBrake 松油后减速 - EngineBrakeStrength RetarderStrength FixOpenOverspeedDrag
+0 EngineBrake 发动机制动与缓速器 - EngineBrakeStrength RetarderStrength FixOpenOverspeedDrag
 0 AutoAWD 自动四驱 - AutoAwdDirtRoad AutoAwdSlope AutoAwdSlopeY AutoAwdSlopeThrottle AutoAwdSlopeWheelSpeed AutoAwdIce AutoAwdMud AutoAwdWater AutoAwdSlip AutoAwdSlipThresh AutoAwdMudDepth AutoAwdWaterDepth AutoAwdEngageDelay AutoAwdDisengageDelay AutoAwdManualCooldown
-0 Fuel 耗油多少 - FuelMultiplier
-0 SmartAutoShift 自动换挡 - AutoShiftUpDelay AutoShiftDownDelay AutoShiftHuntGuard AutoShiftHandover
-0 ArticulatedSteer 铰接转向 -
+0 Fuel 油耗倍率调节 - FuelMultiplier
+0 SmartAutoShift 智能自动挡 - AutoShiftUpDelay AutoShiftDownDelay AutoShiftHuntGuard AutoShiftHandover
+0 ArticulatedSteer 铰接车高速限舵 -
 0 AutoDownshiftFix 自动降挡修正 -
 0 AutoSingleStepUp 逐挡升挡 -
 0 TireRadiusFix 胎径补偿 - TireTorqueComp TireCurveComp TireTopSpeedComp TireMaxRatio
@@ -51,25 +51,25 @@
 0 HighGearAutoDownshift 高速挡自动降挡 - HighGearDownshiftMargin HighGearDownshiftDelay
 0 RealAWD 四驱动力分配 - AwdPartTimeStiffness AwdTorsenStrength AwdTorsenBias AwdFullTimeRearBias AwdLoadFuel AwdIdleFuelFloor
 0 TorqueConverter 液力变矩器 - TorqueConverterStallRatio TorqueConverterCoupling TorqueConverterLockSpeed
-0 LowRangeCap 低挡限速 - WheelCap LowRangeSlip
+0 LowRangeCap 低挡平滑限速 - WheelCap LowRangeSlip
 0 AllGearGovernor 全挡调速 LowRangeCap
-0 CornerSlip 弯道侧滑 - CornerSlipDrop CornerLatGripAsphalt CornerLatGripDirt ScoutDrift ScoutDriftRearGrip
+0 CornerSlip 高速过弯防翻侧滑 - CornerSlipDrop CornerLatGripAsphalt CornerLatGripDirt ScoutDrift ScoutDriftRearGrip
 0 AirSteer 空中转向 - AirSteerRate
 1 CameraSpringArm 镜头避障 - CameraArmMinDist CameraArmMargin CameraArmRadius CameraArmInTime CameraArmOutTime CameraArmHoldTime
-1 CockpitSpeedShiftFix 驾驶室速度修正 -
-1 PhysicsSleepDelay 延迟休眠 - PhysicsSleepScale
-1 PhysicsWakeRadius 唤醒范围 - PhysicsWakeMargin
+1 CockpitSpeedShiftFix 驾驶室视角防拉扯 -
+1 PhysicsSleepDelay 散货延迟休眠 - PhysicsSleepScale
+1 PhysicsWakeRadius 物理唤醒范围 - PhysicsWakeMargin
 2 TerrainContactSmooth 地形接触平滑 - TerrainSeamGuard
 2 SuspDynamic 动态悬挂 - SuspForce SuspCompCurve SuspRebCurve SuspCompLow SuspCompHigh SuspRebLow SuspRebHigh SuspDamperKnee SuspSpringCurve SuspSpringInitial SuspSpringRise SuspSpringCross SuspSpringHysteresis SuspPreload SuspZener SuspZenerGain SuspZenerCompTau SuspZenerRebTau SuspZenerMaxYield SuspBumpStops SuspTravelBrake SuspFastCompression SuspStockReturn SuspLoadCurve SuspSplitDamping SuspEnergyStop SuspRepairSync SuspBumpZone SuspBumpForce SuspBumpDamping SuspDeepRebLock SuspDampingZones SuspZoneSoft SuspZoneFirm SuspZoneFrom SuspZoneTo SuspSwayBar FrameTorsionDamping FrameDynamic FrameViscoGain FrameHoldTime Skyhook SkyhookRoll SkyhookPitch SkyhookMinSpeed LevelAssist LevelAssistStrength LevelSlopeBoost LevelDeadzoneDeg LevelMaxAccel
 2 TerrainFlow 越坎辅助 - TerrainFlowForward TerrainFlowRecovery TerrainFlowFastCarry TerrainFlowFrontOnly TerrainFlowLossOnly TerrainFlowCarry TerrainFlowAntiStub TerrainFlowSoftFloor TerrainFlowNoseLift
 2 ChassisSkid 底盘防卡 - ChassisFloorAllowance ChassisSkidFriction ChassisSkidLift
 2 ChassisPushFix 底盘推力修正 - PushShare
 2 SmallFallenTreePass 小倒木通行 -
-2 DirtSlopeYaw 土坡偏航 - DirtSlopeYawScale
-2 DirtSlopeSide 土坡侧滑 - DirtSlopeSideScale
-2 DirtSlopeRollback 土坡后溜 - DirtSlopeRollbackRatio
-2 DirtSlopeLift 土坡抬升 - DirtSlopeLiftScale
-2 DirtSlopeCarry 土坡动量 - DirtSlopeCarryScale
+2 DirtSlopeYaw 土坡防跑偏 - DirtSlopeYawScale
+2 DirtSlopeSide 土坡防侧滑 - DirtSlopeSideScale
+2 DirtSlopeRollback 土坡防后溜 - DirtSlopeRollbackRatio
+2 DirtSlopeLift 土坡过坎托举 - DirtSlopeLiftScale
+2 DirtSlopeCarry 土坡冲坡补速 - DirtSlopeCarryScale
 2 WheelSoftClamp 车轮冲量限制 - WheelStaticSoftMult WheelStaticImpCap
 2 TireProgressive 渐进胎压支撑 - TireProgStart TireProgFull TireProgStrength TireRimStopAccel
 2 SeamPseudoWeld 接缝平滑 - SeamWeldCos SeamWeldStrength
@@ -85,12 +85,12 @@
 3 WaterEntryFix 入水缓冲 - WaterBodyRampDepth WaterBodyRampFloor WaterBodyRamp WaterCornerSampling WaterEntryRelief WaterEntryLift
 3 MudEntryFix 入泥缓冲 - MudWheelEntryRelief MudBodyShallowSupport MudBodySkimRelief
 3 MudRequireTerrainContact 泥地接触判定 -
-4 Damage 撞车掉血 - DamageMultiplier DamageMinThreshold WheelDamageFullSpeed
-4 WaterDamage 发动机进水损伤 - WaterDamageMultiplier
+4 Damage 碰撞伤害倍率调节 - DamageMultiplier DamageMinThreshold WheelDamageFullSpeed
+4 WaterDamage 进水伤害倍率调节 - WaterDamageMultiplier
 4 ImpactReshape 撞击缓冲 - ImpactHardPenCap ImpactLaunchVyThresh ImpactLaunchAngThresh ImpactLaunchDamp ImpactBodyRise ImpactReboundDamp ImpactChassisFriction ImpactRotation ImpactRotationScale ImpactSideFriction ImpactWheelTerrainCap ImpactFrameRelease
 4 DebrisImpactFix 碎石撞击修正 - DebrisMaxMass
-4 TiltEngineStall 倾斜熄火 - EngineStallAngle
-5 CraneLift 吊着货移动吊臂 - CraneForceMult CraneRefLength CraneLengthComp CraneMaxMult CraneMinTau CraneLoadSpeedMult
+4 TiltEngineStall 侧翻熄火角度放宽 - EngineStallAngle
+5 CraneLift 吊臂恒力与提速 - CraneForceMult CraneRefLength CraneLengthComp CraneMaxMult CraneMinTau CraneLoadSpeedMult
 5 QuickWinchSmart 快速绞盘选点 - QuickWinchWeakThreshold QuickWinchStrongThreshold QuickWinchWeakPenalty QuickWinchMediumPenalty
 5 TowAssist 拖车油门辅助 - TowAssistThrottle TowPullThrottle
 5 SaddleAssist 半挂鞍座辅助 -
@@ -99,10 +99,10 @@
 5 TrailerAutoDetachFix 拖车自动脱离修正 - TrailerDetachThreshold
 5 RecoverKeepCargo 回收保留货物 -
 5 RecoverKeepUnpackedCargo 回收保留散货 -
-5 TiltCargoUnpack 倾斜解包 - CargoUnpackAngle
+5 TiltCargoUnpack 侧倾散货角度放宽 - CargoUnpackAngle
 7 MudThrustDirFix 泥地推力方向 - MudSoftFricRhsCap MudSoftFricTauFloor
-7 SteerControl 普通转向 - SteerLowSpeed SteerHighSpeed SteerHighMaxScale SteerHighRate SteerAngleLimit SteerRateLimit
-7 RoadLoad 行驶阻力 - RoadLoadStrength RoadLoadCdA
+7 SteerControl 普通车高速限舵 - SteerLowSpeed SteerHighSpeed SteerHighMaxScale SteerHighRate SteerAngleLimit SteerRateLimit
+7 RoadLoad 高速空气阻力 - RoadLoadStrength RoadLoadCdA
 [SR_Coop]
 8 Enabled 联机模块 -
 8 Log 日志 - EventLog

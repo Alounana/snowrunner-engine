@@ -177,16 +177,16 @@ static MudClearance clearance(const MudFrame *b)
     /* A partial set of application points would bias the moment. */
     if (b->invalid || b->disabled || b->points > MUD_SKIM_POINTS) return (MudClearance){ 0, 0 };
     if (!b->points) return (MudClearance){ 1, 1 };
-    float cover = 1 - eb_smoothstep(0.15f, 0.40f, b->load_cover);
+    float cover = 1 - eb_smoothstep(0.25f, 0.65f, b->load_cover);
     /* Subdividing the same wet patch must not change wheel relief. */
-    float wheel = (1 - eb_smoothstep(0.035f, 0.14f, b->depth)) * cover;
-    wheel *= 1 - eb_smoothstep(1.0f, 2.5f, b->area);
+    float wheel = (1 - eb_smoothstep(0.06f, 0.26f, b->depth)) * cover;
+    wheel *= 1 - eb_smoothstep(1.5f, 4.5f, b->area);
     /* Area already counts each wet cell. Grid subdivision alone must not
      * attenuate all chassis corrections a second time. */
-    float body = (1 - eb_smoothstep(0.05f, 0.14f, b->depth)) * cover;
+    float body = (1 - eb_smoothstep(0.08f, 0.26f, b->depth)) * cover;
     /* Fade by equivalent patch width. This tapers the last few cells
-     * earlier while preserving the 3 m² broad-contact veto. */
-    body *= 1 - eb_smoothstep(1.0f, sqrtf(3.0f), sqrtf(b->area));
+     * earlier while preserving the 5.5 m² broad-contact veto. */
+    body *= 1 - eb_smoothstep(sqrtf(1.5f), sqrtf(5.5f), sqrtf(b->area));
     return (MudClearance){ wheel, body };
 }
 
@@ -240,7 +240,7 @@ static unsigned plan_corrections(MudState *st, const TruckFrameSnapshot *s, MudC
           absf_s(s->linvel[2]) < 120))
         gate = (MudClearance){ 0, 0 };
     float wheel = gate.wheel * g_mud_wheel_entry_relief * eb_smoothstep(.5f, 4, speed);
-    float body = gate.body * g_mud_body_skim_relief * eb_smoothstep(0.7f, 4, speed);
+    float body = gate.body * g_mud_body_skim_relief * eb_smoothstep(0.25f, 1.5f, speed);
     unsigned n = 0;
     for (uint32_t i = 0; i < b->wheels; i++) {
         const MudWheel *w = &b->wheel[i];

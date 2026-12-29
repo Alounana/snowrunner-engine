@@ -417,6 +417,15 @@ static int test_coop_txn_roundtrip(const char *path)
     return bad;
 }
 
+static LONG g_test_coop_inflight_observed;
+static void test_coop_inflight_mock_unreg(void *mesh, uint32_t peer_id)
+{
+    (void)mesh;
+    (void)peer_id;
+    volatile LONG *p = __atomic_load_n(&g_coop_inflight_ptr, __ATOMIC_ACQUIRE);
+    g_test_coop_inflight_observed = p ? __atomic_load_n(p, __ATOMIC_ACQUIRE) : -1;
+}
+
 static int test_coop_hot_reload(const char *path)
 {
     unsigned char *base = NULL, *orig_snap = NULL;
@@ -530,6 +539,29 @@ static int test_coop_hot_reload(const char *path)
         ab_bypassed || dirty_bypass || L.s[S_COOP_DELAY_TRUCK].site[2] != 65u) {
         printf("[unit] A/B toggle ON resume failed\n");
         bad = 1;
+    }
+
+    /* C2. Verify Co-op hook_inflight binding and wrapper tracking during active hook execution */
+    {
+        volatile LONG *inf = coop_hook_enter();
+        if (inf != &coop_state(&mem)->hook_inflight || coop_state(&mem)->hook_inflight != 1) {
+            printf("[unit] coop_hook_enter did not increment hook_inflight\n");
+            bad = 1;
+        }
+        coop_hook_leave(inf);
+        if (coop_state(&mem)->hook_inflight != 0) {
+            printf("[unit] coop_hook_leave did not decrement hook_inflight\n");
+            bad = 1;
+        }
+        g_test_coop_inflight_observed = 0;
+        dp_assign_orig(DP_VT_MESH_UNREG_PEER, (unsigned char *)(uintptr_t)&test_coop_inflight_mock_unreg);
+        ((void (*)(void *, uint32_t))dp_wrap_ptr(DP_VT_MESH_UNREG_PEER))(NULL, 1u);
+        dp_assign_orig(DP_VT_MESH_UNREG_PEER, NULL);
+        if (g_test_coop_inflight_observed != 1 || coop_state(&mem)->hook_inflight != 0) {
+            printf("[unit] wrapped Co-op hook inflight check failed (observed=%ld after=%ld)\n",
+                   (long)g_test_coop_inflight_observed, (long)coop_state(&mem)->hook_inflight);
+            bad = 1;
+        }
     }
 
     /* D. Enabled=0 -> full vanilla restore */

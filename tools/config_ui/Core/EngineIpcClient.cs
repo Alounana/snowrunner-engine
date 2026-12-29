@@ -13,7 +13,15 @@ internal enum EngineIpcCallStatus
     ProtocolError
 }
 
-internal sealed record EngineIpcModule(string Name, int Status, bool Committed, bool Active);
+internal sealed record EngineIpcModule(
+    string Name,
+    int Status,
+    bool Committed,
+    bool Active,
+    bool? WatchFile = null,
+    bool? ReloadHotkey = null,
+    bool? ToggleHotkey = null,
+    bool? LogOn = null);
 
 internal sealed record EngineIpcRescue(string Policy, string Attempt, uint DisableMask, int Flags, bool Claimed);
 
@@ -248,7 +256,11 @@ internal static class EngineIpcClient
                         GetString(m, "name"),
                         GetInt(m, "status"),
                         GetBool(m, "committed"),
-                        GetBool(m, "active")));
+                        GetBool(m, "active"),
+                        GetNullableBool(m, "watch_file"),
+                        GetNullableBool(m, "reload_hotkey"),
+                        GetNullableBool(m, "toggle_hotkey"),
+                        GetNullableBool(m, "log_on")));
                 }
             }
 
@@ -315,6 +327,9 @@ internal static class EngineIpcClient
 
     static bool GetBool(JsonElement obj, string name, bool fallback = false) =>
         obj.TryGetProperty(name, out var p) && (p.ValueKind is JsonValueKind.True or JsonValueKind.False) ? p.GetBoolean() : fallback;
+
+    static bool? GetNullableBool(JsonElement obj, string name) =>
+        obj.TryGetProperty(name, out var p) && (p.ValueKind is JsonValueKind.True or JsonValueKind.False) ? p.GetBoolean() : null;
 
     static int GetInt(JsonElement obj, string name, int fallback = 0) =>
         obj.TryGetProperty(name, out var p) && p.ValueKind == JsonValueKind.Number && p.TryGetInt32(out int v) ? v : fallback;

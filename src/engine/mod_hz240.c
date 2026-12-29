@@ -411,6 +411,7 @@ static int hz_mod_get_watch_info(SrWatchInfo *out)
     out->ini_name = g_ini_name;
     out->watch_file = g_hot_reload;
     out->beep_on_ok = g_hotkey_beep;
+    out->log_on = g_log_on ? 1 : 0;
     sr_bind_hotkeys(g_hotkeys, g_reload_hotkey, g_toggle_hotkey, VK_F10, &out->reload_vk, &out->toggle_vk);
     return 1;
 }
@@ -466,9 +467,11 @@ static int hz_mod_on_toggle(const SrEngineHost *host, DWORD *out_beep_hz)
 {
     int freeze = host->offline_test ? 0 : 1;
     publish_ice_contact(0);
+    publish_ice_runtime_hooks(0);
     int ok = hot_toggle_ab(host->base, &s_hz.L, &s_hz.mem, &s_hz.txn, &s_hz.cur_topo, &s_hz.ab_bypassed,
                            &s_hz.dirty_bypass, freeze);
     publish_ice_contact(ok);
+    publish_ice_runtime_hooks(ok);
     if (ok && out_beep_hz) {
         *out_beep_hz = s_hz.ab_bypassed ? 440u : 880u;
     }
@@ -483,6 +486,7 @@ static void hz_mod_on_flush_log(void)
 static int hz_mod_unpatch(const SrEngineHost *host)
 {
     publish_ice_contact(0);
+    publish_ice_runtime_hooks(0);
     int freeze = host->offline_test ? 0 : 1;
     if (s_hz.txn.applied > 0u) {
         return patch_txn_unpatch(&s_hz.txn, s_hz.mem_valid ? &s_hz.mem : NULL, freeze);

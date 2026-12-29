@@ -382,8 +382,8 @@ int twk_emit_all_caves(const Locate *L, TwkMem *m, TwkCaveSet *C, unsigned int *
                                        NULL, &cave_err);
     }
     need_wheel_contact = g_on[G_FALLEN_TREE] || g_on[G_TIRE_PROG] || g_on[G_SEAM_WELD] || g_on[G_ASPHALT_SUPPORT] ||
-                         g_on[G_IMPACT_RESHAPE] || g_on[G_STATIC_SURF] || g_chassis_skid_on || g_tflow_on ||
-                         g_on[G_TERRAIN_SMOOTH] || g_offroad_prof;
+                         g_on[G_IMPACT_RESHAPE] || g_on[G_STATIC_SURF] || g_on[G_WHEEL_SOFT_CLAMP] ||
+                         g_chassis_skid_on || g_tflow_on || g_on[G_TERRAIN_SMOOTH] || g_offroad_prof;
     if (need_wheel_contact && L->s[S_WHEEL_SOFT_CB].found && g_orig_soft_contact_cb) {
         C->cWHEEL_CONTACT = sr_lde_emit_detour_stub(&c, code_end, (const void *)&wheel_contact_hook);
         if (!C->cWHEEL_CONTACT) cave_err = 1;

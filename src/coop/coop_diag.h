@@ -204,6 +204,7 @@ uint16_t sr_coop_diag_get_mods_mask(void);
 void sr_coop_diag_set_role_host(int is_host);
 int sr_coop_diag_is_host(void);
 int sr_coop_diag_network_quiet(void);
+void sr_coop_diag_clear_network_seen(void);
 int sr_coop_diag_should_record(uint16_t domain_bit, uint8_t severity);
 
 /* Lock-free event emission (zero heap allocation, zero synchronous WriteFile unless CRIT) */

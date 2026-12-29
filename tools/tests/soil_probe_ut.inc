@@ -123,6 +123,15 @@ static int test_soil_probe(void)
         bad |= !soil_wheel_hook((uintptr_t)block, pt, (float)d, (uintptr_t)wheel, soil_fake);
         bad |= p[0] != expected || p[1] != 1 || p[-49] != 3 || p[-48] != 4;
     }
+    /* Mud 14 cm, water 0, high strength 3, isolated spike reaching center cap 20 must remain reachable. */
+    memset(q, 0, sizeof(q));
+    q[20 * 49 + 10] = 17;
+    sr_wr_f32((uintptr_t)wheel, OFF_WHEEL_MUD_DEPTH, .14f);
+    sr_wr_f32((uintptr_t)wheel, OFF_WHEEL_WATER_DEPTH, 0);
+    soil_mode = 5;
+    bad |= !soil_wheel_hook((uintptr_t)block, pt, 3, (uintptr_t)wheel, soil_fake);
+    bad |= q[20 * 49 + 10] != 19;
+    sr_wr_f32((uintptr_t)wheel, OFF_WHEEL_MUD_DEPTH, 0);
     g_log_on = g_offroad_prof = 1;
     soil_mode = 5;
     memset(q, 0, sizeof(q));

@@ -39,7 +39,9 @@ void real_awd_step(const TruckFrameSnapshot *snap, float *out_dw, int *out_mode)
 
     diff_type = sr_rd_i32(snap->truck, OFF_TRUCK_DIFF_TYPE);
     if (g_on[G_DIFFLOCK] && snap->difflock != 0 &&
-        (diff_type == 0 || (diff_type == 2 && abs_thr >= 0.02f && snap->gear != 0 && snap->brake <= 0.05f)))
+        ((diff_type == 0 && g_difflock_hard_stiff > 0.001f) ||
+         (diff_type == 2 && g_difflock_auto_stiff > 0.001f && abs_thr >= 0.02f && snap->gear != 0 &&
+          snap->brake <= 0.05f)))
         return;
 
     if (snap->awd == 0 && (abs_thr < 0.02f || snap->gear == 0 || snap->brake > 0.05f)) return;

@@ -102,7 +102,11 @@ public partial class EraWindow
         string countCol = ov ? "#C48A8A" : tokyo ? "#8FA0CC" : "#8E8E8E";
 
         ApplyDiffTheme();
-        DiffNotice.Text = EditingCopy ? T("[903] 仅保存到副本 {0}", copy!.Root) : Live ? T("普通改动用 [903] 保存后当场生效；救援与临时开关同样当场生效。") : T("仅预览，不写入游戏。");
+        DiffNotice.Text = EditingCopy ? T("[903] 仅保存到副本 {0}", copy!.Root)
+            : !Live ? T("仅预览，不写入游戏。")
+            : ov ? T("[666] 救援期间按 [903] 仅写入个人 INI，解除救援后生效；救援与临时开关当场生效。")
+            : LiveReloadFeedback.AnyHotReloadDisabled(draft) ? T("部分模块已关闭自动热重载：按 [903] 写入磁盘后需点 [25] 立即重载或重启生效。")
+            : T("普通改动用 [903] 保存后自动热重载生效；救援与临时开关同样当场生效。");
         DiffList.Children.Clear();
         int diffIdx = 0;
         void AddLine(string tag, string label, string delta, string color)

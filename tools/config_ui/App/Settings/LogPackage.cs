@@ -39,11 +39,20 @@ public partial class EraWindow
         var collected = await Task.Run(() => PluginTools.CollectStructured(sourceDir, output));
         StopSettingsBusyVisual();
         bool partial = collected.Partial;
+        string savedPath = !string.IsNullOrWhiteSpace(collected.ArchivePath)
+            ? collected.ArchivePath!
+            : ExtractSavedZipPath(collected.Output, output);
         string title = automatic && partial
             ? T("部分内容未收集，请核对警告，选「手动」后再点「打包日志」重试") : T("日志收集结果 · 未上传");
         Report(title, output + "\n\n" + collected.Output);
-        ShowSettingsDecor(partial ? SettingsDecorKind.LogsPartial : SettingsDecorKind.LogsDone, lockBanner: true);
+        ShowSettingsDecor(partial ? SettingsDecorKind.LogsPartial : SettingsDecorKind.LogsDone,
+            T("保存位置：{0}", savedPath), lockBanner: true);
         ShowRowToast(PackLogs, partial ? T("▲ 部分未收集") : T("░▒▓ 打包完成"), partial ? COrange : "#C4B4F0");
-        SetSettingsFlavor(partial ? T("日志压缩包已生成，但有部分文件未能收集") : T("日志压缩包已保存在本地，未自动上传"), partial ? COrange : "#C4B4F0");
+        SetSettingsFlavor(partial
+            ? T("日志压缩包已生成（部分未收集）：{0}", savedPath)
+            : T("日志压缩包已保存（未上传）：{0}", savedPath), partial ? COrange : "#C4B4F0");
+        RecordLocalSave(T("打包日志"),
+            partial ? T("日志压缩包已生成（部分未收集 · 未上传）") : T("日志压缩包已保存在本地（未上传）"),
+            savedPath, partial ? COrange : "#C4B4F0");
     }
 }

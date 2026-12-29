@@ -49,7 +49,14 @@ public partial class EraWindow
             var file = host.UseInMemoryFallback
                 ? host.ExportGaps(bin, token, detail, activeCopy)
                 : await RescueWork(T("导出缺项报告"), false, _ => Task.Run(() => host.ExportGaps(bin, token, detail, activeCopy)));
-            if (!stopped) RedModalLead.Text += T("\n已保存至 Diagnostics\\") + file;
+            if (!stopped)
+            {
+                RedModalLead.Text += T("\n已保存至 Diagnostics\\") + file;
+                string savedPath = "Diagnostics\\" + file;
+                try { savedPath = System.IO.Path.Combine(bin, PluginTools.ResolveLayout(bin, activeCopy).Diagnostics, file); }
+                catch (Exception) { }
+                RecordLocalSave(T("缺项报告"), T("救援缺项报告已导出"), savedPath, CBlue);
+            }
         }
         catch (Exception ex) { if (!stopped) RedModalLead.Text += T("\n保存报告失败 · ") + ex.Message; }
     }

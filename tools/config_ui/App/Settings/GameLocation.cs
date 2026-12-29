@@ -36,15 +36,27 @@ public partial class EraWindow
     {
         UpdateBinBadge("⠋ ", "#78CECE", T("查找中  "), "#78CECE");
         BinLabel.Text = T("正在查找 SnowRunner.exe…");
-        string[] bins = await Task.Run(PluginTools.FindGames);
-        session.DetectedGameBins = bins;
-        if (bins.Length == 1) await ShowGameAsync(bins[0], true);
-        else
+        try
         {
-            UpdateBinBadge("○ ", COrange, bins.Length == 0 ? T("未找到  ") : T("多目录  "), COrange);
-            BinLabel.Text = (bins.Length == 0 ? T("未找到游戏") : T("找到 {0} 个游戏目录，请点击下方快捷切换或「选择目录」", bins.Length));
-            SetPluginDetected(false, bins.Length == 0 ? T("未自动找到 SnowRunner 游戏目录") : T("检测到 {0} 个游戏目录，请到设置终端快捷切换", bins.Length));
-            if (bins.Length > 1) RenderDetectedGamesQuickSwitch(bins);
+            string[] bins = await Task.Run(PluginTools.FindGames);
+            if (stopped || EditingCopy || gameBin != null) return;
+            session.DetectedGameBins = bins;
+            if (bins.Length == 1) await ShowGameAsync(bins[0], true);
+            else
+            {
+                UpdateBinBadge("○ ", COrange, bins.Length == 0 ? T("未找到  ") : T("多目录  "), COrange);
+                BinLabel.Text = (bins.Length == 0 ? T("未找到游戏") : T("找到 {0} 个游戏目录，请点击下方快捷切换或「选择目录」", bins.Length));
+                SetPluginDetected(false, bins.Length == 0 ? T("未自动找到 SnowRunner 游戏目录") : T("检测到 {0} 个游戏目录，请到设置终端快捷切换", bins.Length));
+                if (bins.Length > 1) RenderDetectedGamesQuickSwitch(bins);
+            }
+        }
+        finally
+        {
+            if (!stopped && !EditingCopy && gameBin == null && BinStateTag.Text == T("查找中  "))
+            {
+                UpdateBinBadge("○ ", COrange, T("未定位  "), COrange);
+                BinLabel.Text = T("请选择包含 SnowRunner.exe 的 Sources\\Bin");
+            }
         }
     }
 

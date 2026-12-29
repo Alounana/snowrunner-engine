@@ -237,9 +237,10 @@ public partial class EraWindow
         }
         if (selectedGroup != null) Chip(T("返回分类"), true, () => selectedGroup = null, "back");
         var visibleDetailRows = groups.Select(g => g.Key).ToArray();
-        if (!ConfigLocked && visibleDetailRows.Length > 0)
+        var selectableDetailRows = visibleDetailRows.Where(IsSelectAllTarget).ToArray();
+        if (!ConfigLocked && selectableDetailRows.Length > 0)
         {
-            bool allSel = visibleDetailRows.All(r => selectedRowIds.Contains(r.Id));
+            bool allSel = selectableDetailRows.All(r => selectedRowIds.Contains(r.Id));
             Chip(allSel ? T("取消当前") : T("全选当前"), allSel, () => ToggleSelectAllVisible(visibleDetailRows), "select-all");
         }
         RenderBatchBar(visibleDetailRows);
@@ -300,11 +301,13 @@ public partial class EraWindow
         }
         if (reuse)
         {
+            bool hzContextChanged = changed.Any(v => v.Schema.Section == "240Hz" && v.F.Key is "Enabled" or "Core" or "PhysicsHz");
             for (int i = 0; i < lines.Length; i++)
             {
                 var (owner, field) = fields[i];
                 if (lines[i] is DeferredLine || !changed.Contains(field) && !changed.Contains(owner.Switch)
-                    && !(field == owner.Switch && owner.Values.Any(changed.Contains))) continue;
+                    && !(field == owner.Switch && owner.Values.Any(changed.Contains))
+                    && !(hzContextChanged && field == owner.Switch && IsHighHzNormalizationBase(field.F))) continue;
                 int index = StageContent.Children.IndexOf(lines[i]);
                 StageContent.Children.RemoveAt(index);
                 StageContent.Children.Insert(index, BuildDetail(owner, field));

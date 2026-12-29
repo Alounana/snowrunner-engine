@@ -153,7 +153,7 @@ static int test_carry_dispatch(float mass, int lift_mode)
                 if (mode == CHANGE && k == 2) g_tflow_loss_only = 1;
                 if (mode == WALL && k == 2) trial.tflow.wall_blocked = 1;
                 if (mode == WALL && k == 3) trial.tflow.wall_blocked = 0;
-                if (mode == COAST) snap.throttle = k == 2 ? 0 : 1;
+                if (mode == COAST) snap.throttle = k >= 2 ? 0 : 1;
                 if (mode == AIR && k == 2) hit.grounded_wheels = 0;
                 if (mode == BRAKE) snap.brake = k == 2 ? .1f : 0;
                 if (mode == MUD && k == 2) hit.forces.mud.blocked = 1;
@@ -188,8 +188,8 @@ static int test_carry_dispatch(float mass, int lift_mode)
                 if (trial.tflow.carry_budget <= 0) return 1;
                 hit.u_max = hit.u_front_max = .9f;
                 hit.forces.mud = (MudStep){ .blocked=1, .points=mode == 1 ? 17 : 1,
-                    .area=mode == 2 ? 1.5f : mode == 3 ? 3.f : .03f,
-                    .depth=mode == 1 || mode == 3 ? .04f : .14f, .coverage=mode == 4 ? .4f : .01f };
+                    .area=mode == 2 ? 1.5f : mode == 3 ? 5.5f : .03f,
+                    .depth=mode == 1 || mode == 3 ? .04f : .26f, .coverage=mode == 4 ? .65f : .01f };
                 lv[0] -= .1f;
                 terrain_flow_step(&trial, &snap, &hit);
                 if ((hit.forces.flow_j > 0) != (mode < 2) || !!trial.tflow.carry.active != (mode < 2)) {
@@ -215,6 +215,37 @@ static int test_carry_dispatch(float mass, int lift_mode)
             if (jump) lv[0] -= .5f;
             terrain_flow_step(&test, &s, &hit);
             if ((hit.forces.flow_j > 0) != (jump == 1)) return 1;
+        }
+        /* Brief non-braking throttle lift (<= 350 ms) pauses assist without wiping
+         * queued recovery or budget; sustained lift (> 350 ms) clears both. */
+        for (int hz = 60; hz <= 360; hz += 60) {
+            for (int mode = 0; mode < 2; ++mode) {
+                TruckContext test = { 0 };
+                TruckFrameSnapshot snap = s;
+                snap.dt = 1.f / (float)hz;
+                SuspTraceInfo hit = tr;
+                lv[0] = 10;
+                for (int j = 0; j < hz / 4; ++j) terrain_flow_step(&test, &snap, &hit);
+                hit.u_max = hit.u_front_max = .9f;
+                lv[0] -= 2.f;
+                terrain_flow_step(&test, &snap, &hit);
+                lv[0] += hit.forces.flow_j / mass;
+                if (!(hit.forces.flow_j > 0 && test.tflow.carry.remaining > .5f && test.tflow.carry_budget > 1))
+                    return 1;
+                snap.throttle = 0;
+                int off_steps = mode == 0 ? (hz / 100 + 1) : (hz / 2);
+                for (int j = 0; j < off_steps; ++j) {
+                    SuspTraceInfo coast = tr;
+                    terrain_flow_step(&test, &snap, &coast);
+                    if (coast.forces.flow_j != 0) return 1;
+                }
+                if (mode == 0 && !(test.tflow.carry.remaining > .5f && test.tflow.carry_budget > 1)) return 1;
+                if (mode == 1 && (test.tflow.carry.remaining != 0 || test.tflow.carry_budget != 0)) return 1;
+                snap.throttle = 1;
+                SuspTraceInfo resume = tr;
+                terrain_flow_step(&test, &snap, &resume);
+                if ((resume.forces.flow_j > 0) != (mode == 0)) return 1;
+            }
         }
         lv[0] = 12;
     }
@@ -358,7 +389,65 @@ static int test_carry_dispatch(float mass, int lift_mode)
         if (roll[0] != 2 || roll[1] != 2 || !(roll[2] < 2 && roll[3] < roll[2] && roll[3] > 0)) return 1;
         av[0] = av[1] = 0;
         lv[0] = 6;
+        /* Dirt slope dt-scaled yaw/side/pit-lift deadzone fix (240..360 Hz) & 15% brake hold. */
+        {
+            TwkCfg saved2 = g_twk_cfg;
+            g_dirt_slope_yaw = g_dirt_slope_side = g_dirt_slope_lift = 1;
+            g_dirt_slope_yaw_scale = g_dirt_slope_side_scale = 1;
+            g_dirt_slope_lift_scale = .15f;
+            g_dirt_slope_carry = 0;
+            for (int hz = 240; hz <= 360; hz += 60) {
+                TruckFrameSnapshot ds = s;
+                ds.dt = 1.f / (float)hz;
+                SuspTraceInfo dtr = tr;
+                dtr.carry_active = 0;
+                dtr.flow_pit_applied = 0;
+                ctx.dirt_slope = base;
+                ctx.dirt_slope.last_ms = GetTickCount64();
+                ctx.dirt_slope.hold_s = .30f;
+                lv[0] = 6;
+                lv[1] = 0;
+                lv[2] = .09f;
+                av[1] = -.05f;
+                *(float *)(ds.action + OFF_ACT_STEER_IN) = .18f;
+                *(float *)(ds.action + OFF_ACT_STEER_RAD) = .02f;
+                memset(carry_ut_dv, 0, sizeof(carry_ut_dv));
+                wheel_pit_record_hint(ds.main_body, .30f, .70f);
+                dirt_slope_heading_step(&ctx, &ds, &dtr);
+                if (!(av[1] > -.05f && carry_ut_dv[2] < 0 && carry_ut_dv[1] > 0)) {
+                    printf("[unit] slope dt-deadzone hz=%d av1=%g side=%g up=%g\n", hz, av[1], carry_ut_dv[2],
+                           carry_ut_dv[1]);
+                    *(float *)(ds.action + OFF_ACT_STEER_IN) = 0;
+                    *(float *)(ds.action + OFF_ACT_STEER_RAD) = 0;
+                    g_twk_cfg = saved2;
+                    return 1;
+                }
+            }
+            *(float *)(s.action + OFF_ACT_STEER_IN) = 0;
+            *(float *)(s.action + OFF_ACT_STEER_RAD) = 0;
+            TruckFrameSnapshot brk = s;
+            brk.brake = .10f;
+            ctx.dirt_slope = base;
+            ctx.dirt_slope.last_ms = GetTickCount64();
+            ctx.dirt_slope.hold_s = .30f;
+            dirt_slope_heading_step(&ctx, &brk, &tr);
+            if (!(ctx.dirt_slope.hold_s > .20f)) {
+                g_twk_cfg = saved2;
+                return 1;
+            }
+            brk.brake = .20f;
+            dirt_slope_heading_step(&ctx, &brk, &tr);
+            if (ctx.dirt_slope.hold_s != 0) {
+                g_twk_cfg = saved2;
+                return 1;
+            }
+            g_twk_cfg = saved2;
+            lv[0] = 6;
+            lv[2] = 0;
+            av[1] = 0;
+        }
         dirt_slope_reset();
+        terrain_flow_reset();
     }
     ctx.tflow.wall_blocked = 1;
     ctx.tflow.last_ray_ms = GetTickCount64();

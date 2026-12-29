@@ -409,7 +409,12 @@ public partial class EraWindow
             if (coordinator.IsCurrent(capturedEpoch))
             {
                 var result = await RescueWork(T("核对清单并写入 ZIP"), true, _ => PluginTools.CreateRescuePackage(bin, output, key, withNotes, withLogs, preview.Digest));
-                if (!stopped) RescueResult(result);
+                if (!stopped)
+                {
+                    RescueResult(result);
+                    string savedZip = ExtractSavedZipPath(result, output);
+                    RecordLocalSave(T("救援反馈"), T("紧急救援反馈包已生成至本机（未上传）"), savedZip, CGreen);
+                }
             }
         }
         catch (OperationCanceledException) { if (!stopped) RescueResult(T("已取消预览，未生成反馈包。")); }

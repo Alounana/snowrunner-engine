@@ -14,7 +14,7 @@ public partial class EraWindow
     bool modCoop => draft.Values[("SR_Coop", "Enabled")].Current == 1;
 
     Row[] ModuleFeatureRows(string section) =>
-        rows.Where(r => r.Switch.Schema.Section == section && r.Page is >= 0 and <= 8 && r.Switch.F.Key != "Enabled").ToArray();
+        rows.Where(r => r.Switch.Schema.Section == section && r.Page is >= 0 and < SpecialPage && r.Switch.F.Key != "Enabled").ToArray();
 
     (int On, int Total, int Editable) ModuleFeatureStats(string section)
     {
@@ -120,8 +120,8 @@ public partial class EraWindow
             ClearBulkPausedForEdit(toEnable);
             int changed = draft.SetMany(toEnable.Select(v => (v, 1m)));
             if (changed == 0) return;
-            string msg = T("{0} → 全部开启（开启 {1} 项，保留 Enabled）", label, changed);
-            LogOp(T("模块功能"), msg, CGreen, T("按 Ctrl+Z / [901] 可一步撤销，按 [903] 保存后当场生效"));
+            string msg = T("{0} → 全部开启（开启 {1} 项常规功能，保留控制项与特殊项）", label, changed);
+            LogOp(T("模块功能"), msg, CGreen, T("按 Ctrl+Z / [901] 可一步撤销，按 [903] 保存配置"));
             ShowCmdEcho(msg, CGreen);
             Refresh();
             var btn = FindHomeSubButton($"mod-feat-on:{section}");
@@ -146,7 +146,7 @@ public partial class EraWindow
             RollbackLastBulkPausedHistory();
         if (closed == 0) return;
         if (coopDiagWasOn) TriggerSpCascade();
-        string offMsg = T("{0} → 全部关闭（关闭 {1} 项，保留 Enabled）", label, closed);
+        string offMsg = T("{0} → 全部关闭（关闭 {1} 项常规功能，保留热重载/快捷键/日志与 Enabled）", label, closed);
         LogOp(T("模块功能"), offMsg, section == "SR_Coop" ? CRed : COrange,
             coopDiagWasOn
                 ? T("⚠ 已关闭联机监测等全部功能，连带暂停 2 项地形辅助；可点 [恢复原配置] 或按 Ctrl+Z / [901] 一步撤销")
@@ -184,7 +184,7 @@ public partial class EraWindow
             RollbackLastBulkPausedHistory();
         if (restored == 0) return;
 
-        string msg = T("{0} → 恢复关闭前配置（开启 {1} 项，保留 Enabled）", label, restored);
+        string msg = T("{0} → 恢复关闭前配置（开启 {1} 项常规功能，保留控制项）", label, restored);
         LogOp(T("模块功能"), msg, CGreen, T("原本关闭的条目未受影响，按 Ctrl+Z / [901] 可一步撤销"));
         ShowCmdEcho(msg, CGreen);
         Refresh();
@@ -195,8 +195,8 @@ public partial class EraWindow
     static (string ShortTitle, string FullName, string IniName, string Role, string OffImpact) ModuleProfile(string modKey) => modKey switch
     {
         "240Hz" => (T("240Hz · 物理"), T("物理模块 (240Hz)"), "240Hz.ini",
-            T("负责高步频物理核心、起步动力、悬挂基准、绞盘收绳拉力与水/泥/冰底层物理修正。"),
-            T("关闭后会停用整个物理模块，依赖物理核心的动力、绞盘收绳等子功能也会暂停；随时可重新开启并当场生效。")),
+            T("负责高步频物理核心、动力与极速归一化、悬挂基准、绞盘收绳拉力与水/泥/冰底层物理归一化。"),
+            T("关闭后会停用整个物理模块并整体退回原版 60Hz，依赖物理核心的高步频归一化项也会一并停用；随时可重新开启并当场生效。")),
         "SR_Tweaks" => (T("SR_Tweaks · 驾驶"), T("驾驶与越野 (SR_Tweaks)"), "SR_Tweaks.ini",
             T("负责松油减速、自动四驱、油耗、碰撞与进水损伤、越野悬挂动态、拖车与吊臂手感优化。"),
             T("关闭后会跳过全部驾驶与越野手感修正，恢复为游戏原版行为。")),
@@ -358,9 +358,13 @@ public partial class EraWindow
                     : PreviewWithoutPlugin
                         ? T("当前为无插件预览模式，可以自由体验各页面开关、档位与演出，退出后自动清空，不会修改任何文件。")
                         : T("将鼠标移到左侧三张模块卡片或任意开关上，可查看中文作用、当前同步状态与生效时机；改完后按 [903] 保存到游戏目录。");
-            string? homeWarn = !sb && !ov && LocalGateBlocked
-                ? T("联机保护监测已停用（SR_Coop 或联机诊断探针已关），2 项地形辅助将暂停生效。")
-                : null;
+            string? disabledControls = !sb && !ov ? LiveReloadFeedback.DescribeDisabledControls(draft) : null;
+            var warnParts = new List<string>();
+            if (!sb && !ov && LocalGateBlocked)
+                warnParts.Add(T("联机保护监测已停用（SR_Coop 或联机诊断探针已关），2 项地形辅助将暂停生效。"));
+            if (!string.IsNullOrEmpty(disabledControls))
+                warnParts.Add(T("部分控制项已关闭：{0}（可在 [109] 模块与快捷键恢复）。", disabledControls));
+            string? homeWarn = warnParts.Count > 0 ? string.Join("\n", warnParts) : null;
             SetInfo(T("[000] 主界面"), homeMeta, homeBody, homeWarn);
         }
 
@@ -401,6 +405,15 @@ public partial class EraWindow
         if (cascadeGate) FlashElementBackground(gateLine, Color.FromArgb(95, 0xFF, 0x78, 0x28), Colors.Transparent, 0, 680);
         sys.Children.Add(gateLine);
 
+        if (!sb && !ov && LiveReloadFeedback.DescribeDisabledControls(draft) is { } disabledCtrlLine)
+        {
+            var ctrlLine = new WrapPanel { Margin = new Thickness(0, 2, 0, 0) };
+            ctrlLine.Children.Add(Txt(T("控制提醒 : "), lblCol, 13));
+            ctrlLine.Children.Add(Txt(T("{0} 已关闭（可在 [109] 恢复；运行中改配置可点下方 [25] 立即重载）", disabledCtrlLine),
+                geek ? "#FAB387" : COrange, 12.5, false, true));
+            sys.Children.Add(ctrlLine);
+        }
+
         var barLine = new WrapPanel { Margin = new Thickness(0, 3, 0, 0) };
         barLine.Children.Add(Txt(T("开启模块 : ["), lblCol, 12.5));
         var modBar = new TextBlock { FontSize = 12.5, VerticalAlignment = VerticalAlignment.Center };
@@ -425,7 +438,7 @@ public partial class EraWindow
             sb ? T("[未识别 · 锁定]") : (ov ? T("[仅控制打开和关闭所有功能，不停用模块]") : T("[关闭将停用整个模块]"))));
         AddHomeModuleFeatureRow(10, "240Hz", T("物理模块"),
             ov ? T("救援模式下该开关仅控制打开和关闭 240Hz 模块的所有功能，不停用模块本身（当场生效）。")
-                : T("平常模式下关闭将停用整个物理模块（含高步频物理核心、起步动力、悬挂基准、绞盘收绳拉力与水/泥/冰底层物理修正）。"), 0);
+                : T("平常模式下关闭将停用整个物理模块并整体退回原版 60Hz（含高步频物理核心、动力与极速归一化、悬挂基准、绞盘收绳拉力与水/泥/冰底层物理归一化）。"), 0);
         AddHomeModuleFeatureRow(11, "SR_Tweaks", T("驾驶与越野"),
             ov ? T("救援模式下该开关仅控制打开和关闭 SR_Tweaks 模块的所有功能，不停用模块本身（当场生效）。")
                 : T("平常模式下关闭将停用整个驾驶与越野模块（含松油减速、自动四驱、油耗、碰撞与进水损伤、越野悬挂动态、拖车与吊臂手感优化）。"), 1);
@@ -539,6 +552,7 @@ public partial class EraWindow
             swFg = userOn ? (geek ? "#73E2B8" : CGreen) : (geek ? "#FAB387" : COrange);
             swBg = userOn ? (geek ? "#122B29" : "Transparent") : (geek ? "#281C26" : "#261800");
             bool coopWarn = section == "SR_Coop" && !userOn;
+            bool watchOff = draft.Values.TryGetValue((section, "HotReload"), out var hrVal) && hrVal.Current == 0m;
             if (Live && !enabledVal.Available)
                 statusText = T("只读 · 请核对配置文件");
             else if (coopWarn)
@@ -547,12 +561,18 @@ public partial class EraWindow
                 statusText = userOn ? T("关闭将停用整个模块（仅预览）") : T("已停用整个模块（仅预览）");
             else if (enabledVal.Changed)
                 statusText = userOn ? T("将启用整个模块 · 按 [903] 保存") : T("将停用整个模块 · 按 [903] 保存");
+            else if (watchOff)
+                statusText = userOn ? T("关闭将停用整个模块 · 自动热重载已关") : T("已停用整个模块 · 自动热重载已关");
             else
                 statusText = userOn ? T("关闭将停用整个模块 · 保存后当场生效") : T("已停用整个模块 · 保存后当场生效");
             statusColor = coopWarn ? (geek ? "#FAB387" : COrange) : (Live && enabledVal.Changed ? (geek ? "#FAD975" : "#E8C868") : (geek ? "#7989B0" : "#7A7A7A"));
             effectiveWarn = userOn
-                ? T("平常模式下关闭将停用整个模块（Enabled=0，按 [903] 保存后当场生效，按 Ctrl+Z 可撤销）。")
-                : T("平常模式下开启将重新启用整个模块（Enabled=1，按 [903] 保存后当场生效，按 Ctrl+Z 可撤销）。");
+                ? (watchOff
+                    ? T("平常模式下关闭将停用整个模块（Enabled=0）；当前模块已关闭自动热重载，保存后需点 [25] 立即重载或重启生效。")
+                    : T("平常模式下关闭将停用整个模块（Enabled=0，按 [903] 保存后当场生效，按 Ctrl+Z 可撤销）。"))
+                : (watchOff
+                    ? T("平常模式下开启将重新启用整个模块（Enabled=1）；当前模块已关闭自动热重载，保存后需点 [25] 立即重载或重启生效。")
+                    : T("平常模式下开启将重新启用整个模块（Enabled=1，按 [903] 保存后当场生效，按 Ctrl+Z 可撤销）。"));
         }
 
         var c0 = MakeBtn($"[{id}]", sb ? "#6C7078" : (ov ? "#8CC8C4" : (geek ? "#7AA2F7" : CGoldDim)), () => ToggleModule(id, row), pad: new Thickness(0, 1, 0, 1));
@@ -614,16 +634,16 @@ public partial class EraWindow
         if (pendingLockWave == "unlock")
             FlashElementBackground(subRow, Color.FromArgb(65, 0x70, 0xD0, 0x90), geek ? Color.FromRgb(0x0F, 0x15, 0x23) : Colors.Transparent, order * 50 + 20, 420);
 
-        string infoTitle = T("[{0}] {1} · 全部功能", id, name);
+        string infoTitle = T("[{0}] {1} · 全部常规功能", id, name);
         string infoMeta = sb
             ? T("{0} · 未识别锁定", section)
-            : T("{0} · 已开启 {1}/{2} 组 · 保留 Enabled", section, onCount, totalCount);
-        string infoBody = T("直接开启或关闭 {0}（{1}）下的全部 {2} 组模块功能，不影响上方的 {3}.ini · Enabled 模块总开关。", name, section, totalCount, section);
+            : T("{0} · 已开启 {1}/{2} 组常规功能 · 不影响 [108]/[109]", section, onCount, totalCount);
+        string infoBody = T("直接开启或关闭 {0}（{1}）下的全部 {2} 组常规功能，不影响 {3}.ini · Enabled、热重载、快捷键、日志与 [108] 特殊项。", name, section, totalCount, section);
         string? infoWarn = sb
             ? T("未识别到插件（待启动锁定）：请前往右上角「设置终端」安装插件或选择游戏目录。")
             : (!userOn
                 ? T("当前 {0} 总开关（Enabled）处于关闭状态；此处仍可预先调整功能开关，重新开启模块后生效。", name)
-                : T("批量开关后按 Ctrl+Z / [901] 可一步撤销，按 [903] 保存后当场生效。"));
+                : T("批量开关后按 Ctrl+Z / [901] 可一步撤销，按 [903] 保存配置。"));
 
         var s0 = Txt("  └─", sb ? "#4E525A" : (geek ? "#3B4C73" : "#555555"), 12);
         s0.VerticalAlignment = VerticalAlignment.Center;
@@ -647,7 +667,7 @@ public partial class EraWindow
         onBtn.FontSize = 12;
         onBtn.Margin = new Thickness(0, 1, 6, 1);
         onBtn.Tag = $"mod-feat-on:{section}";
-        onBtn.ToolTip = sb ? infoWarn : T("开启 {0} 全部可编辑功能（共 {1} 组，保留 Enabled）", name, editable.Length);
+        onBtn.ToolTip = sb ? infoWarn : T("开启 {0} 全部可编辑常规功能（共 {1} 组，不含 [108]/[109]）", name, editable.Length);
         AutomationProperties.SetName(onBtn, T("{0} 开启全部功能", name));
         onBtn.MouseEnter += (_, _) => SetInfo(infoTitle, infoMeta, infoBody, infoWarn);
         onBtn.GotKeyboardFocus += (_, _) => SetInfo(infoTitle, infoMeta, infoBody, infoWarn);
@@ -662,7 +682,7 @@ public partial class EraWindow
         offBtn.FontSize = 12;
         offBtn.Margin = new Thickness(0, 1, 6, 1);
         offBtn.Tag = $"mod-feat-off:{section}";
-        offBtn.ToolTip = sb ? infoWarn : T("关闭 {0} 全部可编辑功能（保留 Enabled，关闭前状态可一键恢复）", name);
+        offBtn.ToolTip = sb ? infoWarn : T("关闭 {0} 全部可编辑常规功能（保留热重载、快捷键、日志与 Enabled，关闭前状态可一键恢复）", name);
         AutomationProperties.SetName(offBtn, T("{0} 关闭全部功能", name));
         offBtn.MouseEnter += (_, _) => SetInfo(infoTitle, infoMeta, infoBody, infoWarn);
         offBtn.GotKeyboardFocus += (_, _) => SetInfo(infoTitle, infoMeta, infoBody, infoWarn);
@@ -687,10 +707,10 @@ public partial class EraWindow
         string noteText = sb
             ? T("未识别锁定")
             : coopWarn
-                ? T("⚠ 连带暂停 2 项地形辅助（保留 Enabled）")
+                ? T("⚠ 连带暂停 2 项地形辅助（保留热重载/日志/Enabled）")
                 : (Live && editable.Length == 0
                     ? T("当前没有可编辑功能")
-                    : (anyFeatChanged ? T("仅批量开关模块功能 · 按 [903] 保存") : T("仅批量开关模块功能（保留 Enabled）")));
+                    : (anyFeatChanged ? T("仅批量开关常规功能 · 按 [903] 保存") : T("仅批量开关常规功能（不含热重载/日志/特殊项）")));
         string noteCol = sb ? "#6E747E"
             : coopWarn ? (geek ? "#FAB387" : COrange)
             : (Live && anyFeatChanged ? (geek ? "#FAD975" : "#E8C868") : (geek ? "#6777A3" : "#707070"));

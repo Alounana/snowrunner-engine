@@ -106,7 +106,10 @@ static int rut_fixture_tests(int dir)
     p.hump = .10f;
     RUT_CHECK(!rut_adjust(&c, g, 4500, &follow));
     p.hump = 0;
-    p.depth = .36f;
+    p.depth = .30f;
+    RUT_CHECK(rut_adjust(&c, g, 4500, &follow) > 0 && !follow);
+    g[1] = .115f * dir;
+    p.depth = .55f;
     RUT_CHECK(!rut_adjust(&c, g, 4500, &follow));
     p.depth = .10f;
     c.z = .01f;

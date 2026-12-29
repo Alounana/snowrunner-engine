@@ -576,12 +576,32 @@ public partial class EraWindow
         settingsBusyTimer.Start();
     }
 
-    void StopSettingsBusyVisual()
+    void StopSettingsBusyVisual(bool resetBusyDecor = false)
     {
         settingsBusyTimer?.Stop();
         settingsBusyTimer = null;
         SettingsBusyWave.Visibility = Visibility.Collapsed;
         SettingsBusyWave.Text = "";
+        if (resetBusyDecor && currentSettingsDecor == SettingsDecorKind.Busy)
+        {
+            ShowSettingsDecor(SettingsDecorKind.Welcome, lockBanner: false);
+            var (flavorText, flavorCol) = DefaultSettingsFlavor();
+            SetSettingsFlavor(flavorText, flavorCol);
+        }
+    }
+
+    void StyleSettingsLastSavedBar()
+    {
+        if (SettingsLastSavedBar == null) return;
+        bool sb = StandbyLocked;
+        bool ov = OverrideLocked;
+        bool tokyo = detailed && !sb && !ov;
+        SettingsLastSavedBar.Background = Ink(sb ? "#161920" : ov ? "#1E0909" : tokyo ? "#121A2C" : "#0B1214");
+        SettingsLastSavedBar.BorderBrush = Ink(sb ? "#4E5460" : ov ? "#8E3434" : tokyo ? "#3B5682" : "#2C5660");
+        SettingsLastSavedTag.Foreground = Ink(sb ? "#D4D8E0" : ov ? "#FFD780" : tokyo ? "#73E2B8" : lastSavedColor);
+        SettingsLastSavedPath.Foreground = Ink(sb ? "#C4C8D0" : ov ? "#F0D2D2" : tokyo ? "#DCE6FF" : "#D6E4EC");
+        CopyLastSavedPathBtn.Foreground = Ink(sb ? "#FFE66D" : ov ? "#FFD780" : tokyo ? "#7DCFFF" : "#88D0F0");
+        OpenLastSavedDirBtn.Foreground = Ink(sb ? "#98D8B0" : ov ? "#F0A888" : tokyo ? "#73E2B8" : "#88DC98");
     }
 
     void BindSettingsHover(Button button, SettingsDecorKind hoverKind, string flavor)
@@ -714,5 +734,6 @@ public partial class EraWindow
         }
         SyncSettingsFrontendPreviewButton();
         SettingsHelpBtn.Foreground = Ink(sb ? "#9EA4AE" : (ov ? "#C88888" : (tokyo ? "#8FA0CC" : "#949494")));
+        StyleSettingsLastSavedBar();
     }
 }

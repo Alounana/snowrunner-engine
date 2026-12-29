@@ -56,6 +56,12 @@ int sr_engine_terrain_trial_allowed(void)
     return allow_terrain();
 }
 
+static void coop_clear_peer_watch(void)
+{
+    InterlockedExchange(&peer_watch, 0);
+    InterlockedExchange(&g_terrain_role_known, 0);
+}
+
 static void publish_peer_watch(void)
 {
     int ready = 0;
@@ -86,6 +92,7 @@ static int coop_mod_init_config(const SrEngineHost *host)
     if (s_coop.txn.applied || s_coop.diag_txn.applied) return SR_MOD_ERR;
     memset(&s_coop, 0, sizeof(s_coop));
     coop_reset_runtime_state();
+    g_coop_on_diag_unpatch = coop_clear_peer_watch;
     InterlockedExchange(&g_terrain_role_known, 0);
 
     if (host->offline_test) {
@@ -391,6 +398,7 @@ static int coop_mod_get_watch_info(SrWatchInfo *out)
     out->ini_name = g_coop_ini_name;
     out->watch_file = g_hot_reload;
     out->beep_on_ok = g_hotkey_beep;
+    out->log_on = g_log_on ? 1 : 0;
     sr_bind_hotkeys(g_hotkeys, g_reload_hotkey, g_toggle_hotkey, VK_F8, &out->reload_vk, &out->toggle_vk);
     return 1;
 }
@@ -412,8 +420,6 @@ static int coop_mod_on_reload(const SrEngineHost *host)
             return 0;
         }
     }
-    InterlockedExchange(&peer_watch, 0);
-    InterlockedExchange(&g_terrain_role_known, 0);
     int ok = coop_hot_apply_config_ex(&s_coop.L, &s_coop.LD, &s_coop.mem, &s_coop.txn, s_coop.recs, COOP_TXN_CAP,
                                       &s_coop.diag_txn, s_coop.diag_recs, COOP_DIAG_TXN_CAP, &s_coop.cur_topo,
                                       &s_coop.ab_bypassed, &s_coop.dirty_bypass, freeze) != COOP_HR_FAIL;
@@ -424,8 +430,6 @@ static int coop_mod_on_reload(const SrEngineHost *host)
 static int coop_mod_on_toggle(const SrEngineHost *host, DWORD *out_beep_hz)
 {
     int freeze = host->offline_test ? 0 : 1;
-    InterlockedExchange(&peer_watch, 0);
-    InterlockedExchange(&g_terrain_role_known, 0);
     int ok = coop_hot_toggle_ab_ex(&s_coop.L, &s_coop.LD, &s_coop.mem, &s_coop.txn, s_coop.recs, COOP_TXN_CAP,
                                    &s_coop.diag_txn, s_coop.diag_recs, COOP_DIAG_TXN_CAP, &s_coop.cur_topo,
                                    &s_coop.ab_bypassed, &s_coop.dirty_bypass, freeze);
@@ -466,6 +470,7 @@ static void coop_mod_shutdown(const SrEngineHost *host)
     sr_log_unregister_crash_dumper("COOP_BLACKBOX");
     sr_log_unregister_cave_range("SR_Coop_cave");
     if (s_coop.mem_valid) {
+        __atomic_store_n(&g_coop_inflight_ptr, NULL, __ATOMIC_RELEASE);
         sr_wx_free(&s_coop.mem);
         s_coop.mem_valid = 0;
     }

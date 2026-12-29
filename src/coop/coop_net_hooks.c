@@ -407,7 +407,7 @@ static CoopTsSlot *coop_ts_find_or_alloc(void *key, uint32_t gen)
     return dst;
 }
 
-void coop_timesync_recv_hook(void *ts_mgr, uint64_t peer_handle, uint32_t remote_ts)
+static void coop_timesync_recv_hook_impl(void *ts_mgr, uint64_t peer_handle, uint32_t remote_ts)
 {
     uintptr_t beg, end;
     uint32_t idx, gen, local_ms;
@@ -529,7 +529,7 @@ void coop_timesync_recv_hook(void *ts_mgr, uint64_t peer_handle, uint32_t remote
     spin_lock_release(&g_coop_ts_lock);
 }
 
-void coop_timesync_slew_hook(int32_t *v8, uint32_t dt_ms)
+static void coop_timesync_slew_hook_impl(int32_t *v8, uint32_t dt_ms)
 {
     int32_t target, cur, diff;
     uint32_t gen;
@@ -590,7 +590,7 @@ void coop_timesync_slew_hook(int32_t *v8, uint32_t dt_ms)
     spin_lock_release(&g_coop_ts_lock);
 }
 
-int coop_repl_is_pass1_eid_hook(void *rep_mgr, void *client, uint64_t eid)
+static int coop_repl_is_pass1_eid_hook_impl(void *rep_mgr, void *client, uint64_t eid)
 {
     uint32_t cnt = __atomic_load_n(&g_repl_p1_cnt, __ATOMIC_ACQUIRE);
     uint32_t i;
@@ -621,7 +621,7 @@ static CoopSendSlot *coop_send_replacement(uint32_t now)
     return dst;
 }
 
-void coop_send_throttle_hook(void *rep_mgr, void *client_ptr, uint32_t local_ms)
+static void coop_send_throttle_hook_impl(void *rep_mgr, void *client_ptr, uint32_t local_ms)
 {
     int32_t max_p1, max_p2, cur_p1, cur_p2;
     CoopDefArr cur_arr = { NULL, 0, 0 };
@@ -829,7 +829,7 @@ void coop_send_throttle_hook(void *rep_mgr, void *client_ptr, uint32_t local_ms)
     }
 }
 
-int coop_rs_mq1_gate_hook(void *ch, int32_t pkts_sent)
+static int coop_rs_mq1_gate_hook_impl(void *ch, int32_t pkts_sent)
 {
     const unsigned char *mq1;
     uint32_t est_bw, next_ms;
@@ -948,3 +948,11 @@ int coop_rs_mq1_gate_hook(void *ch, int32_t pkts_sent)
     }
     return 1;
 }
+
+COOP_HOOK_WRAP_VOID(coop_timesync_recv_hook, (void *ts_mgr, uint64_t peer_handle, uint32_t remote_ts),
+                    (ts_mgr, peer_handle, remote_ts))
+COOP_HOOK_WRAP_VOID(coop_timesync_slew_hook, (int32_t *v8, uint32_t dt_ms), (v8, dt_ms))
+COOP_HOOK_WRAP(int, coop_repl_is_pass1_eid_hook, (void *rep_mgr, void *client, uint64_t eid), (rep_mgr, client, eid))
+COOP_HOOK_WRAP_VOID(coop_send_throttle_hook, (void *rep_mgr, void *client_ptr, uint32_t local_ms),
+                    (rep_mgr, client_ptr, local_ms))
+COOP_HOOK_WRAP(int, coop_rs_mq1_gate_hook, (void *ch, int32_t pkts_sent), (ch, pkts_sent))

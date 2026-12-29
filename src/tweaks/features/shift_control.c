@@ -213,11 +213,12 @@ void shift_predict(TwkShiftMemory *m, const TruckFrameSnapshot *s, const ShiftBa
     const ShiftBand *lower = &bands[next];
     o->floor = next ? low_speed(lower, next) : 0;
     int braking = s->handbrake || fabsf(s->brake) > 0.02f;
+    int air_braking = s->handbrake || fabsf(s->brake) > 0.08f;
     int air = !o->grounded || o->grounded * 2 < o->driven;
     m->unloaded_s = air ? fminf(1, m->unloaded_s + dt) : 0;
     /* Freeze both recognition and confirmation. Landing rechecks the
      * current ratio, speed, wheel slip and driver demand. */
-    if (air && m->unloaded_s <= .45f && o->cut <= 0 && !braking && v > 0) {
+    if (air && m->unloaded_s <= .45f && o->cut <= 0 && !air_braking && v > 0) {
         if (m->mode == DEMAND_UP && s->throttle <= .15f) cancel_demand(m);
         o->wait = m->wait;
         o->reason = SHIFT_AIR;
@@ -228,7 +229,7 @@ void shift_predict(TwkShiftMemory *m, const TruckFrameSnapshot *s, const ShiftBa
     if (o->cut > 0 || air) {
         cancel_demand(m);
         m->spin = m->trend = m->accel = 0;
-        o->reason = braking ? SHIFT_BRAKE : o->cut > 0 ? SHIFT_CUT : SHIFT_AIR;
+        o->reason = (air ? air_braking : braking) ? SHIFT_BRAKE : o->cut > 0 ? SHIFT_CUT : SHIFT_AIR;
         return;
     }
 

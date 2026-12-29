@@ -88,9 +88,11 @@ static int test_ice50_age(uintptr_t terrain, uintptr_t truck)
     float point[9] = { 0 }, bounds[] = { 124, 0, 0, 132, 4, 3 };
     uintptr_t owner = terrain - 32;
     int bad = 0;
+    int old_hz = g_physics_hz;
     manager[41] = terrain;
     g_phys_step_ptr = &step;
     for (unsigned n = 1; n <= 6; ++n) {
+        g_physics_hz = (int)(n * 60);
         memset(&ice50_age, 0, sizeof ice50_age);
         ice50_coverage.count = 0;
         for (unsigned frame = 0; frame < 60; ++frame) {
@@ -100,18 +102,27 @@ static int test_ice50_age(uintptr_t terrain, uintptr_t truck)
                 ice50_box(&ice50_state.fleet, truck, bounds, 0);
                 ice50_tick(owner);
             }
-            int expected = n <= 4 || frame % 3 != 2;
-            bad |= ice50_away((uintptr_t)manager, (uintptr_t)point, 0) != expected;
-            bad |= ice50_away((uintptr_t)manager, (uintptr_t)point, 1) != expected;
+            bad |= ice50_away((uintptr_t)manager, (uintptr_t)point, 0) != 1;
+            bad |= ice50_away((uintptr_t)manager, (uintptr_t)point, 1) != 1;
         }
         Ice50Age a = ice50_age.interval, d = ice50_age.drive;
-        bad |= a.samples != 19 || a.steps != 57 * n || a.peak != 3 * n || a.over8 != (n > 2 ? 19u : 0u);
-        bad |= d.samples != 60 || d.steps != 60 * n || d.peak != 2 * n || d.over8 != (n > 4 ? 20u : 0u);
-        bad |= ice50_age.map.samples != 60 || ice50_age.map.over8 != d.over8;
-        printf("[unit] Ice50Age %uHz interval=%u peak=%u expired=%u/60\n", n * 60, a.peak, d.peak, (unsigned)d.over8);
+        unsigned lim = ice50_fresh_limit();
+        bad |= lim != 12u * n;
+        bad |= a.samples != 19 || a.steps != 57 * n || a.peak != 3 * n || a.expired != 0;
+        bad |= d.samples != 60 || d.steps != 60 * n || d.peak != 2 * n || d.expired != 0;
+        bad |= ice50_age.map.samples != 60 || ice50_age.map.expired != 0;
+        /* Exact boundary: delta == lim is fresh, delta == lim + 1 expires. */
+        step = ice50_coverage.step + lim;
+        bad |= ice50_away((uintptr_t)manager, (uintptr_t)point, 0) != 1;
+        step = ice50_coverage.step + lim + 1;
+        bad |= ice50_away((uintptr_t)manager, (uintptr_t)point, 0) != 0;
+        bad |= ice50_age.drive.expired != 1;
+        printf("[unit] Ice50Age %uHz lim=%u interval=%u peak=%u expired=%u/60\n", n * 60, lim, a.peak, d.peak,
+               (unsigned)d.expired);
     }
+    g_physics_hz = old_hz;
     ice50_tick(owner);
-    bad |= ice50_away((uintptr_t)manager, (uintptr_t)point, 0) || ice50_age.drive.samples != 60;
+    bad |= ice50_away((uintptr_t)manager, (uintptr_t)point, 0) || ice50_age.drive.samples != 62;
     memset(&ice50_age, 0, sizeof ice50_age);
     memset(&ice50_state.fleet, 0, sizeof ice50_state.fleet);
     g_phys_step_ptr = prior;
@@ -195,12 +206,13 @@ static int test_ice50_scene(void)
     bad |= ice50_replay((uintptr_t)cell, handle, ice50_state.exe + 0x84b0dc);
     ++ice50_io.epoch;
     bad |= ice50_replay((uintptr_t)cell, handle, fresh);
+    unsigned lim = ice50_fresh_limit();
     ice50_coverage.epoch = ice50_io.epoch;
-    ice50_coverage.step = ice_step() - 9;
+    ice50_coverage.step = ice_step() - (lim + 1);
     bad |= ice50_replay((uintptr_t)cell, handle, fresh) || !s->pending || !s->loading;
-    ice50_coverage.step = ice_step() - 8;
+    ice50_coverage.step = ice_step() - lim;
     bad |= !ice50_replay((uintptr_t)cell, handle, fresh) || s->pending || s->loading;
-    bad |= ice50_age.replay.samples != 2 || ice50_age.replay.over8 != 1;
+    bad |= ice50_age.replay.samples != 2 || ice50_age.replay.expired != 1;
     ice50_watch(s);
     s->loading = 1;
     ice50_coverage.boxes[0].x0 = 34;
@@ -222,12 +234,12 @@ static int test_ice50_scene(void)
     /* A stale visual pass cannot cancel pending work. A fresh guard visit must. */
     s->painted = 0; /* Previous replay already painted its tile. */
     uintptr_t scene_pool[6] = { [5] = (uintptr_t)terrain };
-    ice50_coverage.step = ice_step() - 9;
+    ice50_coverage.step = ice_step() - (lim + 1);
     ice50_refresh((uintptr_t)scene_pool);
     bad |= !s->due || !s->pending;
-    ice50_coverage.step = ice_step() - 8;
+    ice50_coverage.step = ice_step() - lim;
     ice50_refresh((uintptr_t)scene_pool);
-    bad |= s->due || !s->pending || ice50_age.refresh.samples != 2 || ice50_age.refresh.over8 != 1;
+    bad |= s->due || !s->pending || ice50_age.refresh.samples != 2 || ice50_age.refresh.expired != 1;
     ice50_observe((uintptr_t)terrain, &f);
     f.boxes[0].x0 = 35;
     bad |= !ice50_eligible(s, target, &f);

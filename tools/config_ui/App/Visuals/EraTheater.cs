@@ -618,11 +618,11 @@ public partial class EraWindow
         double w = Math.Max(400, SweepOverlay.ActualWidth);
         double h = Math.Max(300, SweepOverlay.ActualHeight);
 
-        if (kind is "red" or "green")
+        if (kind is "red" or "green" or "amber")
         {
             SweepLine.Width = w;
             SweepLine.Height = kind == "red" ? 3 : 2;
-            SweepLine.Fill = Ink(kind == "red" ? "#FF5555" : "#70D090");
+            SweepLine.Fill = Ink(kind == "red" ? "#FF5555" : kind == "amber" ? "#F0A040" : "#70D090");
             Canvas.SetLeft(SweepLine, 0);
             SweepLine.BeginAnimation(Canvas.TopProperty, new DoubleAnimation(0, h, TimeSpan.FromMilliseconds(kind == "red" ? 460 : 360))
             {

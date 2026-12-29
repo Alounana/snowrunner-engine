@@ -136,6 +136,7 @@ typedef struct {
     int loss_only;
     float carry_budget;
     float carry_hold_s;
+    float thr_grace_s;
     float recovery_accel, airborne_s;
     int wall_blocked;
     int forward;

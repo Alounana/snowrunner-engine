@@ -246,7 +246,7 @@ void high_gear_downshift_step(TruckContext *ctx, const TruckFrameSnapshot *snap)
     }
 }
 
-void auto_awd_step(TruckContext *ctx, const TruckFrameSnapshot *snap)
+void auto_awd_step(TruckContext *ctx, TruckFrameSnapshot *snap)
 {
     unsigned char *act;
     unsigned char cur_awd;
@@ -395,6 +395,7 @@ void auto_awd_step(TruckContext *ctx, const TruckFrameSnapshot *snap)
                 st->disengage_t = 0.0f;
                 if (st->engage_t >= g_auto_awd_engage_delay) {
                     act[OFF_ACT_AWD] = 1;
+                    snap->awd = 1;
                     st->last_awd = 1;
                     st->engage_t = 0.0f;
                     log_event = 1;
@@ -411,6 +412,7 @@ void auto_awd_step(TruckContext *ctx, const TruckFrameSnapshot *snap)
                 st->engage_t = 0.0f;
                 if (st->disengage_t >= g_auto_awd_disengage_delay) {
                     act[OFF_ACT_AWD] = 0;
+                    snap->awd = 0;
                     st->last_awd = 0;
                     st->disengage_t = 0.0f;
                     st->reengage_cd = 2.0f;

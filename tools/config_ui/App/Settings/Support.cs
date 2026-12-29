@@ -19,6 +19,8 @@ public partial class EraWindow
                 string? folder = PickFolder(T("选择诊断 TXT 保存位置（可能含本机路径）"));
                 if (folder is null) return;
                 string path = await Task.Run(() => SaveDiagnosis(folder, snapshot, DateTime.Now));
+                RecordLocalSave(T("诊断导出"), T("环境诊断 TXT 已导出至本地"), path, "#7CD0CC");
+                SetSettingsFlavor(T("诊断记录已导出：{0}", path), "#7CD0CC");
                 await ShowNoticeAsync(T("诊断记录已导出"), path + T("\n\n分享前请检查本机路径。"), EraDialogTone.Confirm, T("知道了"), T("⟦ 环境诊断 ⟧"));
             }
             catch (Exception ex)
@@ -237,7 +239,19 @@ public partial class EraWindow
                 Report(T("本地问题记录已整理（可点右上角「复制报告」粘贴反馈）"), recordText);
                 return;
             }
-            try { Report(activeCopy != null ? T("副本本地记录（不影响真实游戏）") : T("本地记录 · 点打包日志生成反馈包"), PluginTools.RecordRound(bin, round, activeCopy)); }
+            try
+            {
+                string recorded = PluginTools.RecordRound(bin, round, activeCopy);
+                Report(activeCopy != null ? T("副本本地记录（不影响真实游戏）") : T("本地记录 · 点打包日志生成反馈包"), recorded);
+                string diagDir = Path.Combine(bin, PluginTools.ResolveLayout(bin, activeCopy).Diagnostics);
+                string savedTarget = diagDir;
+                string first = ExtractFirstLine(recorded);
+                int idx = first.IndexOf("round-", StringComparison.OrdinalIgnoreCase);
+                int end = idx >= 0 ? first.IndexOf(".json", idx, StringComparison.OrdinalIgnoreCase) : -1;
+                if (idx >= 0 && end > idx)
+                    savedTarget = Path.Combine(diagDir, first[idx..(end + 5)]);
+                RecordLocalSave(T("问题记录"), activeCopy != null ? T("副本本地问题记录已保存") : T("本地问题记录已保存"), savedTarget, CBlue);
+            }
             catch (Exception e) {
                 Report(T("未能写入目录 · 已整理为可复制摘要"), e.Message + "\n\n" + plainSummary);
             }

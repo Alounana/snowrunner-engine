@@ -361,7 +361,7 @@
     {
       "name": "wheel_contact_need",
       "type": "int",
-      "expr": "(g_on[G_TIRE_PROG] || g_on[G_SEAM_WELD] || g_on[G_ASPHALT_SUPPORT] || g_on[G_FALLEN_TREE] || g_on[G_IMPACT_RESHAPE] || g_on[G_STATIC_SURF] || g_chassis_skid_on || g_tflow_on || g_on[G_TERRAIN_SMOOTH]) ? 1 : 0"
+      "expr": "(g_on[G_TIRE_PROG] || g_on[G_SEAM_WELD] || g_on[G_ASPHALT_SUPPORT] || g_on[G_FALLEN_TREE] || g_on[G_IMPACT_RESHAPE] || g_on[G_STATIC_SURF] || g_on[G_WHEEL_SOFT_CLAMP] || g_chassis_skid_on || g_tflow_on || g_on[G_TERRAIN_SMOOTH]) ? 1 : 0"
     }
   ],
   "ini_header": [

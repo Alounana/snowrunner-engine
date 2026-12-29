@@ -4,45 +4,45 @@ Enabled | Physics Module
 Log | Logging
 HotReload | Hot Reload
 Hotkeys | Hotkeys
-Drive | Launch & Hill Climb
-Engine | Engine Physics Fix
+Drive | High-Hz Drive Normalization
+Engine | Throttle Response Normalization
 Launch | Launch & Shift Cushion
-Handbrake | Handbrake Fix
-Brake | Brake Fix
-Core | Physics Core
-CameraSmooth | Camera Smoothing
-CameraFirstPersonSmooth | First-Person Smoothing
-CameraFollowSmooth | Follow Camera Smoothing
-Suspension | Base Suspension Fix
-ContactFriction | Contact Friction
-ContactRecovery | Contact Recovery
-WheelImpulse | Wheel Impulse
-BodyDigFix | Anti-Body-Dig Fix
-WheelSubstance | Tire Medium Fix
-WheelWaterFix | Tire Water Fix
-WheelMudFix | Tire Mud Fix
-Water | Body Water Drag & Buoyancy
-Mud | Body Mud Drag & Support
-IceTerrainRestore | Ice & Terrain Restore
-IceLoadAssist | Ice Load Assist
-IceGroundAssist | Ice Ground Assist
-Breakable | Breakable Objects Fix
-BreakableImpulseFix | Breakable Toughness
-PlantDamageFix | Foliage Damage Fix
-Winch | Winch & Crane Master
-WinchReelControl | Reel Speed Control
-WinchStrengthFix | Winch & Crane Strength
-Hydraulic | Hydraulic Force
+Handbrake | Handbrake Hold Normalization
+Brake | Brake Force Normalization
+Core | High-Hz Physics Core
+CameraSmooth | Camera Smoothing Normalization
+CameraFirstPersonSmooth | First-Person Smooth Normalization
+CameraFollowSmooth | Follow Camera Smooth Normalization
+Suspension | Base Suspension Normalization
+ContactFriction | Contact Friction Normalization
+ContactRecovery | Contact Recovery Normalization
+WheelImpulse | Wheel Impulse Normalization
+BodyDigFix | Chassis Dig-Rate Normalization
+WheelSubstance | Tire Water/Mud Normalization
+WheelWaterFix | Tire Water Normalization
+WheelMudFix | Tire Mud Normalization
+Water | Body Water Normalization
+Mud | Body Mud Normalization
+IceTerrainRestore | Ice & Terrain Auto-Restore
+IceLoadAssist | Thin-Ice Break Load Fix
+IceGroundAssist | Under-Ice Ground Contact Fix
+Breakable | Breakables Normalization
+BreakableImpulseFix | Impact Break Normalization
+PlantDamageFix | Foliage Damage Normalization
+Winch | Winch & Crane Normalization
+WinchReelControl | Winch Reel Speed Normalization
+WinchStrengthFix | Winch Pull Force Normalization
+Hydraulic | Hydraulic Force Normalization
 [SR_Tweaks]
 Enabled | Driving & Off-Road Module
 Log | Logging
 HotReload | Hot Reload
 Hotkeys | Hotkeys
-EngineBrake | Engine Braking
+EngineBrake | Engine Braking & Retarder
 AutoAWD | Auto AWD
-Fuel | Fuel Consumption
+Fuel | Fuel Consumption Multiplier
 SmartAutoShift | Smart Auto-Shift
-ArticulatedSteer | Articulated Steering
+ArticulatedSteer | Articulated High-Speed Steer Limit
 AutoDownshiftFix | Auto-Downshift Fix
 AutoSingleStepUp | Single-Step Upshift
 TireRadiusFix | Tire Radius Compensation
@@ -51,13 +51,13 @@ LowGearTorque | Low-Gear Torque
 HighGearAutoDownshift | High-Gear Auto-Downshift
 RealAWD | Real AWD Distribution
 TorqueConverter | Torque Converter
-LowRangeCap | Low-Range Speed Cap
+LowRangeCap | Smooth Low-Range Governor
 AllGearGovernor | All-Gear Governor
-CornerSlip | Cornering Slip
+CornerSlip | High-Speed Cornering Slip
 AirSteer | Mid-Air Steering
 CameraSpringArm | Camera Spring Arm
-CockpitSpeedShiftFix | Cockpit Speed-Shift Fix
-PhysicsSleepDelay | Physics Sleep Delay
+CockpitSpeedShiftFix | Cockpit Speed Camera Shift Fix
+PhysicsSleepDelay | Cargo Physics Sleep Delay
 PhysicsWakeRadius | Physics Wake Radius
 TerrainContactSmooth | Terrain Contact Smoothing
 SuspDynamic | Dynamic Suspension
@@ -66,9 +66,9 @@ ChassisSkid | Chassis Skid Protection
 ChassisPushFix | Chassis Push Fix
 SmallFallenTreePass | Small Fallen Tree Pass
 DirtSlopeYaw | Dirt-Slope Yaw Hold
-DirtSlopeSide | Dirt-Slope Side Hold
+DirtSlopeSide | Dirt-Slope Side-Slip Hold
 DirtSlopeRollback | Dirt-Slope Rollback Hold
-DirtSlopeLift | Dirt-Slope Nose Lift
+DirtSlopeLift | Dirt-Slope Lip Lift
 DirtSlopeCarry | Dirt-Slope Momentum Carry
 WheelSoftClamp | Wheel Impulse Clamp
 TireProgressive | Progressive Tire Support
@@ -85,12 +85,12 @@ WheelDigFpsFix | Wheel Dig FPS Fix
 WaterEntryFix | Water Entry Cushion
 MudEntryFix | Mud Entry Cushion
 MudRequireTerrainContact | Mud Ground-Contact Check
-Damage | Collision Damage
-WaterDamage | Water Engine Damage
+Damage | Collision Damage Multiplier
+WaterDamage | Water Engine Damage Multiplier
 ImpactReshape | Impact Cushioning
 DebrisImpactFix | Debris Impact Fix
-TiltEngineStall | Tilt Engine Stall
-CraneLift | Loaded Crane Lift
+TiltEngineStall | Rollover Stall Angle Threshold
+CraneLift | Crane Constant-Force & Speed
 QuickWinchSmart | Smart Quick-Winch
 TowAssist | Towed-Truck Throttle Assist
 SaddleAssist | Semi-Trailer Saddle Assist
@@ -99,10 +99,10 @@ TowSteerTrail | Towed-Truck Trail Steer
 TrailerAutoDetachFix | Trailer Auto-Detach Fix
 RecoverKeepCargo | Recover Keeps Packed Cargo
 RecoverKeepUnpackedCargo | Recover Keeps Unpacked Cargo
-TiltCargoUnpack | Tilt Cargo Unpack Angle
+TiltCargoUnpack | Tilt Cargo Unpack Threshold
 MudThrustDirFix | Mud Thrust Direction Fix
-SteerControl | Standard Steering
-RoadLoad | Aerodynamic Drag
+SteerControl | Standard High-Speed Steer Limit
+RoadLoad | High-Speed Aerodynamic Drag
 [SR_Coop]
 Enabled | Co-op Module
 Log | Logging

@@ -186,11 +186,29 @@ static int test_pristine_image(const char *path, const char *label, int conflict
     if (!g_ice_load || g_mod_tweaks.on_hotkey) bad = 1;
     for (unsigned i = 0; i < 3; ++i) {
         SrWatchInfo info = { 0 };
-        if (!eng.mods[i]->get_watch_info(&info) || info.reload_vk != VK_F9 ||
+        if (!eng.mods[i]->get_watch_info(&info) || info.watch_file != 1 || info.log_on != 0 ||
+            info.reload_vk != VK_F9 ||
             info.toggle_vk != (i == 0   ? VK_F10
                                : i == 1 ? VK_F11
                                         : VK_F8))
             bad = 1;
+    }
+    {
+        char status_json[SR_IPC_MAX_RESP_BYTES];
+        unsigned sn = sr_engine_offline_format_status(&eng, status_json, (unsigned)sizeof(status_json));
+        if (sn == 0u ||
+            !strstr(status_json,
+                    "\"name\":\"240Hz\",\"status\":1,\"committed\":true,\"active\":true,"
+                    "\"watch_file\":true,\"reload_hotkey\":true,\"toggle_hotkey\":true,\"log_on\":false") ||
+            !strstr(status_json,
+                    "\"name\":\"SR_Tweaks\",\"status\":1,\"committed\":true,\"active\":true,"
+                    "\"watch_file\":true,\"reload_hotkey\":true,\"toggle_hotkey\":true,\"log_on\":false") ||
+            !strstr(status_json,
+                    "\"name\":\"SR_Coop\",\"status\":1,\"committed\":true,\"active\":true,"
+                    "\"watch_file\":true,\"reload_hotkey\":true,\"toggle_hotkey\":true,\"log_on\":false")) {
+            printf("[%s] IPC status module watch_file/hotkeys/log_on check FAILED (%s)\n", label, status_json);
+            bad = 1;
+        }
     }
     if (!sr_engine_local_trial_allowed()) {
         printf("[%s] local trial guard did not arm with live peer probe\n", label);
@@ -226,7 +244,10 @@ static int test_pristine_image(const char *path, const char *label, int conflict
     }
     if (!g_mod_hz240.on_reload(&eng.host) || g_mod_hz240.is_active()) bad = 1;
     sr_engine_broadcast_states(&eng);
-    if (g_ice_load) bad = 1;
+    {
+        extern volatile uintptr_t g_ice_soil;
+        if (g_ice_load || g_ice_soil) bad = 1;
+    }
     if ((sr_coop_diag_get_mods_mask() & COOP_MOD_BIT_240HZ) || !(sr_coop_diag_get_mods_mask() & COOP_MOD_BIT_SR_TWEAKS))
         bad = 1;
     if (!g_mod_hz240.on_toggle(&eng.host, &beep_hz) || beep_hz != 880u || twk_test_is_240hz_active() != 1) {
@@ -249,15 +270,50 @@ static int test_pristine_image(const char *path, const char *label, int conflict
     }
 
     /* Single-module A/B toggle (Ctrl+F8 -> SR_Coop OFF -> ON, CoopDiag kept alive when KeepOnToggle=1) */
-    coop_test_set_diag_keep_on_toggle(1);
-    if (!g_mod_coop.on_toggle(&eng.host, &beep_hz) || beep_hz != 440u || coop_test_get_diag_applied() != 36u) {
-        printf("[%s] SR_Coop A/B toggle OFF FAILED (diag_applied=%u)\n", label, coop_test_get_diag_applied());
-        bad = 1;
-    }
-    if (sr_engine_local_trial_allowed()) bad = 1;
-    if (!g_mod_coop.on_toggle(&eng.host, &beep_hz) || beep_hz != 880u || coop_test_get_diag_applied() != 36u) {
-        printf("[%s] SR_Coop A/B toggle ON FAILED (diag_applied=%u)\n", label, coop_test_get_diag_applied());
-        bad = 1;
+    {
+        static uint32_t coop_mesh[1200];
+        void coop_test_mesh_unreg_peer(void *mesh, uint32_t peer_id);
+        memset(coop_mesh, 0, sizeof(coop_mesh));
+        coop_mesh[0x40u / 4u] = 2u;
+        coop_mesh[0x68u / 4u] = 1u;
+        coop_mesh[4568u / 4u] = 1u;
+        coop_mesh[0xC40u / 4u] = 1u;
+        InterlockedExchange(&g_ice_peer_seen, 1);
+        sr_coop_diag_set_role_host(1);
+        coop_test_terrain_sample(coop_mesh, 1);
+        if (!sr_engine_ice_allowed() || !sr_engine_terrain_trial_allowed()) {
+            printf("[%s] Co-op terrain role did not arm before A/B toggle\n", label);
+            bad = 1;
+        }
+        coop_test_set_diag_keep_on_toggle(1);
+        if (!g_mod_coop.on_toggle(&eng.host, &beep_hz) || beep_hz != 440u || coop_test_get_diag_applied() != 36u) {
+            printf("[%s] SR_Coop A/B toggle OFF FAILED (diag_applied=%u)\n", label, coop_test_get_diag_applied());
+            bad = 1;
+        }
+        if (sr_engine_local_trial_allowed() || sr_engine_ice_allowed()) bad = 1;
+        if (!g_mod_coop.on_toggle(&eng.host, &beep_hz) || beep_hz != 880u || coop_test_get_diag_applied() != 36u) {
+            printf("[%s] SR_Coop A/B toggle ON FAILED (diag_applied=%u)\n", label, coop_test_get_diag_applied());
+            bad = 1;
+        }
+        if (!sr_engine_ice_allowed() || !sr_engine_terrain_trial_allowed()) {
+            printf("[%s] Co-op terrain role lost after KeepOnToggle A/B resume\n", label);
+            bad = 1;
+        }
+        /* Fast-const Co-op reload while in Co-op must preserve terrain role */
+        coop_test_tweak_const(90);
+        if (!g_mod_coop.on_reload(&eng.host) || coop_test_get_send_rate_hz() != 90 || !sr_engine_ice_allowed() ||
+            !sr_engine_terrain_trial_allowed()) {
+            printf("[%s] Co-op fast-const reload lost terrain role\n", label);
+            bad = 1;
+        }
+        /* Leaving Co-op completely (0 peers, 0 active) must recover local single-player terrain assists */
+        coop_mesh[4568u / 4u] = 0u;
+        coop_mesh[0xC40u / 4u] = 0u;
+        coop_test_mesh_unreg_peer(coop_mesh, 1u);
+        if (!sr_engine_local_trial_allowed() || !sr_engine_ice_allowed() || !sr_engine_terrain_trial_allowed()) {
+            printf("[%s] Co-op leave did not recover single-player terrain gate\n", label);
+            bad = 1;
+        }
     }
 
     /* 5. Ctrl+F9 serial reload: fast const update -> topology repatch -> restore */

@@ -49,7 +49,7 @@ static int test_mud_entry(void)
             if (test == 8) twk_offroad_prof_toggle_baseline();
             memset(&mud_ut, 0, sizeof(mud_ut));
             s.now_ms = GetTickCount64();
-            s.v_fwd = s.linvel[0] = test == 7 ? 0.4f : 12;
+            s.v_fwd = s.linvel[0] = test == 7 ? 0.2f : 12;
             s.brake = test == 5 ? 1 : 0;
             s.handbrake = test == 6;
             offroad_prof_register_player(&s);
@@ -67,13 +67,13 @@ static int test_mud_entry(void)
             v[20] = 10;
             v[21] = 1.25f;
             p[0] = test == 15 ? 10 : -10;
-            p[3] = test == 3 ? 0.14f : 0.02f;
+            p[3] = test == 3 ? 0.26f : 0.02f;
             p[8] = 1;
             p[9] = -1;
             p[10] = 2;
-            p[12] = test == 4 ? 15 : 4;
+            p[12] = test == 4 ? 28 : (test == 24 ? 8 : 4);
             p[17] = 2;
-            uint32_t grid[] = { 0, test == 2 ? 1u : 5u, 2, test != 14 };
+            uint32_t grid[] = { 0, test == 2 ? 1u : 5u, test == 2 ? 1u : 2u, test != 14 };
             memcpy(p + 20, grid, sizeof(grid));
             memcpy(v + 23, grid + 3, 4);
             /* One small bumper cell, or a single broad belly cell. */
@@ -90,16 +90,16 @@ static int test_mud_entry(void)
             }
             if (test == 13) p[12] = NAN;
             if (test == 16) v[14] = 0;
-            int points = test == 1 ? 4 : (test == 17 ? 2 : (test == 18 ? 0 : 1));
+            int points = test == 1 ? 7 : (test == 17 ? 2 : (test == 18 ? 0 : 1));
             if (test >= 25) {
                 /* Split the same 2 m² patch across 2, 3, 4 or 16 cells.
                  * Total drag and application point stay fixed. */
                 points = test == 25 ? 2 : (test == 26 ? 3 : (test == 28 ? 16 : 4));
                 if (test == 29) points = 17; /* never apply only the stored prefix */
                 if (test == 30 || test == 35) points = 3;
-                if (test == 32) points = 5;
+                if (test == 32) points = 9;
                 p[0] = -24.0f / (float)points;
-                p[3] = test == 34 ? 0.095f : 0.05f;
+                p[3] = test == 34 ? 0.17f : 0.05f;
                 p[12] = 8;
                 grid[1] = (uint32_t)points;
                 grid[2] = 8;
@@ -132,7 +132,7 @@ static int test_mud_entry(void)
             }
             if (test != 19) offroad_fluid_hook((uintptr_t)wb, 0x68, v, 6);
             for (int i = 0; i < points; i++) {
-                if (test == 33 && i == points - 1) p[3] = 0.14f;
+                if (test == 33 && i == points - 1) p[3] = 0.26f;
                 offroad_fluid_hook((uintptr_t)cb, 0x68, p, 5);
             }
             if (test == 19) offroad_fluid_hook((uintptr_t)wb, 0x68, v, 6);
@@ -152,27 +152,28 @@ static int test_mud_entry(void)
             float expect_w = positive ? 4.4f : 0;
             float expect_b = (positive || test == 11 || test == 12) ? 8.5f * (float)points : 0;
             if (test == 21) {
-                float f = 1 - eb_smoothstep(0.15f, 0.40f, 0.4f / 3);
+                float f = 1 - eb_smoothstep(0.25f, 0.65f, 0.4f / 3);
                 expect_w *= f;
                 expect_b *= f;
                 if (m.cover_pk != 1 || m.blocked_n) bad = 1;
             }
             if (test == 24 && (m.faces_pk != 4 || m.points_pk != 4 || m.blocked_n != 1)) bad = 1;
             if (test == 17) {
-                float f = (1 - eb_smoothstep(0.15f, 0.40f, 0.2f)) * (1 - eb_smoothstep(1, 2.5f, 1.6f));
+                float f = (1 - eb_smoothstep(0.25f, 0.65f, 0.2f)) * (1 - eb_smoothstep(1.5f, 4.5f, 1.6f));
                 expect_w *= f;
-                expect_b *= (1 - eb_smoothstep(0.15f, 0.40f, 0.2f)) * (1 - eb_smoothstep(1, sqrtf(3), sqrtf(1.6f)));
+                expect_b *= (1 - eb_smoothstep(0.25f, 0.65f, 0.2f)) *
+                            (1 - eb_smoothstep(sqrtf(1.5f), sqrtf(5.5f), sqrtf(1.6f)));
             }
             if (test >= 25) {
                 int veto = test == 29 || test == 32 || test == 33;
                 float area = (test >= 30 && test <= 32) || test == 35 ? 18.48f * (float)points / 27 : 2;
                 float depth = test == 34 ? 0.5f : 1;
-                expect_b = veto ? 0 : 24 * 0.85f * (1 - eb_smoothstep(1, sqrtf(3), sqrtf(area))) * depth;
-                expect_w = veto ? 0 : 4.4f * (1 - eb_smoothstep(0.035f, 0.14f, p[3])) *
-                    (1 - eb_smoothstep(1, 2.5f, area));
+                expect_b = veto ? 0 : 24 * 0.85f * (1 - eb_smoothstep(sqrtf(1.5f), sqrtf(5.5f), sqrtf(area))) * depth;
+                expect_w = veto ? 0 : 4.4f * (1 - eb_smoothstep(0.06f, 0.26f, p[3])) *
+                    (1 - eb_smoothstep(1.5f, 4.5f, area));
                 if (g_offroad_prof && (m.blocked_n != (unsigned)veto || m.body_fix_n != (veto ? 0u : (unsigned)points))) bad = 1;
-                if (test == 30 && !(mud_ut.body / 24 > 0.30f && mud_ut.body / 24 < 0.32f)) bad = 1;
-                if (test == 31 && !(mud_ut.body > 0 && mud_ut.body / 24 < 0.03f)) bad = 1;
+                if (test == 30 && !(mud_ut.body / 24 > 0.76f && mud_ut.body / 24 < 0.79f)) bad = 1;
+                if (test == 31 && !(mud_ut.body / 24 > 0.56f && mud_ut.body / 24 < 0.59f)) bad = 1;
             }
             if (g_offroad_prof && (step.blocked != m.blocked_n ||
                 fabsf(step.wheel_return - mud_ut.wheel) > 0.001f || fabsf(step.body_return - mud_ut.body) > 0.001f ||
@@ -188,6 +189,36 @@ static int test_mud_entry(void)
                 printf("[mud] hz=%d test=%d got=%.3f/%.3f expected=%.3f/%.3f\n", hz, test, mud_ut.wheel, mud_ut.body,
                        expect_w, expect_b);
                 bad = 1;
+            }
+            if (test == 0) {
+                /* Low-speed body skim (1.0 & 1.5 m/s) and 14 cm shallow belly still return relief. */
+                float ls_speeds[] = { 1.0f, 1.5f };
+                for (int si = 0; si < 2; ++si) {
+                    memset(&mud_ut, 0, sizeof(mud_ut));
+                    s.v_fwd = s.linvel[0] = ls_speeds[si];
+                    *(float *)((uintptr_t)cb + OFF_BODY_LINVEL) = ls_speeds[si];
+                    float lp[24] = { 0 };
+                    lp[0] = -10;
+                    lp[3] = 0.14f;
+                    lp[8] = 1;
+                    lp[9] = -1;
+                    lp[10] = 2;
+                    lp[12] = 4;
+                    lp[17] = 2;
+                    uint32_t lg[] = { 0, 5u, 2u, 1u };
+                    memcpy(lp + 20, lg, sizeof(lg));
+                    offroad_fluid_hook((uintptr_t)cb, 0x68, lp, 5);
+                    mud_entry_step(&s, NULL);
+                    float w_d = 1 - eb_smoothstep(0.08f, 0.26f, 0.14f);
+                    float w_v = eb_smoothstep(0.25f, 1.5f, ls_speeds[si]);
+                    float exp_ls = 10 * 0.85f * w_d * w_v;
+                    if (fabsf(mud_ut.body - exp_ls) > 0.002f || !(mud_ut.body > 4.0f)) {
+                        printf("[mud] low-speed hz=%d v=%.1f got=%.4f exp=%.4f\n", hz, ls_speeds[si], mud_ut.body,
+                               exp_ls);
+                        bad = 1;
+                    }
+                }
+                *(float *)((uintptr_t)cb + OFF_BODY_LINVEL) = 12;
             }
             if (test == 18) {
                 for (int i = 1; i < hz; i++) {

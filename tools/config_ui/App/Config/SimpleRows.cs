@@ -45,14 +45,23 @@ public partial class EraWindow
         panel.Children.Add(heading);
         bool picked = !locked && selectedRowIds.Contains(r.Id);
         bool modHighlight = !locked && IsSpecialModHighlight(r.Switch.F);
+        bool hzBase = IsHighHzNormalizationBase(r.Switch.F);
+        string? hzOffWarn = HighHzNormalizationOffWarning(r.Switch.F);
         string rowBg = sb ? "#14161A" : (ov ? "#200909" : (picked ? "#1A170C" : (modHighlight ? "#241D08" : "")));
         string rowHoverBg = sb ? "#1C1F24" : (ov ? "#2E0E0E" : (picked ? "#241F10" : (modHighlight ? "#32270B" : "#141414")));
         var rowConflictTarget = r.Quick ?? r.Switch;
-        var rowHint = r.Quick?.F.DisplayHint ?? r.Switch.F.DisplayEffect;
-        if (modHighlight)
-            rowHint = string.IsNullOrWhiteSpace(rowHint) ? SpecialModHighlightNote : SpecialModHighlightNote + "\n" + rowHint;
+        var rowHintLines = new List<string>();
+        if (modHighlight) rowHintLines.Add(SpecialModHighlightNote);
+        if (hzBase) rowHintLines.Add(HighHzNormalizationNote);
+        if (hzOffWarn != null) rowHintLines.Add(hzOffWarn);
+        string? primaryHint = r.Quick?.F.DisplayHint ?? r.Switch.F.DisplayEffect;
+        if (!string.IsNullOrWhiteSpace(primaryHint)) rowHintLines.Add(primaryHint);
+        if (r.Quick != null && !string.IsNullOrWhiteSpace(r.Switch.F.DisplayEffect) &&
+            (primaryHint == null || !primaryHint.Contains(r.Switch.F.DisplayEffect, StringComparison.Ordinal)))
+            rowHintLines.Add(T("主开关「{0}」：{1}", r.Title, r.Switch.F.DisplayEffect));
         if (PossibleConflictNote(rowConflictTarget) is { } rowConflict)
-            rowHint = string.IsNullOrWhiteSpace(rowHint) ? rowConflict : rowHint + "\n" + rowConflict;
+            rowHintLines.Add(rowConflict);
+        var rowHint = string.Join("\n", rowHintLines);
         var line = new Border { Child = panel, Tag = r, ToolTip = rowHint, Padding = new Thickness(modHighlight ? 6 : 2, 4, 2, 4),
             BorderThickness = modHighlight ? new Thickness(3, 0, 0, 0) : new Thickness(0),
             BorderBrush = modHighlight ? Ink(CGold) : Brushes.Transparent,
@@ -70,14 +79,15 @@ public partial class EraWindow
                 ShowRowToast(fresh, r.On ? "▸ ON" : "▸ OFF", r.On ? CGreen : COrange);
             }
         }
-        if (!locked) heading.Children.Add(MakeRowSelectButton(r));
+        if (!locked)
+            heading.Children.Add(IsBatchSelectable(r) ? (UIElement)MakeRowSelectButton(r) : new Border { Width = 28 });
         var id = MakeBtn($"[{r.Id:00}]", sb ? "#686C74" : (ov ? "#8C4A4A" : "#999999"), Toggle);
         DescribeSwitch(id, r, r.Switch);
         id.Width = 46;
         id.VerticalAlignment = VerticalAlignment.Center;
         heading.Children.Add(id);
         var rowConflictInline = PossibleConflictInline(rowConflictTarget);
-        if (modHighlight || rowConflictInline != null)
+        if (modHighlight || hzBase || rowConflictInline != null)
         {
             var nameStack = new StackPanel { Width = L10n.IsChinese ? 172 : 210, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 4, 0) };
             var titleTxt = Txt(r.Title, sb ? "#888C94" : (ov ? "#B88888" : (modHighlight ? CGold : (effOn ? "#DEDEDE" : "#999999"))), 14, bold: modHighlight, wrap: true);
@@ -94,6 +104,16 @@ public partial class EraWindow
                 hlSub.Margin = new Thickness(0, 1, 0, 0);
                 hlSub.ToolTip = SpecialModHighlightNote;
                 nameStack.Children.Add(hlSub);
+            }
+            if (hzBase)
+            {
+                var hzSub = Txt(HighHzNormalizationBadge, sb ? "#74808A" : (ov ? "#B88888" : "#62C8D8"), 9.5);
+                hzSub.LineHeight = 10.5;
+                hzSub.LineStackingStrategy = LineStackingStrategy.BlockLineHeight;
+                hzSub.TextTrimming = TextTrimming.CharacterEllipsis;
+                hzSub.Margin = new Thickness(0, 1, 0, 0);
+                hzSub.ToolTip = HighHzNormalizationNote;
+                nameStack.Children.Add(hzSub);
             }
             if (rowConflictInline != null)
             {
@@ -182,16 +202,20 @@ public partial class EraWindow
             {
                 options.Children.Add(new PresetMeter(index, selected, !locked && r.On));
             }
-            if (!locked && !r.On) options.Children.Add(Txt(T(" 待启用 · 当前 {0}", q.F.Label(q.Current)), COrange, 12));
+            if (hzOffWarn != null)
+                options.Children.Add(Txt(" " + hzOffWarn, "#FF9A48", 11.5, bold: true, wrap: true));
+            else if (!locked && !r.On)
+                options.Children.Add(Txt(T(" 待启用 · 当前 {0}", q.F.Label(q.Current)), COrange, 12));
         }
         else
         {
             var f = r.Switch.F;
             string msg = f.DisplaySaveWarning.Length > 0 ? f.DisplaySaveWarning : f.DisplayEffect;
+            if (hzOffWarn != null) msg = hzOffWarn + "  ·  " + msg;
             if (StandardRescue.Terrain(f.Key)) msg = (ov ? T("救援模式已暂停 · ") : LocalGateBlocked ? T("监测已关闭 · ") : T("联机可能影响存档 · ")) + msg;
             if (sb) msg = T("未识别锁定 · ") + msg;
             else if (ov) msg = T("默认锁定 · ") + msg;
-            var hint = Txt(msg, sb ? "#787E88" : (ov ? "#A87070" : (modHighlight ? "#FFE280" : (f.SaveWarning.Length > 0 ? COrange : "#9C9C9C"))), 12, wrap: true);
+            var hint = Txt(msg, sb ? "#787E88" : (ov ? "#A87070" : (hzOffWarn != null ? "#FF9A48" : (modHighlight ? "#FFE280" : (f.SaveWarning.Length > 0 ? COrange : "#9C9C9C")))), 12, bold: hzOffWarn != null, wrap: true);
             if (f.SaveWarning.Length == 0) hint.ToolTip = msg;
             options.Children.Add(hint);
         }

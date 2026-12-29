@@ -4,7 +4,7 @@ static int test_shift_climb(void)
 {
     ShiftBand b[] = { { 0 }, { 2.24f, 1.18f, 5.3f }, { 3.f, 2.f, 7.f } };
     for (int hz = 60; hz <= 360; hz += 60) {
-        for (int mode = 0; mode < 12; ++mode) {
+        for (int mode = 0; mode < 13; ++mode) {
             TruckFrameSnapshot s = {
                 .action = 1, .is_player = 1, .is_auto = 1, .gear = 1, .flags = 0x201, .throttle = 1, .dt = 1.f / hz
             };
@@ -20,8 +20,9 @@ static int test_shift_climb(void)
                 ShiftObservation o = { .grounded = 6, .driven = 6, .mud = .12f, .top_gear = 2, .rim = s.v_fwd };
                 if (interrupted) {
                     if (mode == 3 || mode >= 10) {
-                        o.grounded = mode == 3 ? 2 : 0;
+                        o.grounded = mode == 3 || mode == 12 ? 2 : 0;
                         if (mode == 11) s.brake = .3f;
+                        if (mode == 12) s.brake = .05f;
                     }
                     else if (mode == 7)
                         s.v_fwd -= .30f * (t - .55f);
@@ -40,7 +41,7 @@ static int test_shift_climb(void)
                 }
             }
             float sec = confirmed * s.dt;
-            if (!confirmed || (mode == 0 || mode == 3 || mode == 9 ? sec < .9f || sec > 1.08f
+            if (!confirmed || (mode == 0 || mode == 3 || mode == 9 || mode == 12 ? sec < .9f || sec > 1.08f
                                : mode == 7 ? sec < 1.14f || sec > 1.57f
                                            : sec < 1.42f)) {
                 printf("[shift] first climb hz=%d mode=%d time=%.3f\n", hz, mode, sec);

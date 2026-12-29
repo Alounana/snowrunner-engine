@@ -18,11 +18,16 @@ public partial class EraWindow
         string done = await Task.Run(() => PluginTools.ExportIni(bin, output, only, activeCopy));
         StopSettingsBusyVisual();
         string scopeNote = activeCopy != null ? T("（仅作用于当前副本，不影响真实游戏）") : "";
+        string savedPath = ExtractFirstLine(done, output ?? bin);
         Report((backup ? T("备份完成") : T("导出完成")) + scopeNote, done);
-        ShowSettingsDecor(backup ? SettingsDecorKind.BackupDone : SettingsDecorKind.ExportDone, lockBanner: true);
+        ShowSettingsDecor(backup ? SettingsDecorKind.BackupDone : SettingsDecorKind.ExportDone,
+            T("保存位置：{0}", savedPath), lockBanner: true);
         ScrambleTo(SettingsStatus, (backup ? T("备份完成 · 已存至 Backups\\INI") : T("导出完成 · 原字节已校验")) + scopeNote, 500);
         ShowRowToast(backup ? BackupConfig : ExportConfig, backup ? T("▣ 备份已保存") : T("❖ 导出完成"), backup ? CGold : CBlue);
-        SetSettingsFlavor((backup ? T("当前{0} INI 已原字节备份至 Backups\\INI", targetLabel) : T("当前{0} INI 已按原字节导出到目标目录", targetLabel)) + scopeNote, backup ? CGold : CBlue);
+        SetSettingsFlavor((backup ? T("已备份{0} INI：", targetLabel) : T("已导出{0} INI：", targetLabel)) + savedPath + scopeNote, backup ? CGold : CBlue);
+        RecordLocalSave(backup ? T("备份配置") : T("导出配置"),
+            (backup ? T("当前{0} INI 已原字节备份", targetLabel) : T("当前{0} INI 已按原字节导出", targetLabel)) + scopeNote,
+            savedPath, backup ? CGold : CBlue);
     }
 
     async Task PreviewConfig(bool files)
@@ -63,6 +68,7 @@ public partial class EraWindow
         }
         pendingSave = plan.Save;
         importSummary = T("变更 {0} 项，跳过 {1} 项。", plan.Count, plan.Skipped);
+        pendingSaveIsCommentRewrite = false;
         ApplyImport.Content = EditingCopy ? T("▪▫■ [备份并导入副本] ■▫▪") : T("▪▫■ [备份并导入游戏] ■▫▪");
         ApplyImport.Visibility = Visibility.Visible;
         ShowSettingsDecor(SettingsDecorKind.ImportPreview, T("待写入变更 {0} 项，跳过 {1} 项；确认后点底栏按钮执行。", plan.Count, plan.Skipped), lockBanner: true);
@@ -74,18 +80,39 @@ public partial class EraWindow
         if (pendingSave is not { } plan || !await AllowDiscardAsync()) return;
         var activeCopy = copy;
         bool isRestore = importSummary == null;
+        bool isCommentRewrite = pendingSaveIsCommentRewrite;
         string action = isRestore ? T("恢复") : T("导入");
         string summary = importSummary ?? T("将按备份整份替换下列文件。");
-        string rescueTip = OverrideLocked
-            ? T("\n\n▲ 当前处于 [666] 救援模式：本次写入仅更新个人 INI，将在解除救援后生效。")
-            : "";
-        string scopeTip = activeCopy != null
-            ? T("\n\n◇ 当前为独立副本：本次写入仅作用于副本目录，不影响真实游戏。")
-            : (PluginTools.RescuePhase(seenRescueGame) == GamePhase.Running
-                ? T("\n\n⚡ 检测到游戏正在运行：写入后将当场热重载生效（仅历史日志轮转参数需重启游戏生效）。")
-                : "");
+        SaveEffectReport? transferEffect = null;
+        string scopeTip;
+        if (activeCopy != null)
+        {
+            scopeTip = T("\n\n◇ 当前为独立副本：本次写入仅作用于副本目录，不影响真实游戏。");
+        }
+        else
+        {
+            bool seenBefore = seenRescueGame;
+            var (isRunning, liveStatus) = await Task.Run(() =>
+            {
+                bool runningNow = host.GetRescuePhase(seenBefore) == GamePhase.Running;
+                var status = runningNow && !OverrideLocked && string.IsNullOrEmpty(session.EngineNotice) && !isCommentRewrite
+                    ? host.QueryLiveStatus(plan.Root)
+                    : null;
+                return (runningNow, status);
+            });
+            transferEffect = LiveReloadFeedback.EvaluateFileTransfer(
+                draft, plan, isRunning, OverrideLocked, session.EngineNotice, isCommentRewrite, liveStatus);
+            scopeTip = transferEffect.Tone switch
+            {
+                SaveEffectTone.RescueDeferred => "\n\n▲ " + transferEffect.DialogBody,
+                SaveEffectTone.EngineNotice => "\n\nℹ " + transferEffect.DialogBody,
+                SaveEffectTone.AutoReload => "\n\n⚡ " + transferEffect.DialogBody,
+                SaveEffectTone.ManualRequired or SaveEffectTone.PartialManual => "\n\n⚠ " + transferEffect.DialogBody,
+                _ => ""
+            };
+        }
         if (!await ConfirmAsync(action + Destination, $"{plan.Root}\n\n{summary}\n" +
-            string.Join("\n", plan.Files.Select(f => f.Target)) + T("\n\n确认先备份上述原文件，再写入预览中的改动？") + rescueTip + scopeTip,
+            string.Join("\n", plan.Files.Select(f => f.Target)) + T("\n\n确认先备份上述原文件，再写入预览中的改动？") + scopeTip,
             isRestore ? EraDialogTone.Restore : EraDialogTone.Confirm,
             T("备份并{0}", action), T("取消返回"), isRestore ? T("⟦ 恢复确认 ⟧") : T("⟦ 导入确认 ⟧"))) return;
         string details = SettingsReport.Text;
@@ -106,22 +133,30 @@ public partial class EraWindow
         else await LoadLiveAsync(plan.Root);
         StopSettingsBusyVisual();
         string doneScope = activeCopy != null ? T("（仅作用于当前副本，不影响真实游戏）") : "";
-        Report(action + T("完成 · 配置终端已重读") + doneScope, T("原文件备份\n") + backup + "\n\n" + details);
+        bool manualAttention = transferEffect is { Tone: SaveEffectTone.ManualRequired or SaveEffectTone.PartialManual };
+        string effectNote = manualAttention ? "\n\n⚠ " + transferEffect!.DialogBody : "";
+        string backupPath = ExtractFirstLine(backup, plan.Root);
+        Report(action + (manualAttention ? T("完成 · 未自动热重载（请手动重载或重启）") : T("完成 · 配置终端已重读")) + doneScope,
+            T("原文件备份\n") + backup + effectNote + "\n\n" + details);
         if (isRestore)
         {
-            ShowSettingsDecor(SettingsDecorKind.RestoreDone, lockBanner: true);
-            ScrambleTo(SettingsStatus, T("恢复完成 · 配置终端已重读") + doneScope, 540);
-            PlayScreenSweep("rewind");
-            ShowRowToast(RestoreConfig, T("◄◄ 恢复完成"), "#7CD0CC");
-            SetSettingsFlavor(T("备份已恢复 · 恢复前的原文件已提前备份") + doneScope, "#7CD0CC");
+            ShowSettingsDecor(SettingsDecorKind.RestoreDone,
+                manualAttention ? transferEffect!.DialogBody : T("原文件备份：{0}", backupPath), lockBanner: true);
+            ScrambleTo(SettingsStatus, (manualAttention ? T("恢复完成 · 未自动热重载") : T("恢复完成 · 配置终端已重读")) + doneScope, 540);
+            PlayScreenSweep(manualAttention ? "amber" : "rewind");
+            ShowRowToast(RestoreConfig, T("◄◄ 恢复完成"), manualAttention ? COrange : "#7CD0CC");
+            SetSettingsFlavor((manualAttention ? T("备份已恢复（未自动热重载，请点 [25] 立即重载或重启）· 备份：") : T("备份已恢复 · 原文件已备份至：")) + backupPath + doneScope, manualAttention ? COrange : "#7CD0CC");
+            RecordLocalSave(T("恢复备份"), (manualAttention ? T("配置已恢复（未自动热重载）· 原文件已自动备份") : T("配置已恢复 · 恢复前原文件已自动备份")) + doneScope, backupPath, manualAttention ? COrange : "#7CD0CC");
         }
         else
         {
-            ShowSettingsDecor(SettingsDecorKind.ImportDone, lockBanner: true);
-            ScrambleTo(SettingsStatus, T("导入完成 · 配置终端已重读") + doneScope, 540);
-            PlayScreenSweep("green");
-            ShowRowToast(ImportConfig, T("▪▫■ 导入完成"), CGreen);
-            SetSettingsFlavor(T("配置已导入{0} · 原文件已提前备份", Destination) + doneScope, CGreen);
+            ShowSettingsDecor(SettingsDecorKind.ImportDone,
+                manualAttention ? transferEffect!.DialogBody : T("原文件备份：{0}", backupPath), lockBanner: true);
+            ScrambleTo(SettingsStatus, (manualAttention ? T("导入完成 · 未自动热重载") : T("导入完成 · 配置终端已重读")) + doneScope, 540);
+            PlayScreenSweep(manualAttention ? "amber" : "green");
+            ShowRowToast(ImportConfig, T("▪▫■ 导入完成"), manualAttention ? COrange : CGreen);
+            SetSettingsFlavor((manualAttention ? T("配置已导入{0}（未自动热重载，请点 [25] 立即重载或重启）· 备份：{1}", Destination, backupPath) : T("配置已导入{0} · 原文件已备份至：{1}", Destination, backupPath)) + doneScope, manualAttention ? COrange : CGreen);
+            RecordLocalSave(T("导入配置"), (manualAttention ? T("配置已导入{0}（未自动热重载）· 原文件已自动备份", Destination) : T("配置已导入{0} · 原文件已自动备份", Destination)) + doneScope, backupPath, manualAttention ? COrange : CGreen);
         }
     }
 }

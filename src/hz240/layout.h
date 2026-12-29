@@ -25,10 +25,10 @@ static const float g_ice_horizontal_half_life = 0.5f;
 /* ------------------------------------------------------------------ */
 /* 3-region W^X memory layout & struct offsets                         */
 /* ------------------------------------------------------------------ */
-#define HZ_MEM_CODE_SIZE 0x2000u  /* 8 KB: code caves (RW while emitting -> RX before patching) */
+#define HZ_MEM_CODE_SIZE 0x3000u  /* 12 KB: code caves (RW while emitting -> RX before patching) */
 #define HZ_MEM_CONST_SIZE 0x1000u /* 4 KB: SharedConsts (RW, 16-byte aligned vectors) */
 #define HZ_MEM_STATE_SIZE 0x1000u /* 4 KB: RuntimeState (RW, isolated from code & consts) */
-#define HZ_MEM_TOTAL_SIZE (HZ_MEM_CODE_SIZE + HZ_MEM_CONST_SIZE + HZ_MEM_STATE_SIZE) /* 16 KB */
+#define HZ_MEM_TOTAL_SIZE (HZ_MEM_CODE_SIZE + HZ_MEM_CONST_SIZE + HZ_MEM_STATE_SIZE) /* 20 KB */
 
 typedef struct {
     /* 16-byte aligned 4-lane vectors (used by movaps/mulps) */
@@ -114,10 +114,10 @@ typedef struct {
 } RuntimeState;
 
 typedef struct {
-    unsigned char *base;  /* VirtualAlloc base (16 KB contiguous) */
-    unsigned char *code;  /* base + 0x0000 (8 KB, RX after protect) */
-    SharedConsts *consts; /* base + 0x2000 (4 KB, RW) */
-    RuntimeState *state;  /* base + 0x3000 (4 KB, RW) */
+    unsigned char *base;  /* VirtualAlloc base (20 KB contiguous) */
+    unsigned char *code;  /* base + 0x0000 (12 KB, RX after protect) */
+    SharedConsts *consts; /* base + 0x3000 (4 KB, RW) */
+    RuntimeState *state;  /* base + 0x4000 (4 KB, RW) */
     SIZE_T total_size;
     SIZE_T code_cap;
 } HzMem;

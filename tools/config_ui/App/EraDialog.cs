@@ -194,7 +194,7 @@ public partial class EraWindow
         }
     }
 
-    void BuildSaveDialogBody(string root, string[] fileNames, Value[] changes)
+    void BuildSaveDialogBody(string root, string[] fileNames, Value[] changes, SaveEffectReport? saveEffect = null)
     {
         bool sb = StandbyLocked;
         bool ov = OverrideLocked;
@@ -309,7 +309,6 @@ public partial class EraWindow
             Margin = new Thickness(0, 8, 0, 6),
             ClipToBounds = true
         });
-        string[] restartItems = changes.Where(c => c.F.Reload == "重启").Select(c => ChildLabel(c)).Distinct().ToArray();
         if (EditingCopy)
         {
             DialogBody.Children.Add(BuildAdvisoryCard(
@@ -318,25 +317,22 @@ public partial class EraWindow
                 T("◇ 独立副本保存 · 可继续操作"),
                 T("本次保存仅写入当前副本目录，不会修改真实游戏配置文件。")));
         }
-        else if (PluginTools.RescuePhase(seenRescueGame) == GamePhase.Running)
-        {
-            DialogBody.Children.Add(BuildAdvisoryCard(
-                AdvisoryKind.Running,
-                restartItems.Length > 0 ? T("⟦ 部分需重启 ⟧") : T("⟦ 当场热重载 ⟧"),
-                T("⚡ 检测到游戏正在运行 · 可继续保存"),
-                restartItems.Length > 0
-                    ? T("除 {0} 需重启游戏生效外，其余改动保存后当场热重载生效（关闭自动监听时请点「立即重载配置」或按 Ctrl+F9）。", string.Join("、", restartItems))
-                    : T("保存后将当场热重载生效（关闭自动监听时请点「立即重载配置」或按 Ctrl+F9）。")));
-        }
         else
         {
-            DialogBody.Children.Add(BuildAdvisoryCard(
-                AdvisoryKind.Info,
-                restartItems.Length > 0 ? T("⟦ 含重启生效项 ⟧") : T("⟦ 支持热重载 ⟧"),
-                T("◈ 保存生效时机"),
-                restartItems.Length > 0
-                    ? T("除 {0} 需重启游戏生效外，其余改动在游戏运行中均支持保存后当场热重载生效。", string.Join("、", restartItems))
-                    : T("写入后即时落盘；游戏运行中修改同样支持当场热重载生效。")));
+            var effect = saveEffect ?? LiveReloadFeedback.EvaluateDraftSave(
+                draft, changes,
+                isRunning: PluginTools.RescuePhase(seenRescueGame) == GamePhase.Running,
+                overrideLocked: OverrideLocked,
+                engineNotice: session.EngineNotice,
+                liveStatus: null,
+                formatItemLabel: ChildLabel);
+            AdvisoryKind cardKind = effect.Tone switch
+            {
+                SaveEffectTone.AutoReload => AdvisoryKind.Running,
+                SaveEffectTone.ManualRequired or SaveEffectTone.PartialManual or SaveEffectTone.RescueDeferred => AdvisoryKind.Draft,
+                _ => AdvisoryKind.Info
+            };
+            DialogBody.Children.Add(BuildAdvisoryCard(cardKind, effect.Seal, effect.DialogTitle, effect.DialogBody));
         }
         var tips = new StackPanel { Margin = new Thickness(2, 2, 0, 0) };
         tips.Children.Add(Txt(T("▸ 写入前自动备份原文件至 SR_Plugin\\Backups（自动轮换保留最近 5 组）。"), tipMainCol, 12, false, true));
@@ -473,9 +469,9 @@ public partial class EraWindow
         string? confirmLabel = null, string? cancelLabel = null, string? seal = null) =>
         OpenDialogAsync(caption, tone, () => BuildPlainDialogBody(body, tone), true, confirmLabel ?? T("确认执行"), cancelLabel ?? T("取消返回"), seal);
 
-    Task<bool> ConfirmSaveAsync(SavePlan plan, Value[] changes) =>
+    Task<bool> ConfirmSaveAsync(SavePlan plan, Value[] changes, SaveEffectReport? saveEffect = null) =>
         OpenDialogAsync(T("备份并保存") + Destination, EraDialogTone.Confirm,
-            () => BuildSaveDialogBody(plan.Root, plan.Files.Select(f => f.Target).ToArray(), changes),
+            () => BuildSaveDialogBody(plan.Root, plan.Files.Select(f => f.Target).ToArray(), changes, saveEffect),
             true, T("备份并保存"), T("取消返回"), T("⟦ 903 保存 ⟧"));
 
     Task ShowNoticeAsync(string caption, string body, EraDialogTone tone = EraDialogTone.Success,

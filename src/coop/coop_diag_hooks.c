@@ -135,7 +135,7 @@ static void dp_emit_mesh_ev(uint16_t event_id, uint8_t sev, uint8_t extra_flags,
     sr_coop_diag_emit(COOP_DOM_MESH, event_id, sev, extra_flags, probe_id, subj, aux, kv, pfmt, pl);
 }
 
-static void dp_wrap_case5_unreg(void *mesh, uint32_t target_node)
+static void dp_wrap_case5_unreg_impl(void *mesh, uint32_t target_node)
 {
     if (g_on[G_COOP_DIAG] && ptr_ok((uintptr_t)mesh)) {
         uint32_t local_node = *(const uint32_t *)((const unsigned char *)mesh + 0x40u);
@@ -273,7 +273,7 @@ static void dp_check_repl_zombie_state(const void *repl_mgr, uint16_t probe_id, 
     dp_emit_zombie_if_any(probe_id, zmask, jcnt, jcap, live, (uint32_t)is_disconnect, src_tag);
 }
 
-static uint64_t dp_wrap_mesh_admit(void *mesh, uint32_t a2, int32_t a3, uintptr_t a4)
+static uint64_t dp_wrap_mesh_admit_impl(void *mesh, uint32_t a2, int32_t a3, uintptr_t a4)
 {
     uint64_t ret;
     if (g_on[G_COOP_DIAG]) {
@@ -297,7 +297,7 @@ static uint64_t dp_wrap_mesh_admit(void *mesh, uint32_t a2, int32_t a3, uintptr_
     return ret;
 }
 
-static void dp_wrap_mesh_send_disc(void *mesh, uint64_t a2, int32_t a3)
+static void dp_wrap_mesh_send_disc_impl(void *mesh, uint64_t a2, int32_t a3)
 {
     InterlockedExchange(&g_terrain_role_known, 0);
     if (g_on[G_COOP_DIAG]) {
@@ -338,7 +338,7 @@ static void dp_read_ds_string(const void *ds_str, char *out, unsigned int cap)
     if (ri == 0u) out[0] = '?';
 }
 
-void coop_probe_sess_disconn(void *session, uint32_t peer_id, const void *ds_reason)
+static void coop_probe_sess_disconn_impl(void *session, uint32_t peer_id, const void *ds_reason)
 {
     char reason[24];
     unsigned int ri = 0u, cascade_n = 0u;
@@ -380,7 +380,7 @@ void coop_probe_sess_disconn(void *session, uint32_t peer_id, const void *ds_rea
     }
 }
 
-static void dp_wrap_repl_node_disc(void *repl_mgr, const uint32_t *p_node_id)
+static void dp_wrap_repl_node_disc_impl(void *repl_mgr, const uint32_t *p_node_id)
 {
     if (g_on[G_COOP_DIAG] && ptr_ok((uintptr_t)repl_mgr) && ptr_ok((uintptr_t)p_node_id)) {
         uint32_t node_id = *p_node_id;
@@ -438,7 +438,7 @@ void coop_test_terrain_sample(const void *mesh, int32_t peers)
 #endif
 
 volatile LONG g_ice_peer_seen;
-static uint64_t dp_wrap_mesh_reg_peer(void *mesh, uint32_t peer_id)
+static uint64_t dp_wrap_mesh_reg_peer_impl(void *mesh, uint32_t peer_id)
 {
     InterlockedExchange(&g_terrain_role_known, 0);
     InterlockedExchange(&g_ice_peer_seen, 1);
@@ -468,7 +468,7 @@ static uint64_t dp_wrap_mesh_reg_peer(void *mesh, uint32_t peer_id)
     return ret;
 }
 
-static void dp_wrap_mesh_unreg_peer(void *mesh, uint32_t peer_id)
+static void dp_wrap_mesh_unreg_peer_impl(void *mesh, uint32_t peer_id)
 {
     InterlockedExchange(&g_terrain_role_known, 0);
     if (g_dp_orig_mesh_unreg_peer) g_dp_orig_mesh_unreg_peer(mesh, peer_id);
@@ -477,6 +477,10 @@ static void dp_wrap_mesh_unreg_peer(void *mesh, uint32_t peer_id)
         uint32_t act_mask = *(const uint32_t *)((const unsigned char *)mesh + 0xC3Cu);
         uint32_t act_cnt = *(const uint32_t *)((const unsigned char *)mesh + 0xC40u);
         sample_terrain_role(mesh, peer_cnt);
+        if (peer_cnt <= 0 && act_cnt == 0u) {
+            InterlockedExchange(&g_ice_peer_seen, 0);
+            sr_coop_diag_clear_network_seen();
+        }
         uint32_t pl[6] = { peer_id, (uint32_t)peer_cnt, act_cnt, act_mask, 0u, 0u };
         char kv[128], *kp = kv;
         sr_coop_diag_stat_mesh_peer_cnt((peer_cnt > 0) ? (uint32_t)peer_cnt : 0u);
@@ -495,7 +499,7 @@ static void dp_wrap_mesh_unreg_peer(void *mesh, uint32_t peer_id)
     }
 }
 
-static uint64_t dp_wrap_rs_rate_set(void *ch, int32_t new_rate)
+static uint64_t dp_wrap_rs_rate_set_impl(void *ch, int32_t new_rate)
 {
     if (g_on[G_COOP_DIAG] && ptr_ok((uintptr_t)ch)) {
         int32_t desired = *(const int32_t *)((const unsigned char *)ch + 0x241A08u);
@@ -539,7 +543,7 @@ static uint64_t dp_wrap_rs_rate_set(void *ch, int32_t new_rate)
     return g_dp_orig_rs_rate_set ? g_dp_orig_rs_rate_set(ch, new_rate) : 0ULL;
 }
 
-static uint64_t dp_wrap_rs_send_loop(void *ch)
+static uint64_t dp_wrap_rs_send_loop_impl(void *ch)
 {
     uint32_t pre_q = 0u, pre_drop = 0u;
     uint64_t ret;
@@ -566,8 +570,8 @@ static uint64_t dp_wrap_rs_send_loop(void *ch)
     return ret;
 }
 
-static void dp_wrap_repl_pass1(void *rep_mgr, void *client, void *new_def, uint64_t *slot_ptr, uint64_t eid,
-                               int32_t now_ms, uint8_t a7)
+static void dp_wrap_repl_pass1_impl(void *rep_mgr, void *client, void *new_def, uint64_t *slot_ptr, uint64_t eid,
+                                    int32_t now_ms, uint8_t a7)
 {
     if (g_on[G_COOP_DIAG]) {
         int sent = 0;
@@ -600,8 +604,8 @@ static void dp_wrap_repl_pass1(void *rep_mgr, void *client, void *new_def, uint6
     if (g_dp_orig_repl_pass1) g_dp_orig_repl_pass1(rep_mgr, client, new_def, slot_ptr, eid, now_ms, a7);
 }
 
-static void dp_wrap_repl_pass2(void *rep_mgr, void *client, void *new_def, uint64_t *slot_ptr, uint64_t eid,
-                               int32_t now_ms, uint8_t a7)
+static void dp_wrap_repl_pass2_impl(void *rep_mgr, void *client, void *new_def, uint64_t *slot_ptr, uint64_t eid,
+                                    int32_t now_ms, uint8_t a7)
 {
     if (g_on[G_COOP_DIAG]) {
         int is_dup = 0, is_starve = 0, fair_q_on = (g_on[G_COOP_NET] && g_coop_repl_fair_queue) ? 1 : 0;
@@ -647,7 +651,7 @@ static void dp_wrap_repl_pass2(void *rep_mgr, void *client, void *new_def, uint6
     if (g_dp_orig_repl_pass2) g_dp_orig_repl_pass2(rep_mgr, client, new_def, slot_ptr, eid, now_ms, a7);
 }
 
-static uint64_t dp_wrap_repl_frag_send(const unsigned char *msg, uint32_t a2)
+static uint64_t dp_wrap_repl_frag_send_impl(const unsigned char *msg, uint32_t a2)
 {
     if (g_on[G_COOP_DIAG] && ptr_ok((uintptr_t)msg)) {
         int32_t bits = *(const int32_t *)(msg + 52) + *(const int32_t *)(msg + 92) - *(const int32_t *)(msg + 88) -
@@ -659,7 +663,7 @@ static uint64_t dp_wrap_repl_frag_send(const unsigned char *msg, uint32_t a2)
     return g_dp_orig_repl_frag_send ? g_dp_orig_repl_frag_send(msg, a2) : 0ULL;
 }
 
-uint64_t dp_wrap_truck_capture(void *model, const unsigned char *model_state, void *a3)
+static uint64_t dp_wrap_truck_capture_impl(void *model, const unsigned char *model_state, void *a3)
 {
     uint64_t ret = g_dp_orig_truck_capture ? g_dp_orig_truck_capture(model, model_state, a3) : 0ULL;
     if (g_on[G_COOP_DIAG] && ptr_ok((uintptr_t)model_state)) {
@@ -882,8 +886,8 @@ int coop_diag_is_sky_drift_candidate(float pre_dy, float pre_berr, float post_be
     return 1;
 }
 
-static uint64_t dp_wrap_apply_model(void *model, float a2, const unsigned char *a3, void *a4, void *a5, char a6,
-                                    uintptr_t a7, char a8, char a9, uint8_t *a10, char a11)
+static uint64_t dp_wrap_apply_model_impl(void *model, float a2, const unsigned char *a3, void *a4, void *a5, char a6,
+                                         uintptr_t a7, char a8, char a9, uint8_t *a10, char a11)
 {
     float px = 0.0f, py = 0.0f, pz = 0.0f;
     float tx = 0.0f, ty = 0.0f, tz = 0.0f;
@@ -1073,7 +1077,7 @@ static uint64_t dp_wrap_apply_model(void *model, float a2, const unsigned char *
     return ret;
 }
 
-static uint64_t dp_wrap_truck_playback(const uintptr_t *a1, const unsigned char *a2, const unsigned char *a3)
+static uint64_t dp_wrap_truck_playback_impl(const uintptr_t *a1, const unsigned char *a2, const unsigned char *a3)
 {
     if (g_on[G_COOP_DIAG] && ptr_ok((uintptr_t)a1) && ptr_ok((uintptr_t)a2) && ptr_ok((uintptr_t)a3)) {
         uintptr_t drv_pp = *(const uintptr_t *)(a3 + 520);
@@ -1125,19 +1129,19 @@ static void dp_own_start_observe(void *pol, void *client_obj, void *ent, int is_
     sr_coop_diag_own_transfer_start(eid, peer_id, is_yield);
 }
 
-static uint64_t dp_wrap_own_start_give(void *pol, void *client_obj, void *ent)
+static uint64_t dp_wrap_own_start_give_impl(void *pol, void *client_obj, void *ent)
 {
     dp_own_start_observe(pol, client_obj, ent, 0);
     return g_dp_orig_own_start_give ? g_dp_orig_own_start_give(pol, client_obj, ent) : 0ULL;
 }
 
-static uint64_t dp_wrap_own_start_yield(void *pol, void *client_obj, void *ent)
+static uint64_t dp_wrap_own_start_yield_impl(void *pol, void *client_obj, void *ent)
 {
     dp_own_start_observe(pol, client_obj, ent, 1);
     return g_dp_orig_own_start_yield ? g_dp_orig_own_start_yield(pol, client_obj, ent) : 0ULL;
 }
 
-void coop_probe_own_ack(void *pol, void *a2, uint64_t eid)
+static void coop_probe_own_ack_impl(void *pol, void *a2, uint64_t eid)
 {
     uint32_t late_ms;
     (void)pol;
@@ -1171,7 +1175,7 @@ void coop_probe_own_ack(void *pol, void *a2, uint64_t eid)
     sr_coop_diag_own_ack(eid);
 }
 
-static uint64_t dp_wrap_own_disc(void *pol, uint32_t peer_id)
+static uint64_t dp_wrap_own_disc_impl(void *pol, uint32_t peer_id)
 {
     if (g_on[G_COOP_DIAG] && ptr_ok((uintptr_t)pol)) {
         uintptr_t slots_base = *(const uintptr_t *)((const unsigned char *)pol + 8u);
@@ -1205,7 +1209,7 @@ static uint64_t dp_own_read_truck_eid(const unsigned char *net_truck)
     return (uint64_t)(drv_tr ? drv_tr : (uintptr_t)net_truck);
 }
 
-static uint64_t dp_wrap_own_regain(unsigned char *net_truck)
+static uint64_t dp_wrap_own_regain_impl(unsigned char *net_truck)
 {
     if (g_on[G_COOP_DIAG]) {
         sr_coop_diag_own_switch(dp_own_read_truck_eid(net_truck), 0u);
@@ -1213,7 +1217,7 @@ static uint64_t dp_wrap_own_regain(unsigned char *net_truck)
     return g_dp_orig_own_regain ? g_dp_orig_own_regain(net_truck) : 0ULL;
 }
 
-static void *dp_wrap_own_remote(unsigned char *net_truck)
+static void *dp_wrap_own_remote_impl(unsigned char *net_truck)
 {
     if (g_on[G_COOP_DIAG]) {
         sr_coop_diag_own_switch(dp_own_read_truck_eid(net_truck), 1u);
@@ -1221,7 +1225,7 @@ static void *dp_wrap_own_remote(unsigned char *net_truck)
     return g_dp_orig_own_remote ? g_dp_orig_own_remote(net_truck) : NULL;
 }
 
-static uint64_t dp_wrap_remote_wheel_wake(void *wmodel, const unsigned char *truck_state, int widx)
+static uint64_t dp_wrap_remote_wheel_wake_impl(void *wmodel, const unsigned char *truck_state, int widx)
 {
     uint32_t pre_skips = __atomic_load_n(&g_coop_wheel_sleep_skips, __ATOMIC_RELAXED);
     uint64_t ret = g_dp_orig_wheel_wake ? g_dp_orig_wheel_wake(wmodel, truck_state, widx) : 0ULL;
@@ -1238,7 +1242,7 @@ static uint64_t dp_wrap_remote_wheel_wake(void *wmodel, const unsigned char *tru
     return ret;
 }
 
-void coop_probe_repl_client_conn(void *repl_mgr, const void *err_code, const void *net_obj)
+static void coop_probe_repl_client_conn_impl(void *repl_mgr, const void *err_code, const void *net_obj)
 {
     if (!g_on[G_COOP_DIAG]) return;
     if (ptr_ok((uintptr_t)repl_mgr) && ptr_ok((uintptr_t)net_obj)) {
@@ -1277,7 +1281,7 @@ void coop_probe_repl_client_conn(void *repl_mgr, const void *err_code, const voi
     }
 }
 
-static void dp_wrap_repl_client_disc(void *repl_mgr, const uint32_t *p_node_id)
+static void dp_wrap_repl_client_disc_impl(void *repl_mgr, const uint32_t *p_node_id)
 {
     if (g_on[G_COOP_DIAG] && ptr_ok((uintptr_t)repl_mgr) && ptr_ok((uintptr_t)p_node_id)) {
         uint32_t val = *p_node_id;
@@ -1311,7 +1315,7 @@ static void dp_wrap_repl_client_disc(void *repl_mgr, const uint32_t *p_node_id)
     }
 }
 
-static int64_t dp_wrap_sess_data_err(void *session, uint32_t peer_slot)
+static int64_t dp_wrap_sess_data_err_impl(void *session, uint32_t peer_slot)
 {
     int can_read =
         (g_on[G_COOP_DIAG] && peer_slot < 32u && ptr_ok((uintptr_t)session + (size_t)peer_slot * 368u + 560u)) ? 1 : 0;
@@ -1340,7 +1344,7 @@ static int64_t dp_wrap_sess_data_err(void *session, uint32_t peer_slot)
     return ret;
 }
 
-static uint64_t dp_wrap_rs_recv_timeout(void *ch, const void *reason_arg)
+static uint64_t dp_wrap_rs_recv_timeout_impl(void *ch, const void *reason_arg)
 {
     if (g_on[G_COOP_DIAG] && ptr_ok((uintptr_t)ch)) {
         int32_t local_ch = *(const int32_t *)((const unsigned char *)ch + 0x58u);
@@ -1368,7 +1372,7 @@ static uint64_t dp_wrap_rs_recv_timeout(void *ch, const void *reason_arg)
     return g_dp_orig_rs_recv_timeout ? g_dp_orig_rs_recv_timeout(ch, reason_arg) : 0ULL;
 }
 
-void coop_probe_mesh_conn_fail(const void *mesh_conn, const void *ds_reason)
+static void coop_probe_mesh_conn_fail_impl(const void *mesh_conn, const void *ds_reason)
 {
     char reason[24];
     (void)mesh_conn;
@@ -1399,7 +1403,7 @@ static int dp_read_bitstream_info(const void *stream, int32_t *out_cur, int32_t 
     return 1;
 }
 
-static unsigned char dp_wrap_truck_unpack(void *stream, void *ctx, void *state)
+static unsigned char dp_wrap_truck_unpack_impl(void *stream, void *ctx, void *state)
 {
     int32_t pre_cur = 0, pre_end = 0;
     uint8_t pre_err = 0u;
@@ -1502,7 +1506,7 @@ static unsigned char dp_wrap_truck_unpack(void *stream, void *ctx, void *state)
     return ok;
 }
 
-void coop_probe_rs_alert_hub(const void *entry, int32_t time_ms, uint32_t ch_id, uint32_t ev_code)
+static void coop_probe_rs_alert_hub_impl(const void *entry, int32_t time_ms, uint32_t ch_id, uint32_t ev_code)
 {
     ULONGLONG now_ms;
     unsigned int bkt;
@@ -1585,7 +1589,7 @@ static const char *dp_mm_warn_name(uint32_t code)
     }
 }
 
-void coop_probe_mm_join_warn(void *mm_client, uint32_t warn_code, int32_t detail_code)
+static void coop_probe_mm_join_warn_impl(void *mm_client, uint32_t warn_code, int32_t detail_code)
 {
     const char *cname;
     char kv[128], *kp = kv;
@@ -1621,7 +1625,7 @@ static const char *dp_party_mm_state_name(int32_t st)
     }
 }
 
-void coop_probe_party_mm_state(void *party_mm_mgr, int32_t new_state)
+static void coop_probe_party_mm_state_impl(void *party_mm_mgr, int32_t new_state)
 {
     int32_t old_state = -1;
     uint8_t sev, eflags;
@@ -1689,19 +1693,19 @@ static void dp_emit_mesh_join_reject(uint16_t probe_id, const char *src_tag, uin
     }
 }
 
-static void dp_wrap_mesh_join_ask_reject(void *session, uint32_t peer_id, const void *ds_reason)
+static void dp_wrap_mesh_join_ask_reject_impl(void *session, uint32_t peer_id, const void *ds_reason)
 {
     dp_emit_mesh_join_reject(DP_MESH_JOIN_ASK_REJECT, "JoinAsk", 1u, peer_id, ds_reason);
     if (g_dp_orig_mesh_join_ask_reject) g_dp_orig_mesh_join_ask_reject(session, peer_id, ds_reason);
 }
 
-static void dp_wrap_mesh_join_req_reject(void *session, uint32_t peer_id, const void *ds_reason)
+static void dp_wrap_mesh_join_req_reject_impl(void *session, uint32_t peer_id, const void *ds_reason)
 {
     dp_emit_mesh_join_reject(DP_MESH_JOIN_REQ_REJECT, "JoinRequest", 2u, peer_id, ds_reason);
     if (g_dp_orig_mesh_join_req_reject) g_dp_orig_mesh_join_req_reject(session, peer_id, ds_reason);
 }
 
-static int32_t dp_wrap_mesh_join_dup_addr(void *addr_tbl, const void *addr)
+static int32_t dp_wrap_mesh_join_dup_addr_impl(void *addr_tbl, const void *addr)
 {
     int32_t ret = g_dp_orig_mesh_join_dup_addr ? g_dp_orig_mesh_join_dup_addr(addr_tbl, addr) : -1;
     if (g_on[G_COOP_DIAG] && ret != -1 && sr_coop_diag_should_record(COOP_DOM_MESH, COOP_SEV_ANOM)) {
@@ -1733,7 +1737,8 @@ static int32_t dp_wrap_mesh_join_dup_addr(void *addr_tbl, const void *addr)
     return ret;
 }
 
-static uint64_t dp_wrap_mesh_join_fail_peer(void *session, uint32_t *out_peer_id, uint64_t a3, void *addr, void *a5)
+static uint64_t dp_wrap_mesh_join_fail_peer_impl(void *session, uint32_t *out_peer_id, uint64_t a3, void *addr,
+                                                 void *a5)
 {
     uint64_t ret =
         g_dp_orig_mesh_join_fail_peer ? g_dp_orig_mesh_join_fail_peer(session, out_peer_id, a3, addr, a5) : 0ULL;
@@ -1820,6 +1825,75 @@ void dp_assign_orig(int idx, unsigned char *fn)
     default: break;
     }
 }
+
+COOP_STATIC_HOOK_WRAP_VOID(dp_wrap_case5_unreg, (void *mesh, uint32_t target_node), (mesh, target_node))
+COOP_STATIC_HOOK_WRAP(uint64_t, dp_wrap_mesh_admit, (void *mesh, uint32_t a2, int32_t a3, uintptr_t a4),
+                      (mesh, a2, a3, a4))
+COOP_STATIC_HOOK_WRAP_VOID(dp_wrap_mesh_send_disc, (void *mesh, uint64_t a2, int32_t a3), (mesh, a2, a3))
+COOP_HOOK_WRAP_VOID(coop_probe_sess_disconn, (void *session, uint32_t peer_id, const void *ds_reason),
+                    (session, peer_id, ds_reason))
+COOP_STATIC_HOOK_WRAP_VOID(dp_wrap_repl_node_disc, (void *repl_mgr, const uint32_t *p_node_id), (repl_mgr, p_node_id))
+COOP_STATIC_HOOK_WRAP(uint64_t, dp_wrap_mesh_reg_peer, (void *mesh, uint32_t peer_id), (mesh, peer_id))
+COOP_STATIC_HOOK_WRAP_VOID(dp_wrap_mesh_unreg_peer, (void *mesh, uint32_t peer_id), (mesh, peer_id))
+COOP_STATIC_HOOK_WRAP(uint64_t, dp_wrap_rs_rate_set, (void *ch, int32_t new_rate), (ch, new_rate))
+COOP_STATIC_HOOK_WRAP(uint64_t, dp_wrap_rs_send_loop, (void *ch), (ch))
+COOP_STATIC_HOOK_WRAP_VOID(dp_wrap_repl_pass1,
+                           (void *rep_mgr, void *client, void *new_def, uint64_t *slot_ptr, uint64_t eid,
+                            int32_t now_ms, uint8_t a7),
+                           (rep_mgr, client, new_def, slot_ptr, eid, now_ms, a7))
+COOP_STATIC_HOOK_WRAP_VOID(dp_wrap_repl_pass2,
+                           (void *rep_mgr, void *client, void *new_def, uint64_t *slot_ptr, uint64_t eid,
+                            int32_t now_ms, uint8_t a7),
+                           (rep_mgr, client, new_def, slot_ptr, eid, now_ms, a7))
+COOP_STATIC_HOOK_WRAP(uint64_t, dp_wrap_repl_frag_send, (const unsigned char *msg, uint32_t a2), (msg, a2))
+COOP_HOOK_WRAP(uint64_t, dp_wrap_truck_capture, (void *model, const unsigned char *model_state, void *a3),
+               (model, model_state, a3))
+COOP_STATIC_HOOK_WRAP(uint64_t, dp_wrap_apply_model,
+                      (void *model, float a2, const unsigned char *a3, void *a4, void *a5, char a6, uintptr_t a7,
+                       char a8, char a9, uint8_t *a10, char a11),
+                      (model, a2, a3, a4, a5, a6, a7, a8, a9, a10, a11))
+COOP_STATIC_HOOK_WRAP(uint64_t, dp_wrap_truck_playback,
+                      (const uintptr_t *a1, const unsigned char *a2, const unsigned char *a3), (a1, a2, a3))
+COOP_STATIC_HOOK_WRAP(uint64_t, dp_wrap_own_start_give, (void *pol, void *client_obj, void *ent),
+                      (pol, client_obj, ent))
+COOP_STATIC_HOOK_WRAP(uint64_t, dp_wrap_own_start_yield, (void *pol, void *client_obj, void *ent),
+                      (pol, client_obj, ent))
+COOP_HOOK_WRAP_VOID(coop_probe_own_ack, (void *pol, void *a2, uint64_t eid), (pol, a2, eid))
+COOP_STATIC_HOOK_WRAP(uint64_t, dp_wrap_own_disc, (void *pol, uint32_t peer_id), (pol, peer_id))
+COOP_STATIC_HOOK_WRAP(uint64_t, dp_wrap_own_regain, (unsigned char *net_truck), (net_truck))
+COOP_STATIC_HOOK_WRAP(void *, dp_wrap_own_remote, (unsigned char *net_truck), (net_truck))
+COOP_STATIC_HOOK_WRAP(uint64_t, dp_wrap_remote_wheel_wake, (void *wmodel, const unsigned char *truck_state, int widx),
+                      (wmodel, truck_state, widx))
+COOP_HOOK_WRAP_VOID(coop_probe_repl_client_conn, (void *repl_mgr, const void *err_code, const void *net_obj),
+                    (repl_mgr, err_code, net_obj))
+COOP_STATIC_HOOK_WRAP_VOID(dp_wrap_repl_client_disc, (void *repl_mgr, const uint32_t *p_node_id), (repl_mgr, p_node_id))
+COOP_STATIC_HOOK_WRAP(int64_t, dp_wrap_sess_data_err, (void *session, uint32_t peer_slot), (session, peer_slot))
+COOP_STATIC_HOOK_WRAP(uint64_t, dp_wrap_rs_recv_timeout, (void *ch, const void *reason_arg), (ch, reason_arg))
+COOP_HOOK_WRAP_VOID(coop_probe_mesh_conn_fail, (const void *mesh_conn, const void *ds_reason), (mesh_conn, ds_reason))
+COOP_STATIC_HOOK_WRAP(unsigned char, dp_wrap_truck_unpack, (void *stream, void *ctx, void *state), (stream, ctx, state))
+COOP_HOOK_WRAP_VOID(coop_probe_rs_alert_hub, (const void *entry, int32_t time_ms, uint32_t ch_id, uint32_t ev_code),
+                    (entry, time_ms, ch_id, ev_code))
+COOP_HOOK_WRAP_VOID(coop_probe_mm_join_warn, (void *mm_client, uint32_t warn_code, int32_t detail_code),
+                    (mm_client, warn_code, detail_code))
+COOP_HOOK_WRAP_VOID(coop_probe_party_mm_state, (void *party_mm_mgr, int32_t new_state), (party_mm_mgr, new_state))
+COOP_STATIC_HOOK_WRAP_VOID(dp_wrap_mesh_join_ask_reject, (void *session, uint32_t peer_id, const void *ds_reason),
+                           (session, peer_id, ds_reason))
+COOP_STATIC_HOOK_WRAP_VOID(dp_wrap_mesh_join_req_reject, (void *session, uint32_t peer_id, const void *ds_reason),
+                           (session, peer_id, ds_reason))
+COOP_STATIC_HOOK_WRAP(int32_t, dp_wrap_mesh_join_dup_addr, (void *addr_tbl, const void *addr), (addr_tbl, addr))
+COOP_STATIC_HOOK_WRAP(uint64_t, dp_wrap_mesh_join_fail_peer,
+                      (void *session, uint32_t *out_peer_id, uint64_t a3, void *addr, void *a5),
+                      (session, out_peer_id, a3, addr, a5))
+
+#ifdef SR_ENGINE_TEST_HOOKS
+void coop_test_mesh_unreg_peer(void *mesh, uint32_t peer_id)
+{
+    PFN_DpMeshUnregPeer saved = g_dp_orig_mesh_unreg_peer;
+    g_dp_orig_mesh_unreg_peer = NULL;
+    dp_wrap_mesh_unreg_peer(mesh, peer_id);
+    g_dp_orig_mesh_unreg_peer = saved;
+}
+#endif
 
 const void *dp_wrap_ptr(int idx)
 {

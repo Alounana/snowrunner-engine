@@ -201,6 +201,9 @@ internal sealed class WorkspaceSession
         if (!enabled.Available) return T("只读 · 请核对 INI");
         if (OverrideLocked) return enabled.Changed ? T("未保存 · 救援解除后生效") : T("已保存 · 救援中暂按策略覆盖");
         if (!string.IsNullOrEmpty(EngineNotice)) return enabled.Changed ? T("未保存 · 引擎就绪后生效") : T("已保存 · 请核对引擎状态");
+        bool watchOff = Draft.Values.TryGetValue((key, "HotReload"), out var hr) && hr.Current == 0m;
+        if (watchOff)
+            return enabled.Changed ? T("未保存 · 自动热重载已关（保存后需手动重载或重启）") : T("已保存 · 自动热重载已关");
         return enabled.Changed ? T("未保存 · 按 [903] 保存后当场生效") : T("已保存 · 当场生效");
     }
 

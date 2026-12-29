@@ -224,6 +224,19 @@ static int check(const char *path, const char *label)
         goto out;
     }
 
+    for (i = S_REF_BEGIN; i <= S_REF_SLOT; i++) {
+        if (L.s[i].found || !twk_site_unavailable(&L, i)) {
+            printf("[%s] release find_core unexpectedly scanned research site %s\n", label, g_twk_sites[i].name);
+            bad = 1;
+        }
+    }
+    if (L.s[S_MATERIAL_CB].found || !twk_site_unavailable(&L, S_MATERIAL_CB)) {
+        printf("[%s] release find_core unexpectedly scanned research site %s\n", label,
+               g_twk_sites[S_MATERIAL_CB].name);
+        bad = 1;
+    }
+    twk_locate_research_probes(base, img, &L);
+
     for (i = 0; i < (int)(sizeof(core_idx) / sizeof(core_idx[0])); i++) {
         bad |= check_site("core", base, &L, core_idx[i], ST_OLD);
     }
@@ -439,6 +452,7 @@ static int setup_image_for_unit_test(const char *path, unsigned char **out_base,
         return 0;
     }
     twk_locate_optional(base, img, out_L);
+    twk_locate_research_probes(base, img, out_L);
     *out_base = base;
     *out_img = img;
     return 1;
@@ -861,27 +875,52 @@ static int test_twk_hot_reload(const char *path)
         bad = 1;
     }
 
-    /* C2. TerrainFlow=0 -> 1 triggers topology repatch when SuspDynamic=1 (wheel_contact_need 0->1) + hook_inflight */
-    g_on[G_TIRE_PROG] = 0;
-    g_on[G_SEAM_WELD] = 0;
-    g_on[G_TERRAIN_SMOOTH] = 0;
-    g_on[G_ASPHALT_SUPPORT] = 0;
-    g_on[G_IMPACT_RESHAPE] = 0;
-    g_on[G_FALLEN_TREE] = 0;
-    g_on[G_STATIC_SURF] = 0;
-    g_chassis_skid_on = 0;
-    g_on[G_SUSP_DYN] = 1;
-    g_tflow_on = 0;
-    if (twk_hot_apply_config(&L, &mem, &txn, recs, TWK_TXN_CAP, &cur_topo, &ab_bypassed, &dirty_bypass, 0) !=
-        TWK_HR_REPATCHED) {
-        printf("[unit] TerrainFlow=0 baseline did not trigger TWK_HR_REPATCHED\n");
-        bad = 1;
-    }
-    g_tflow_on = 1;
-    if (twk_hot_apply_config(&L, &mem, &txn, recs, TWK_TXN_CAP, &cur_topo, &ab_bypassed, &dirty_bypass, 0) !=
-        TWK_HR_REPATCHED) {
-        printf("[unit] TerrainFlow=0->1 did not trigger TWK_HR_REPATCHED (wheel_contact_need)\n");
-        bad = 1;
+    /* C2. WheelSoftClamp and TerrainFlow each trigger S_WHEEL_SOFT_CB when all other shared entries + prof are off */
+    {
+        int saved_prof_c2 = g_offroad_prof;
+        int saved_clamp_c2 = g_on[G_WHEEL_SOFT_CLAMP];
+        g_offroad_prof = 0;
+        g_on[G_TIRE_PROG] = 0;
+        g_on[G_SEAM_WELD] = 0;
+        g_on[G_TERRAIN_SMOOTH] = 0;
+        g_on[G_ASPHALT_SUPPORT] = 0;
+        g_on[G_IMPACT_RESHAPE] = 0;
+        g_on[G_FALLEN_TREE] = 0;
+        g_on[G_STATIC_SURF] = 0;
+        g_on[G_WHEEL_SOFT_CLAMP] = 0;
+        g_chassis_skid_on = 0;
+        g_on[G_SUSP_DYN] = 1;
+        g_tflow_on = 0;
+        if (twk_hot_apply_config(&L, &mem, &txn, recs, TWK_TXN_CAP, &cur_topo, &ab_bypassed, &dirty_bypass, 0) !=
+                TWK_HR_REPATCHED ||
+            memcmp(L.s[S_WHEEL_SOFT_CB].site, orig_snap + (L.s[S_WHEEL_SOFT_CB].site - base), 5u) != 0) {
+            printf("[unit] WheelSoftClamp=0/TerrainFlow=0 baseline did not detach S_WHEEL_SOFT_CB\n");
+            bad = 1;
+        }
+        g_on[G_WHEEL_SOFT_CLAMP] = 1;
+        if (twk_hot_apply_config(&L, &mem, &txn, recs, TWK_TXN_CAP, &cur_topo, &ab_bypassed, &dirty_bypass, 0) !=
+                TWK_HR_REPATCHED ||
+            memcmp(L.s[S_WHEEL_SOFT].site, orig_snap + (L.s[S_WHEEL_SOFT].site - base), 5u) == 0 ||
+            memcmp(L.s[S_WHEEL_SOFT_CB].site, orig_snap + (L.s[S_WHEEL_SOFT_CB].site - base), 5u) == 0) {
+            printf("[unit] WheelSoftClamp=1 alone did not attach S_WHEEL_SOFT_CB\n");
+            bad = 1;
+        }
+        g_on[G_WHEEL_SOFT_CLAMP] = 0;
+        if (twk_hot_apply_config(&L, &mem, &txn, recs, TWK_TXN_CAP, &cur_topo, &ab_bypassed, &dirty_bypass, 0) !=
+                TWK_HR_REPATCHED ||
+            memcmp(L.s[S_WHEEL_SOFT_CB].site, orig_snap + (L.s[S_WHEEL_SOFT_CB].site - base), 5u) != 0) {
+            printf("[unit] WheelSoftClamp=1->0 did not detach S_WHEEL_SOFT_CB\n");
+            bad = 1;
+        }
+        g_tflow_on = 1;
+        if (twk_hot_apply_config(&L, &mem, &txn, recs, TWK_TXN_CAP, &cur_topo, &ab_bypassed, &dirty_bypass, 0) !=
+                TWK_HR_REPATCHED ||
+            memcmp(L.s[S_WHEEL_SOFT_CB].site, orig_snap + (L.s[S_WHEEL_SOFT_CB].site - base), 5u) == 0) {
+            printf("[unit] TerrainFlow=0->1 did not trigger TWK_HR_REPATCHED (wheel_contact_need)\n");
+            bad = 1;
+        }
+        g_on[G_WHEEL_SOFT_CLAMP] = saved_clamp_c2;
+        g_offroad_prof = saved_prof_c2;
     }
     {
         volatile LONG *inf = twk_hook_enter();
@@ -1144,6 +1183,7 @@ int main(int argc, char **argv)
     twk_cfg_reset_defaults();
     bad |= test_motor_transitions();
     bad |= test_awd_resume();
+    bad |= test_awd_difflock_interactions();
     bad |= test_rejected_frames();
     bad |= test_damage_events();
     bad |= test_damage_batch();

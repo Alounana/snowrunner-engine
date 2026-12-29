@@ -536,12 +536,17 @@ uint16_t sr_coop_diag_get_mods_mask(void)
     return (uint16_t)(__atomic_load_n(&g_mods_mask, __ATOMIC_RELAXED) & 0xFFFFu);
 }
 
-/* Process lifetime latch. Diagnostic counters themselves are drained periodically. */
+/* Network activity latch; cleared only when the mesh reports zero peers and zero active links. */
 static volatile uint32_t network_seen;
 int sr_coop_diag_network_quiet(void)
 {
     unsigned need = COOP_MOD_BIT_SR_COOP | COOP_MOD_BIT_COOPDIAG;
     return (sr_coop_diag_get_mods_mask() & need) == need && !__atomic_load_n(&network_seen, __ATOMIC_ACQUIRE);
+}
+
+void sr_coop_diag_clear_network_seen(void)
+{
+    __atomic_store_n(&network_seen, 0u, __ATOMIC_RELEASE);
 }
 
 void sr_coop_diag_set_role_host(int is_host)

@@ -1,6 +1,7 @@
 #include "coop_internal.h"
 
-float coop_trailer_stiff_hook(const unsigned char *model_state, const uintptr_t *v184_ptr, float orig_factor)
+static float coop_trailer_stiff_hook_impl(const unsigned char *model_state, const uintptr_t *v184_ptr,
+                                          float orig_factor)
 {
     float v_tgt = 0.0f, v_body = 0.0f, v, fmin, fmax, t;
 
@@ -90,7 +91,8 @@ static const unsigned char *coop_find_addon(const unsigned char *arr, int32_t n,
     return NULL;
 }
 
-void coop_truck_interp_hook(const unsigned char *a, const unsigned char *b, unsigned char *out, float t, float dt)
+static void coop_truck_interp_hook_impl(const unsigned char *a, const unsigned char *b, unsigned char *out, float t,
+                                        float dt)
 {
     int32_t na, nb, no, io;
     uintptr_t pa_u, pb_u, po_u;
@@ -211,7 +213,7 @@ void coop_truck_interp_hook(const unsigned char *a, const unsigned char *b, unsi
     }
 }
 
-void coop_remote_brake_unlock_hook(uintptr_t truck)
+static void coop_remote_brake_unlock_hook_impl(uintptr_t truck)
 {
     uintptr_t begin, end;
     unsigned int i, count, unlocked = 0;
@@ -245,3 +247,11 @@ void coop_remote_brake_unlock_hook(uintptr_t truck)
         coop_log_line(buf);
     }
 }
+
+COOP_HOOK_WRAP(float, coop_trailer_stiff_hook,
+               (const unsigned char *model_state, const uintptr_t *v184_ptr, float orig_factor),
+               (model_state, v184_ptr, orig_factor))
+COOP_HOOK_WRAP_VOID(coop_truck_interp_hook,
+                    (const unsigned char *a, const unsigned char *b, unsigned char *out, float t, float dt),
+                    (a, b, out, t, dt))
+COOP_HOOK_WRAP_VOID(coop_remote_brake_unlock_hook, (uintptr_t truck), (truck))

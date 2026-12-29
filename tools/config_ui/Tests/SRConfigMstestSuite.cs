@@ -1347,6 +1347,135 @@ public sealed class Layer3UiRelaxationMstest
     [TestCategory("ConfigUI")]
     [TestCategory("Layer3")]
     [Timeout(60_000)]
+    public void Issue48LiveReloadFeedbackAndIpcWatchFields()
+    {
+        // 1) EngineIpcClient parses new per-module watch_file / reload_hotkey / toggle_hotkey / log_on fields
+        var ipcWithWatch = EngineIpcClient.ParseResponse(Encoding.UTF8.GetBytes(
+            "{\"v\":1,\"ok\":true,\"cmd\":\"status\",\"pid\":4242,\"session\":\"4242-0001\",\"build\":\"TEST1234\",\"engine_path\":\"SR_Plugin\\\\SR_Engine.asi\",\"phase\":\"ready\",\"modules\":[" +
+            "{\"name\":\"240Hz\",\"status\":1,\"committed\":true,\"active\":true,\"watch_file\":false,\"reload_hotkey\":false,\"toggle_hotkey\":false,\"log_on\":false}," +
+            "{\"name\":\"SR_Tweaks\",\"status\":1,\"committed\":true,\"active\":true,\"watch_file\":true,\"reload_hotkey\":true,\"toggle_hotkey\":true,\"log_on\":true}" +
+            "]}"));
+        Assert.IsNotNull(ipcWithWatch);
+        Assert.AreEqual(2, ipcWithWatch!.Modules.Length);
+        Assert.AreEqual(false, ipcWithWatch.Modules[0].WatchFile);
+        Assert.AreEqual(false, ipcWithWatch.Modules[0].ReloadHotkey);
+        Assert.AreEqual(false, ipcWithWatch.Modules[0].ToggleHotkey);
+        Assert.AreEqual(false, ipcWithWatch.Modules[0].LogOn);
+        Assert.AreEqual(true, ipcWithWatch.Modules[1].WatchFile);
+        Assert.AreEqual(true, ipcWithWatch.Modules[1].ReloadHotkey);
+        Assert.AreEqual(true, ipcWithWatch.Modules[1].LogOn);
+
+        // Legacy engine omitting the new fields parses them as null
+        var ipcLegacy = EngineIpcClient.ParseResponse(
+            "{\"v\":1,\"ok\":true,\"cmd\":\"status\",\"pid\":4242,\"session\":\"4242-0001\",\"modules\":[{\"name\":\"240Hz\",\"status\":1,\"committed\":true,\"active\":true}]}"u8);
+        Assert.IsNotNull(ipcLegacy);
+        Assert.IsNull(ipcLegacy!.Modules[0].WatchFile);
+        Assert.IsNull(ipcLegacy.Modules[0].ReloadHotkey);
+        Assert.IsNull(ipcLegacy.Modules[0].LogOn);
+
+        // 2) LiveReloadFeedback: running + all HotReload=1 -> AutoReload
+        var d = new Draft();
+        Assert.IsNull(LiveReloadFeedback.DescribeDisabledControls(d));
+        d.Set(d.Values[("240Hz", "DriveTorque")], 1.25m);
+        var autoRep = LiveReloadFeedback.EvaluateDraftSave(d, d.Changes.ToArray(), isRunning: true, overrideLocked: false, engineNotice: null, liveStatus: null, v => v.F.Key);
+        Assert.AreEqual(SaveEffectTone.AutoReload, autoRep.Tone);
+        StringAssert.Contains(autoRep.SaveHeadline, "自动热重载");
+
+        // 3) Exact Issue #48 scenario: HotReload=0 & Hotkeys=0 (simulated via live IPC status) -> ManualRequired, warns in-game Ctrl+F9 is off
+        var issue48Rep = LiveReloadFeedback.EvaluateDraftSave(d, d.Changes.ToArray(), isRunning: true, overrideLocked: false, engineNotice: null, liveStatus: ipcWithWatch, v => v.F.Key);
+        Assert.AreEqual(SaveEffectTone.ManualRequired, issue48Rep.Tone);
+        StringAssert.Contains(issue48Rep.DialogBody, "游戏内 Ctrl+F9 已关闭");
+        StringAssert.Contains(issue48Rep.SaveHeadline, "未自动热重载");
+        Assert.IsFalse(issue48Rep.SaveHeadline.Contains("当场热重载生效"), "Must not claim live hot-reload when disabled");
+
+        // 4) Chicken-and-egg: HotReload changed 0 -> 1 while running (live IPC still watch_file=false) -> ManualRequired with activation note
+        d.Set(d.Values[("240Hz", "HotReload")], 1m);
+        var chickenRep = LiveReloadFeedback.EvaluateDraftSave(d, d.Changes.ToArray(), isRunning: true, overrideLocked: false, engineNotice: null, liveStatus: ipcWithWatch, v => v.F.Key);
+        Assert.AreEqual(SaveEffectTone.ManualRequired, chickenRep.Tone);
+        StringAssert.Contains(chickenRep.DialogBody, "刚重新开启自动热重载");
+
+        // 5) Mixed: 240Hz watch_file=false + SR_Tweaks watch_file=true -> PartialManual
+        d.Set(d.Values[("SR_Tweaks", "FuelMultiplier")], 0.5m);
+        var mixedRep = LiveReloadFeedback.EvaluateDraftSave(d, d.Changes.ToArray(), isRunning: true, overrideLocked: false, engineNotice: null, liveStatus: ipcWithWatch, v => v.F.Key);
+        Assert.AreEqual(SaveEffectTone.PartialManual, mixedRep.Tone);
+        StringAssert.Contains(mixedRep.DialogBody, "SR_Tweaks");
+        StringAssert.Contains(mixedRep.DialogBody, "240Hz");
+
+        // 6) Restart-only change -> RestartOnly (never says "其余当场热重载")
+        var dRestart = new Draft();
+        dRestart.Set(dRestart.Values[("240Hz", "HistoryLimitMiB")], 128m);
+        var restartRep = LiveReloadFeedback.EvaluateDraftSave(dRestart, dRestart.Changes.ToArray(), isRunning: true, overrideLocked: false, engineNotice: null, liveStatus: null, v => v.F.Key);
+        Assert.AreEqual(SaveEffectTone.RestartOnly, restartRep.Tone);
+        Assert.IsFalse(restartRep.DialogBody.Contains("其余"));
+
+        // 7) Rescue mode overrideLocked=true while running -> RescueDeferred (never contradicts with hot-reload claim)
+        var rescueRep = LiveReloadFeedback.EvaluateDraftSave(d, d.Changes.ToArray(), isRunning: true, overrideLocked: true, engineNotice: null, liveStatus: null, v => v.F.Key);
+        Assert.AreEqual(SaveEffectTone.RescueDeferred, rescueRep.Tone);
+        StringAssert.Contains(rescueRep.SaveHeadline, "解除 [666] 救援后生效");
+
+        // 8) ConfigTransfer: rescue + running -> RescueDeferred; comment rewrite -> Offline; HotReload=0 -> ManualRequired
+        var dummyPlan = new SavePlan("C:\\dummy", "", [new Replacement("240Hz.ini", [], [])]);
+        Assert.AreEqual(SaveEffectTone.RescueDeferred,
+            LiveReloadFeedback.EvaluateFileTransfer(d, dummyPlan, isRunning: true, overrideLocked: true, engineNotice: null, isCommentRewrite: false, liveStatus: null).Tone);
+        Assert.AreEqual(SaveEffectTone.Offline,
+            LiveReloadFeedback.EvaluateFileTransfer(d, dummyPlan, isRunning: true, overrideLocked: false, engineNotice: null, isCommentRewrite: true, liveStatus: null).Tone);
+        Assert.AreEqual(SaveEffectTone.ManualRequired,
+            LiveReloadFeedback.EvaluateFileTransfer(d, dummyPlan, isRunning: true, overrideLocked: false, engineNotice: null, isCommentRewrite: false, liveStatus: ipcWithWatch).Tone);
+
+        // 9) DescribeDisabledControls detects HotReload / Hotkeys / Log turned off
+        var dCtrl = new Draft();
+        dCtrl.Set(dCtrl.Values[("240Hz", "HotReload")], 0m);
+        dCtrl.Set(dCtrl.Values[("SR_Coop", "Log")], 0m);
+        string? desc = LiveReloadFeedback.DescribeDisabledControls(dCtrl);
+        Assert.IsNotNull(desc);
+        StringAssert.Contains(desc!, "240Hz");
+        StringAssert.Contains(desc!, "SR_Coop");
+    }
+
+    [TestMethod]
+    [TestCategory("Core")]
+    [TestCategory("ConfigUI")]
+    [TestCategory("Layer3")]
+    [Timeout(60_000)]
+    public void Issue49HighHzNormalizationAndClearCopyCheck()
+    {
+        UnattendedGuard.RunWpf("Issue49HighHzNormalizationAndClearCopyCheck", TimeSpan.FromSeconds(45), win =>
+        {
+            win.VerifyIssue49HighHzNormalizationAndCopy();
+        });
+    }
+
+    [TestMethod]
+    [TestCategory("Core")]
+    [TestCategory("ConfigUI")]
+    [TestCategory("Layer3")]
+    [Timeout(60_000)]
+    public void Issue48BulkTogglePreservesControlsAndSpecialItemsCheck()
+    {
+        UnattendedGuard.RunWpf("Issue48BulkTogglePreservesControlsAndSpecialItemsCheck", TimeSpan.FromSeconds(45), win =>
+        {
+            win.VerifyIssue48BulkToggleAndControls();
+        });
+    }
+
+    [TestMethod]
+    [TestCategory("Core")]
+    [TestCategory("ConfigUI")]
+    [TestCategory("Layer3")]
+    [Timeout(60_000)]
+    public void Issue50SavePathPersistenceAndBusyRecoveryCheck()
+    {
+        UnattendedGuard.RunWpf("Issue50SavePathPersistenceAndBusyRecoveryCheck", TimeSpan.FromSeconds(45), win =>
+        {
+            win.VerifyIssue50SavePathAndBusyStates();
+        });
+    }
+
+    [TestMethod]
+    [TestCategory("Core")]
+    [TestCategory("ConfigUI")]
+    [TestCategory("Layer3")]
+    [Timeout(60_000)]
     public void Layer3InlineEditorSimpleBrowseAndNavigationRelaxationCheck()
     {
         UnattendedGuard.RunWpf("Layer3InlineEditorSimpleBrowseAndNavigationRelaxationCheck", TimeSpan.FromSeconds(45), win =>
@@ -1611,5 +1740,336 @@ public partial class EraWindow
         for (int i = 0; i < 80; i++) LogOp("测试", $"记录 #{i}", CBlue);
         Require(OpLog.Children.Count >= 80 && FormatOpLogsText().Contains("记录 #0") && FormatOpLogsText().Contains("记录 #79"),
             "OpLog keeps more than 60 entries and formats text for copy/export");
+    }
+
+    internal void VerifyIssue50SavePathAndBusyStates()
+    {
+        static void Require(bool ok, string msg)
+        {
+            if (!ok) throw new InvalidOperationException("Issue50 UI check failed: " + msg);
+        }
+
+        // 1) Local save paths persist in both OpLog and SettingsLastSavedBar across page switches, report overwrites, and language switches
+        ToggleSettings();
+        UpdateLayout();
+        Require(SettingsPanel.IsVisible, "entered SettingsPanel");
+        Require(!SettingsLastSavedBar.IsVisible, "SettingsLastSavedBar hidden before any local save");
+
+        string zipPath = @"D:\TestFeedback\SR_Logs_20261229_213000.zip";
+        RecordLocalSave(T("打包日志"), T("日志压缩包已保存在本地（未上传）"), zipPath, "#C4B4F0");
+        ShowSettingsDecor(SettingsDecorKind.LogsDone, T("保存位置：{0}", zipPath), lockBanner: true);
+        UpdateLayout();
+        Require(SettingsLastSavedBar.IsVisible && SettingsLastSavedPath.Text == zipPath,
+            "SettingsLastSavedBar displays packed log ZIP path");
+        Require(FormatOpLogsText().Contains(zipPath) && FormatOpLogsText().Contains("打包日志"),
+            "OpLog retains packed log ZIP path");
+
+        // Switch out to Config -> Monitor -> Settings
+        ToggleSettings();
+        UpdateLayout();
+        Require(!SettingsPanel.IsVisible && FormatOpLogsText().Contains(zipPath),
+            "Config Terminal info bar retains saved path after leaving Settings");
+        SetMonitorPage(true);
+        UpdateLayout();
+        SetMonitorPage(false);
+        ToggleSettings();
+        UpdateLayout();
+        Require(SettingsLastSavedBar.IsVisible && SettingsLastSavedPath.Text == zipPath,
+            "SettingsLastSavedBar survives switching out to Config/Monitor and returning");
+
+        // Overwriting SettingsReport (e.g. clicking SendLogs / Help) must not erase SettingsLastSavedBar or OpLog
+        Report(T("已请求浏览器打开反馈页"), "https://github.com/example/issues");
+        ShowSettingsHelp();
+        UpdateLayout();
+        Require(SettingsLastSavedBar.IsVisible && SettingsLastSavedPath.Text == zipPath,
+            "SettingsLastSavedBar survives Report() and ShowSettingsHelp()");
+
+        // Second local save updates bar while OpLog retains history of both
+        string exportDir = @"D:\TestExport\SRConfig-20261229";
+        RecordLocalSave(T("导出配置"), T("当前游戏 INI 已按原字节导出"), exportDir, CBlue);
+        UpdateLayout();
+        Require(SettingsLastSavedPath.Text == exportDir &&
+            FormatOpLogsText().Contains(zipPath) && FormatOpLogsText().Contains(exportDir),
+            "Multiple local saves accumulate in OpLog while SettingsLastSavedBar tracks latest");
+
+        // Language switch preserves path in SettingsLastSavedBar
+        string prevLang = L10n.Preference;
+        try
+        {
+            L10n.SetPreference(L10n.EnCode, persist: false);
+            ApplyLanguageRefresh();
+            UpdateLayout();
+            Require(SettingsLastSavedBar.IsVisible && SettingsLastSavedPath.Text == exportDir,
+                "SettingsLastSavedBar preserves path across language switch");
+        }
+        finally
+        {
+            L10n.SetPreference(prevLang, persist: false);
+            ApplyLanguageRefresh();
+            UpdateLayout();
+        }
+
+        // 2) Busy visual never gets permanently stuck on cancel / reset / tab switch
+        StartSettingsBusyVisual(T("正在提交程序变更，请勿启动游戏…"));
+        UpdateLayout();
+        Require(currentSettingsDecor == SettingsDecorKind.Busy && SettingsStatePill.Text.Contains("处理中"),
+            "StartSettingsBusyVisual enters Busy decor & pill");
+
+        StopSettingsBusyVisual(resetBusyDecor: true);
+        UpdateLayout();
+        Require(currentSettingsDecor != SettingsDecorKind.Busy && !SettingsStatePill.Text.Contains("处理中"),
+            "StopSettingsBusyVisual(resetBusyDecor: true) exits Busy decor & pill");
+
+        // Switching out while Busy decor was left locked must recover on return
+        StartSettingsBusyVisual(T("正在重新安装插件组件，请勿启动游戏…"));
+        UpdateLayout();
+        ToggleSettings();
+        UpdateLayout();
+        ToggleSettings();
+        UpdateLayout();
+        Require(currentSettingsDecor != SettingsDecorKind.Busy && !SettingsStatePill.Text.Contains("处理中"),
+            "Leaving and re-entering SettingsPanel recovers from stuck Busy decor");
+
+        // 3) ExtractSavedZipPath extracts full zip path from multi-line output
+        string extracted = ExtractSavedZipPath("ok\n输出 ZIP：E:\\Logs\\SR_Logs_demo.zip\ndone", @"E:\Fallback");
+        Require(extracted == @"E:\Logs\SR_Logs_demo.zip", "ExtractSavedZipPath parses zip path: " + extracted);
+        Require(ExtractSavedZipPath("no zip here", @"E:\Fallback") == @"E:\Fallback",
+            "ExtractSavedZipPath falls back cleanly");
+
+        // 4) SetPluginDetected reflects PrimaryMaintenance (Reinstall / Restore) even when detected==true
+        var temp = Directory.CreateTempSubdirectory("sr-issue50-maint-");
+        string? prevBin = gameBin;
+        try
+        {
+            string bin = temp.FullName;
+            string runtime = Directory.CreateDirectory(Path.Combine(bin, "SR_Plugin", "Runtime")).FullName;
+            File.WriteAllBytes(Path.Combine(bin, "SnowRunner.exe"), [0x4D, 0x5A]);
+            File.WriteAllText(Path.Combine(runtime, "layout.json"), "{}");
+            File.WriteAllText(Path.Combine(runtime, "removed.json"), "{}");
+            gameBin = bin;
+            SetPluginDetected(true);
+            Require(InstallPlugin.Content?.ToString() == T("[重新安装]"),
+                "Uninstalled dir with removed.json shows [重新安装], actual: " + InstallPlugin.Content);
+
+            File.Delete(Path.Combine(runtime, "removed.json"));
+            File.WriteAllBytes(Path.Combine(runtime, "SR_Engine.disabled"), [1, 2, 3]);
+            SetPluginDetected(true);
+            Require(InstallPlugin.Content?.ToString() == T("[恢复引擎]"),
+                "Withdrawn dir with SR_Engine.disabled shows [恢复引擎], actual: " + InstallPlugin.Content);
+
+            File.Delete(Path.Combine(runtime, "SR_Engine.disabled"));
+            SetPluginDetected(true);
+            Require(InstallPlugin.Content?.ToString() == T("[更新插件]") && RepairPlugin.Visibility == System.Windows.Visibility.Visible,
+                "Healthy installed dir with layout.json keeps [更新插件] and RepairPlugin visible, actual: " + InstallPlugin.Content);
+        }
+        finally
+        {
+            gameBin = prevBin;
+            SetPluginDetected(true);
+            try { temp.Delete(true); } catch { }
+        }
+        ToggleSettings();
+    }
+
+    internal void VerifyIssue48BulkToggleAndControls()
+    {
+        static void Require(bool ok, string msg)
+        {
+            if (!ok) throw new InvalidOperationException("Issue48 UI check failed: " + msg);
+        }
+
+        void Click(System.Windows.Controls.Button b)
+        {
+            Require(b.IsVisible && b.IsEnabled, "button not clickable: " + b.Content);
+            b.RaiseEvent(new System.Windows.RoutedEventArgs(System.Windows.Controls.Button.ClickEvent));
+            UpdateLayout();
+        }
+
+        void AssertControlsIntact(string stage)
+        {
+            foreach (string sec in new[] { "240Hz", "SR_Tweaks", "SR_Coop" })
+            {
+                Require(draft.Values[(sec, "Enabled")].Current == 1m, $"{stage}: {sec}.Enabled must stay 1");
+                Require(draft.Values[(sec, "Log")].Current == 1m, $"{stage}: {sec}.Log must stay 1");
+                Require(draft.Values[(sec, "HotReload")].Current == 1m, $"{stage}: {sec}.HotReload must stay 1");
+                Require(draft.Values[(sec, "Hotkeys")].Current == 1m, $"{stage}: {sec}.Hotkeys must stay 1");
+            }
+        }
+
+        void AssertSpecialUnchanged(string stage, decimal expected)
+        {
+            foreach (var r in rows.Where(r => r.Page == SpecialPage))
+                Require(r.Switch.Current == expected, $"{stage}: [108] {r.Switch.F.Key} expected {expected}, got {r.Switch.Current}");
+        }
+
+        // 1) Home [000] per-module [关闭全部] & [开启全部] never touch [109] controls or [108] special items
+        navIndex = 0;
+        Refresh();
+        UpdateLayout();
+        foreach (string sec in new[] { "240Hz", "SR_Tweaks", "SR_Coop" })
+        {
+            Click(FindHomeSubButton($"mod-feat-off:{sec}")!);
+            Require(ModuleFeatureRows(sec).All(r => !r.On), $"mod-feat-off:{sec} closes all normal features");
+        }
+        AssertControlsIntact("after home mod-feat-off all 3 modules");
+        AssertSpecialUnchanged("after home mod-feat-off", 0m);
+
+        Click(FindHomeSubButton("mod-feat-on:SR_Tweaks")!);
+        AssertControlsIntact("after home mod-feat-on SR_Tweaks");
+        AssertSpecialUnchanged("after home mod-feat-on SR_Tweaks (must not enable [108])", 0m);
+        DoReset();
+
+        // 2) Sidebar [100] bulk switch starts [开], toggles only [101..107], leaves [108] and [109] intact; [109] has no bulk switch
+        var allCatSw = RowButtons(NavList).Single(b => Equals(b.Tag, "cat-sw:-1"));
+        Require((string)allCatSw.Content == "[开]", "[100] bulk switch starts [开]");
+        Require(!RowButtons(NavList).Any(b => Equals(b.Tag, $"cat-sw:{ModulePage}")), "[109] must not have a category bulk switch");
+        Require(RowButtons(NavList).Any(b => Equals(b.Tag, $"cat-sw:{SpecialPage}")), "[108] keeps its own category switch");
+
+        Click(allCatSw);
+        Require(rows.Where(r => r.Page is >= 0 and < SpecialPage).All(r => !r.On), "[100] off turns off all normal features");
+        AssertControlsIntact("after [100] bulk off");
+        AssertSpecialUnchanged("after [100] bulk off", 0m);
+
+        allCatSw = RowButtons(NavList).Single(b => Equals(b.Tag, "cat-sw:-1"));
+        Click(allCatSw);
+        Require(rows.Where(r => r.Page is >= 0 and < SpecialPage).All(r => r.On), "[100] restore turns normal features back on");
+        AssertControlsIntact("after [100] bulk restore");
+        AssertSpecialUnchanged("after [100] bulk restore", 0m);
+        DoReset();
+
+        // 3) Middle pane [全选当前] on [100] selects only [101..107]; [109] has no checkboxes; on [108] [全选当前] selects [108]
+        navIndex = 1; // [100]
+        Refresh();
+        UpdateLayout();
+        var selAllChip = FilterBar.Children.OfType<System.Windows.Controls.Button>().Single(b => Equals(b.Tag, "select-all"));
+        Click(selAllChip);
+        Require(selectedRowIds.Count > 0, "[100] select-all picks normal rows");
+        Require(selectedRowIds.All(id => rows.Single(r => r.Id == id).Page is >= 0 and < SpecialPage),
+            "[100] select-all excludes both [108] special and [109] control items");
+        selectedRowIds.Clear();
+
+        navIndex = ModulePage + 2; // [109]
+        Refresh();
+        UpdateLayout();
+        Require(!FilterBar.Children.OfType<System.Windows.Controls.Button>().Any(b => Equals(b.Tag, "select-all")),
+            "[109] page hides select-all chip");
+        Require(!RowButtons(StageContent).Any(b => b.Tag is string s && s.StartsWith("sel:")),
+            "[109] page rows have no batch checkboxes");
+
+        navIndex = SpecialPage + 2; // [108]
+        Refresh();
+        UpdateLayout();
+        var selSpecialChip = FilterBar.Children.OfType<System.Windows.Controls.Button>().Single(b => Equals(b.Tag, "select-all"));
+        Click(selSpecialChip);
+        Require(selectedRowIds.Count == rows.Count(r => r.Page == SpecialPage),
+            "[108] page select-all selects all [108] special rows");
+        selectedRowIds.Clear();
+
+        // 4) Home [000] renders 控制提醒 when HotReload=0 and hides it when restored
+        navIndex = 0;
+        Refresh();
+        UpdateLayout();
+        string defaultHomeText = string.Concat(AllTexts(StageContent));
+        Require(!defaultHomeText.Contains("控制提醒"), "Home hides 控制提醒 when all controls are ON");
+        TryChange(draft.Values[("240Hz", "HotReload")], 0m);
+        Refresh();
+        UpdateLayout();
+        string warnHomeText = string.Concat(AllTexts(StageContent));
+        Require(warnHomeText.Contains("控制提醒") && warnHomeText.Contains("240Hz"),
+            "Home shows 控制提醒 when HotReload is OFF");
+        DoReset();
+    }
+
+    internal void VerifyIssue49HighHzNormalizationAndCopy()
+    {
+        static void Require(bool ok, string msg)
+        {
+            if (!ok) throw new InvalidOperationException("Issue49 UI check failed: " + msg);
+        }
+
+        // 1) Drive & high-Hz normalization classification + unambiguous bilingual titles
+        var driveRow = rows.Single(r => r.Switch.Schema.Section == "240Hz" && r.Switch.F.Key == "Drive");
+        var launchRow = rows.Single(r => r.Switch.Schema.Section == "240Hz" && r.Switch.F.Key == "Launch");
+        var coreRow = rows.Single(r => r.Switch.Schema.Section == "240Hz" && r.Switch.F.Key == "Core");
+        var damageRow = rows.Single(r => r.Switch.Schema.Section == "SR_Tweaks" && r.Switch.F.Key == "Damage");
+        var iceLoadRow = rows.Single(r => r.Switch.Schema.Section == "240Hz" && r.Switch.F.Key == "IceLoadAssist");
+        var tiltStallRow = rows.Single(r => r.Switch.Schema.Section == "SR_Tweaks" && r.Switch.F.Key == "TiltEngineStall");
+        var cockpitRow = rows.Single(r => r.Switch.Schema.Section == "SR_Tweaks" && r.Switch.F.Key == "CockpitSpeedShiftFix");
+
+        Require(driveRow.Card.Title == "动力极速归一化" && driveRow.Card.EnglishTitle == "High-Hz Drive Normalization",
+            $"Drive title mismatch: zh={driveRow.Card.Title}, en={driveRow.Card.EnglishTitle}");
+        Require(iceLoadRow.Card.Title == "薄冰压碎判定补正" && damageRow.Card.Title == "碰撞伤害倍率调节" &&
+            tiltStallRow.Card.Title == "侧翻熄火角度放宽" && cockpitRow.Card.Title == "驾驶室视角防拉扯",
+            "Renamed anti-misleading card titles mismatch");
+
+        Require(IsHighHzNormalizationBase(driveRow.Switch.F), "Drive must be marked as high-Hz normalization base");
+        Require(!IsHighHzNormalizationBase(launchRow.Switch.F), "Launch is standalone and not high-Hz normalization base");
+        Require(!IsHighHzNormalizationBase(coreRow.Switch.F), "Core itself is not a normalization child");
+        Require(!IsHighHzNormalizationBase(damageRow.Switch.F), "SR_Tweaks items are not high-Hz normalization base");
+
+        // 2) HighHzNormalizationOffWarning tracks PhysicsHz, Core, and switch state live without locking edits
+        Require(HighHzNormalizationOffWarning(driveRow.Switch.F) == null, "No warning when Drive=1");
+        TryChange(driveRow.Switch, 0m);
+        string? warn240 = HighHzNormalizationOffWarning(driveRow.Switch.F);
+        Require(warn240 != null && warn240.Contains("240Hz") && warn240.Contains("4×"),
+            "Drive=0 at 240Hz warns about 4x rocket acceleration: " + warn240);
+
+        // Simple view displays badge + live warning inline and Info panel includes parent switch explanation for Quick rows
+        navIndex = 2; // [101]
+        detailed = false;
+        ClearCommonFilters();
+        Refresh();
+        UpdateLayout();
+        string simpleText = string.Concat(AllTexts(StageContent));
+        Require(simpleText.Contains("高步频物理归一化") && simpleText.Contains("240Hz") && simpleText.Contains("4×"),
+            "Simple view renders high-Hz badge and live Drive=0 warning");
+        ShowInfo(driveRow, driveRow.Quick!);
+        Require(InfoBody.Text.Contains("主开关") && InfoBody.Text.Contains("火箭加速") && InfoWarn.Text.Contains("240Hz"),
+            "ShowInfo on quick child DriveTorque shows parent Drive role and live warning");
+
+        // Detail view also renders badge + live warning and updates when PhysicsHz changes
+        SelectView(true);
+        UpdateLayout();
+        string detail240 = string.Concat(AllTexts(StageContent));
+        Require(detail240.Contains("高步频物理归一化") && detail240.Contains("4×"),
+            "Detail view renders high-Hz badge and 4x warning");
+
+        TryChange(draft.Values[("240Hz", "PhysicsHz")], 120m);
+        Refresh();
+        UpdateLayout();
+        string? warn120 = HighHzNormalizationOffWarning(driveRow.Switch.F);
+        Require(warn120 != null && warn120.Contains("120Hz") && warn120.Contains("2×"),
+            "Drive=0 at 120Hz updates to 2x warning: " + warn120);
+        string detail120 = string.Concat(AllTexts(StageContent));
+        Require(detail120.Contains("120Hz") && detail120.Contains("2×"),
+            "Detail view refreshes live when PhysicsHz changes from 240 to 120");
+
+        TryChange(draft.Values[("240Hz", "PhysicsHz")], 60m);
+        Require(HighHzNormalizationOffWarning(driveRow.Switch.F) == null, "No high-Hz warning at 60Hz");
+
+        TryChange(draft.Values[("240Hz", "PhysicsHz")], 240m);
+        TryChange(draft.Values[("240Hz", "Core")], 0m);
+        Require(HighHzNormalizationOffWarning(driveRow.Switch.F) == null, "No high-Hz warning when Core=0");
+
+        TryChange(draft.Values[("240Hz", "Core")], 1m);
+        TryChange(draft.Values[("240Hz", "Brake")], 0m);
+        string? brakeWarn = HighHzNormalizationOffWarning(draft.Values[("240Hz", "Brake")].F);
+        Require(brakeWarn != null && brakeWarn.Contains("240Hz"),
+            "Other high-Hz normalization switches warn when turned off at high Hz: " + brakeWarn);
+
+        // 3) Legacy search terms still find renamed rows
+        SelectView(false);
+        DoReset();
+        navIndex = 1;
+        foreach (var (term, key) in new[] { ("火箭加速", "Drive"), ("撞车掉血", "Damage"), ("倾斜熄火", "TiltEngineStall") })
+        {
+            CmdInput.Text = term;
+            ApplyLiveFilterNow();
+            UpdateLayout();
+            Require(StageContent.Children.OfType<System.Windows.FrameworkElement>().Any(e => e.Tag is Row r && r.Switch.F.Key == key),
+                $"Search '{term}' must still match '{key}'");
+        }
+        ClearCmd();
+        DoReset();
     }
 }

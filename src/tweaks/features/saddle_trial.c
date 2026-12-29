@@ -100,7 +100,7 @@ unsigned saddle_trial_record(SaddleKey key, float dt, float front, float rear, c
         float rate = (now - before) / (.5f * time);
         trial.predicted = rate < 0 && now + .5f * rate < 5000;
     }
-    if (!(time >= .0499f && (unloaded || trial.predicted) && r > 35000 * time && rear > 20000 * dt)) {
+    if (!(time >= .0499f && (unloaded || trial.predicted) && r > 35000 * time)) {
         trial.ramp = 0;
         return time < .0499f ? SADDLE_WARMUP : SADDLE_LOAD;
     }

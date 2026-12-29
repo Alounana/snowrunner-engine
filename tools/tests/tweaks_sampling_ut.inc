@@ -144,3 +144,135 @@ static int test_awd_resume(void)
     printf("[unit] AWD resume and manual cooldown: %s\n", bad ? "FAIL" : "PASS");
     return bad;
 }
+
+static int g_mock_awd_imp_calls;
+static void mock_awd_get_inertia(void *motion, float *out_mat3x4)
+{
+    (void)motion;
+    memset(out_mat3x4, 0, 12u * sizeof(float));
+    out_mat3x4[0] = 1.0f;
+    out_mat3x4[5] = 1.0f;
+    out_mat3x4[10] = 1.0f;
+}
+
+static void mock_awd_apply_imp(void *motion, const float *imp4)
+{
+    (void)motion;
+    if (imp4 && (fabsf(imp4[0]) > 1e-6f || fabsf(imp4[1]) > 1e-6f || fabsf(imp4[2]) > 1e-6f)) g_mock_awd_imp_calls++;
+}
+
+static int test_awd_difflock_interactions(void)
+{
+    static _Alignas(16) unsigned char action[8192], truck[16384], ch[4096], body[4096];
+    static _Alignas(16) unsigned char ent[2][1024], w[2][2048], wbody[2][1024], con[2][512];
+    static _Alignas(16) unsigned char vtbl[512];
+    uintptr_t entries[2] = { (uintptr_t)ent[0], (uintptr_t)ent[1] };
+    int bad = 0;
+
+    memset(action, 0, sizeof(action));
+    memset(truck, 0, sizeof(truck));
+    memset(ch, 0, sizeof(ch));
+    memset(body, 0, sizeof(body));
+    memset(ent, 0, sizeof(ent));
+    memset(w, 0, sizeof(w));
+    memset(wbody, 0, sizeof(wbody));
+    memset(con, 0, sizeof(con));
+    memset(vtbl, 0, sizeof(vtbl));
+
+    *(uintptr_t *)(vtbl + OFF_MOTION_VT_INERTIA) = (uintptr_t)&mock_awd_get_inertia;
+    *(uintptr_t *)(vtbl + OFF_MOTION_VT_APPLY_ANG) = (uintptr_t)&mock_awd_apply_imp;
+
+    for (int i = 0; i < 2; i++) {
+        *(void **)(ent[i] + OFF_WMODEL_WHEEL) = w[i];
+        *(int32_t *)(w[i] + OFF_WHEEL_TQ_TYPE) = i + 1;
+        *(void **)(w[i] + OFF_WHEEL_WHEEL_BODY) = wbody[i];
+        *(void **)(w[i] + OFF_WHEEL_CONSTRAINT) = con[i];
+        *(void **)(w[i] + OFF_WHEEL_CHASSIS_BODY) = body;
+        *(float *)(w[i] + OFF_WHEEL_AXLE) = 1.0f;
+        *(float *)(w[i] + OFF_WHEEL_MUD_DEPTH) = 0.2f;
+        w[i][OFF_WHEEL_GROUNDED] = 1;
+        *(void **)(wbody[i] + OFF_BODY_MOTION) = vtbl;
+        *(float *)(wbody[i] + OFF_BODY_ANGVEL) = (i == 0) ? 10.0f : 2.0f;
+    }
+
+    twk_reset_runtime_state();
+    twk_cfg_reset_defaults();
+    g_enabled = 1;
+    g_on[G_REAL_AWD] = 1;
+    g_on[G_DIFFLOCK] = 1;
+    g_event_log = 0;
+
+    TruckFrameSnapshot snap = { 0 };
+    snap.action = (uintptr_t)action;
+    snap.truck = (uintptr_t)truck;
+    snap.is_player = 1;
+    snap.n_wheels = 2;
+    snap.wheels_beg = (uintptr_t)entries;
+    snap.gear = 2;
+    snap.is_auto = 1;
+    snap.flags = 0x201;
+    snap.throttle = 0.8f;
+    snap.dt = 1.0f / 240.0f;
+    snap.awd = 1;
+    snap.difflock = 1;
+
+    /* 1. RealDiffLock enabled with zero stiffness must not silence RealAWD (both hard and auto diff types). */
+    for (int t = 0; t < 2; t++) {
+        int32_t dtype = (t == 0) ? 0 : 2;
+        *(int32_t *)(truck + OFF_TRUCK_DIFF_TYPE) = dtype;
+
+        g_difflock_hard_stiff = 0.0f;
+        g_difflock_auto_stiff = 0.0f;
+        g_mock_awd_imp_calls = 0;
+        real_awd_step(&snap, NULL, NULL);
+        if (g_mock_awd_imp_calls != 2) bad = 1;
+        g_mock_awd_imp_calls = 0;
+        difflock_only_step(&snap, NULL, NULL);
+        if (g_mock_awd_imp_calls != 0) bad = 1;
+
+        g_difflock_hard_stiff = 1.0f;
+        g_difflock_auto_stiff = 1.0f;
+        g_mock_awd_imp_calls = 0;
+        real_awd_step(&snap, NULL, NULL);
+        if (g_mock_awd_imp_calls != 0) bad = 1;
+        g_mock_awd_imp_calls = 0;
+        difflock_only_step(&snap, NULL, NULL);
+        if (g_mock_awd_imp_calls != 2) bad = 1;
+    }
+
+    /* 2. AutoAWD engage/disengage must update snap->awd on the same step so RealAWD sees it immediately. */
+    g_on[G_AUTO_AWD] = 1;
+    g_on[G_DIFFLOCK] = 0;
+    g_auto_awd_engage_delay = 0.0f;
+    g_auto_awd_disengage_delay = 0.0f;
+    g_auto_awd_dirt_road = 0;
+    g_auto_awd_slope = 0;
+    g_auto_awd_water = 0;
+    g_auto_awd_ice = 0;
+    g_auto_awd_slip = 0;
+    g_auto_awd_mud = 1;
+    TruckContext *ctx = twk_truck_ctx_acquire(snap.truck, (uintptr_t)ch, (uintptr_t)body, GetTickCount64(), 1);
+    if (!ctx) {
+        twk_cfg_reset_defaults();
+        return 1;
+    }
+    memset(&ctx->auto_awd, 0, sizeof(ctx->auto_awd));
+    action[OFF_ACT_AWD] = 0;
+    snap.awd = 0;
+    snap.difflock = 0;
+    auto_awd_step(ctx, &snap);
+    if (action[OFF_ACT_AWD] != 1 || snap.awd != 1) bad = 1;
+    g_mock_awd_imp_calls = 0;
+    real_awd_step(&snap, NULL, NULL);
+    if (g_mock_awd_imp_calls != 2) bad = 1;
+
+    *(float *)(w[0] + OFF_WHEEL_MUD_DEPTH) = 0.0f;
+    *(float *)(w[1] + OFF_WHEEL_MUD_DEPTH) = 0.0f;
+    auto_awd_step(ctx, &snap);
+    if (action[OFF_ACT_AWD] != 0 || snap.awd != 0) bad = 1;
+
+    twk_truck_ctx_release(ctx);
+    twk_cfg_reset_defaults();
+    printf("[unit] AWD/DiffLock interactions and same-step snapshot: %s\n", bad ? "FAIL" : "PASS");
+    return bad;
+}

@@ -689,6 +689,7 @@ static void eng_refresh_watch_info(const SrEngineState *eng, EngModWatch *mw, un
             mw[i].info.beep_on_ok = current.beep_on_ok;
             mw[i].info.reload_vk = current.reload_vk;
             mw[i].info.toggle_vk = current.toggle_vk;
+            mw[i].info.log_on = current.log_on;
         }
         if (mw[i].info.watch_file && mw[i].dir_slot >= 0) *any_watch_file = 1u;
         if (mw[i].info.reload_vk) *any_reload = 1u;
@@ -858,6 +859,7 @@ static unsigned eng_ipc_format_response(const EngIpcCtx *ic, const char *cmd, ui
     p = eng_pi(p, end, cs.incident_days);
     p = eng_ps(p, end, "},\"modules\":[");
     for (i = 0u; i < ic->eng->mod_count; ++i) {
+        int w_active = (ic->mw && ic->mw[i].active) ? 1 : 0;
         if (i > 0u) p = eng_ps(p, end, ",");
         p = eng_ps(p, end, "{\"name\":\"");
         p = sr_ipc_json_escape(p, end, ic->eng->mods[i]->name);
@@ -867,6 +869,14 @@ static unsigned eng_ipc_format_response(const EngIpcCtx *ic, const char *cmd, ui
         p = eng_ps(p, end, ic->eng->mod_committed[i] ? "true" : "false");
         p = eng_ps(p, end, ",\"active\":");
         p = eng_ps(p, end, eng_module_active(ic->eng, i) ? "true" : "false");
+        p = eng_ps(p, end, ",\"watch_file\":");
+        p = eng_ps(p, end, (w_active && ic->mw[i].info.watch_file) ? "true" : "false");
+        p = eng_ps(p, end, ",\"reload_hotkey\":");
+        p = eng_ps(p, end, (w_active && ic->mw[i].info.reload_vk) ? "true" : "false");
+        p = eng_ps(p, end, ",\"toggle_hotkey\":");
+        p = eng_ps(p, end, (w_active && ic->mw[i].info.toggle_vk) ? "true" : "false");
+        p = eng_ps(p, end, ",\"log_on\":");
+        p = eng_ps(p, end, (w_active && ic->mw[i].info.log_on) ? "true" : "false");
         p = eng_ps(p, end, "}");
     }
     p = eng_ps(p, end, "],\"rescue\":{\"policy\":\"");
@@ -1687,6 +1697,26 @@ int sr_engine_offline_collect_ranges(const SrEngineState *eng, SrPatchRange *out
     }
     if (out_cnt) *out_cnt = total;
     return 1;
+}
+
+unsigned sr_engine_offline_format_status(SrEngineState *eng, char *out, unsigned cap)
+{
+    EngModWatch mw[SR_ENGINE_MAX_MODS];
+    EngIpcCtx ic;
+    unsigned int i;
+    if (!eng || !out || cap < 64u) return 0u;
+    memset(mw, 0, sizeof(mw));
+    memset(&ic, 0, sizeof(ic));
+    for (i = 0u; i < eng->mod_count; i++) {
+        mw[i].dir_slot = -1;
+        if (eng->mod_status[i] != SR_MOD_OK || !eng->mod_committed[i]) continue;
+        if (!eng->mods[i]->get_watch_info || !eng->mods[i]->get_watch_info(&mw[i].info)) continue;
+        mw[i].active = 1;
+    }
+    ic.eng = eng;
+    ic.mw = mw;
+    ic.boot_ms = GetTickCount64();
+    return eng_ipc_format_response(&ic, "status", 1u, 1, NULL, out, cap);
 }
 
 void sr_engine_offline_shutdown(SrEngineState *eng)

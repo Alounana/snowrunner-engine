@@ -15,6 +15,9 @@ public partial class EraWindow
     readonly Stack<(int Depth, HashSet<(string Section, string Key)> Snapshot)> bulkPausedHistory = [];
 
     static (string Section, string Key) BulkPauseKey(Value v) => (v.Schema.Section, v.F.Key);
+    static bool IsNormalBulkFeatureRow(Row r) => r.Page is >= 0 and < SpecialPage && r.Switch.F.Key != "Enabled";
+    static bool IsBulkToggleableRow(Row r) => r.Page is >= 0 and < ModulePage && r.Switch.F.Key != "Enabled";
+    static bool IsBulkPausableValue(Value v) => v.F.Page is >= 0 and < ModulePage && v.F.Key != "Enabled";
 
     static string NormalizeBulkPauseRoot(string root) =>
         Path.GetFullPath(root).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar).ToUpperInvariant();
@@ -81,6 +84,7 @@ public partial class EraWindow
                 if (sep <= 0 || sep >= entry.Length - 1) continue;
                 var key = (entry[..sep], entry[(sep + 1)..]);
                 if (draft.Values.TryGetValue(key, out var v) &&
+                    IsBulkPausableValue(v) &&
                     v.Available && v.F.CanWrite(0) && v.F.CanWrite(1) && v.Opening == 0)
                     bulkPaused.Add(key);
             }
@@ -113,7 +117,7 @@ public partial class EraWindow
             }
             string norm = NormalizeBulkPauseRoot(targetRoot);
             var active = bulkPaused
-                .Where(k => draft.Values.TryGetValue(k, out var v) && v.Current == 0)
+                .Where(k => draft.Values.TryGetValue(k, out var v) && IsBulkPausableValue(v) && v.Current == 0)
                 .Select(k => $"{k.Section}/{k.Key}")
                 .OrderBy(s => s, StringComparer.Ordinal)
                 .ToArray();
@@ -190,7 +194,7 @@ public partial class EraWindow
 
     void ToggleCategorySwitch(int page)
     {
-        if (StandbyLocked) return;
+        if (StandbyLocked || page is < -1 or >= ModulePage) return;
         if (OverrideLocked)
         {
             if (page == -1)
@@ -207,8 +211,8 @@ public partial class EraWindow
             return;
         }
         var targets = (page == -1
-            ? rows.Where(r => r.Page is >= 0 and <= 8 && r.Switch.F.Key != "Enabled")
-            : rows.Where(r => r.Page == page && r.Switch.F.Key != "Enabled"))
+            ? rows.Where(IsNormalBulkFeatureRow)
+            : rows.Where(r => r.Page == page && IsBulkToggleableRow(r)))
             .Select(r => r.Switch)
             .Where(v => v.Available && v.F.CanWrite(0) && v.F.CanWrite(1))
             .ToArray();
@@ -218,7 +222,7 @@ public partial class EraWindow
         if (changed == 0) return;
         if (!turnOn && coopDiagWasOn)
             TriggerSpCascade();
-        string name = page == -1 ? T("[100] 全部配置") : $"[{101 + page}] {configPageNames[page + 1]}";
+        string name = page == -1 ? T("[100] 全部常规功能") : $"[{101 + page}] {configPageNames[page + 1]}";
         string keptNote = preservedOff > 0 ? T("，保留原本关闭 {0} 项", preservedOff) : "";
         string msg = turnOn
             ? T("{0} → {1}（开启 {2} 项{3}）", name, (usedSnapshot ? "恢复原配置" : "开启"), changed, keptNote)
@@ -235,11 +239,10 @@ public partial class EraWindow
 
     Button? BuildCategorySwitch(int page)
     {
-        if (page is < -1 or > 8) return null;
+        if (page is < -1 or >= ModulePage) return null;
         bool sb = StandbyLocked;
         bool ov = OverrideLocked;
         bool geek = DetailGeekTheme;
-        if (ov && page > 7) return null;
         string caption, fg, bg, tip;
         bool enabled = true;
 
@@ -276,8 +279,8 @@ public partial class EraWindow
         else
         {
             var targets = (page == -1
-                ? rows.Where(r => r.Page is >= 0 and <= 8 && r.Switch.F.Key != "Enabled")
-                : rows.Where(r => r.Page == page && r.Switch.F.Key != "Enabled"))
+                ? rows.Where(IsNormalBulkFeatureRow)
+                : rows.Where(r => r.Page == page && IsBulkToggleableRow(r)))
                 .Select(r => r.Switch)
                 .Where(v => v.Available && v.F.CanWrite(0) && v.F.CanWrite(1))
                 .ToArray();
@@ -296,7 +299,7 @@ public partial class EraWindow
                 caption = allOn ? T("[开]") : (allOff ? T("[关]") : T("[半]"));
                 fg = allOn ? (geek ? "#73E2B8" : CGreen) : (allOff ? (geek ? "#FAB387" : "#888888") : (geek ? "#FAD975" : CGold));
                 bg = allOn ? (geek ? "#122B29" : "Transparent") : (allOff ? "Transparent" : (geek ? "#221D12" : "#221C08"));
-                string title = page == -1 ? T("[100] 全部功能配置（含 [108]/[109]，保留模块 Enabled）") : $"[{101 + page}] {configPageNames[page + 1]}";
+                string title = page == -1 ? T("[100] 全部常规功能（不含 [108] 特殊项与 [109] 控制项）") : $"[{101 + page}] {configPageNames[page + 1]}";
                 if (allOn)
                     tip = T("{0}（开启 {1}/{2} 组）· 点击关闭（再点可恢复原配置，一步 Ctrl+Z 可撤销）", title, onCnt, targets.Length);
                 else if (allOff)

@@ -201,7 +201,9 @@ public partial class EraWindow
                 LogOp(T("切页"), T("进入 [{0}] {1}", id, configPageNames[targetNav - 1]), CBlue);
             }, active, isLast: false,
                 $"[{id}] {configPageNames[i]}", T("配置分类 · 共 {0} 组设置{1}", cnt, badge),
-                T("浏览并调整「{0}」相关开关与档位；右侧按钮可直接开关整类（支持在底栏搜索筛选）。", configPageNames[i]),
+                page == ModulePage
+                    ? T("浏览并逐项调整「{0}」中的模块总开关、日志、热重载与快捷键（不参与批量开关）。", configPageNames[i])
+                    : T("浏览并调整「{0}」相关开关与档位；右侧按钮可直接开关整类（支持在底栏搜索筛选）。", configPageNames[i]),
                 sb ? T("未识别到插件：当前仅可浏览，暂不可修改，请到设置终端操作。") : (ov ? T("救援模式：大类开关可临时关闭或恢复整类功能，当场生效，单项编辑已锁定。") : null));
             btn.ToolTip = T("{0} · {1} 组{2}", configPageNames[i], cnt, badge);
             AutomationProperties.SetName(btn, configPageNames[i] + badge);
@@ -253,7 +255,10 @@ public partial class EraWindow
         if (Live) ActionList.Children.Add(MakeNavBtn(T("[903] 保存配置"), geek ? "#73E2B8" : CGreen, SaveLive, false, false,
             T("[903] 保存配置"), T("自动备份并写入") + Destination,
             T("先自动备份原文件（保留最近 5 组），再把当前修改写入当前目录中的 INI 文件。"),
-            EditingCopy ? T("仅作用于副本 {0}，不影响真实游戏。", copy!.Root) : T("支持随时保存并当场生效（仅历史日志轮转参数需重启游戏生效）。")));
+            EditingCopy ? T("仅作用于副本 {0}，不影响真实游戏。", copy!.Root)
+                : ov ? T("[666] 救援模式进行中：仅写入个人 INI，解除救援后生效。")
+                : LiveReloadFeedback.AnyHotReloadDisabled(draft) ? T("部分模块已关闭自动热重载：保存后需点 [25] 立即重载配置或重启游戏生效。")
+                : T("开启自动热重载时支持运行中自动生效（仅历史日志轮转参数需重启游戏生效）。")));
         ActionList.Children.Add(MakeNavBtn(T("[999] 退出"), geek ? "#8FA0CC" : "#7E7E7E", Close, false, isLast: true,
             T("[999] 退出配置终端"), T("关闭当前窗口"),
             Live ? T("关闭配置工具；如果还有尚未保存的修改，退出前会弹出确认提醒。")

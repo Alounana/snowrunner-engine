@@ -240,6 +240,7 @@ static int twk_mod_scan(const SrEngineHost *host)
 
     twk_locate_optional(base, img, &s_twk.L);
     if (host->offline_test) {
+        twk_locate_research_probes(base, img, &s_twk.L);
         ref_arm(&s_twk.L, 1);
         material_arm(&s_twk.L, 1);
     }
@@ -433,6 +434,7 @@ static int twk_mod_get_watch_info(SrWatchInfo *out)
     out->ini_name = g_ini_name;
     out->watch_file = g_hot_reload;
     out->beep_on_ok = g_hotkey_beep;
+    out->log_on = g_log_on ? 1 : 0;
     sr_bind_hotkeys(g_hotkeys, g_reload_hotkey, g_toggle_hotkey, VK_F11, &out->reload_vk, &out->toggle_vk);
     return 1;
 }

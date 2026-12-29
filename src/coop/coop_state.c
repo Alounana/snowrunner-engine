@@ -387,8 +387,13 @@ void coop_log_startup_banner(unsigned char *base, unsigned int img, int is_engin
     coop_cfg_log_dump(coop_log_write);
 }
 
+volatile LONG *volatile g_coop_inflight_ptr = NULL;
+coop_diag_unpatch_fn g_coop_on_diag_unpatch = NULL;
+
 void coop_reset_runtime_state(void)
 {
+    __atomic_store_n(&g_coop_inflight_ptr, NULL, __ATOMIC_RELEASE);
+    g_coop_on_diag_unpatch = NULL;
     g_orig_coop_send_fn = NULL;
     g_coop_gear_cnt_fn = NULL;
     g_coop_copy_state_fn = NULL;

@@ -47,6 +47,7 @@ public partial class EraWindow
         string summary = summaryOverride ?? f.DisplayHint ?? f.DisplayEffect;
         var lines = new List<string>();
         if (IsSpecialModHighlight(f)) lines.Add(SpecialModHighlightNote);
+        if (IsHighHzNormalizationBase(f)) lines.Add(HighHzNormalizationNote);
         if (!string.IsNullOrWhiteSpace(summary)) lines.Add(summary);
         if (includeConflict && PossibleConflictNote(v) is { } conflict) lines.Add(conflict);
 
@@ -144,6 +145,8 @@ public partial class EraWindow
         if (StandardRescue.Terrain(row.Switch.F.Key))
             warns.Add(OverrideLocked ? RescueStatus : LocalGateBlocked
                 ? T("联机监测已关闭，地形功能暂停。") : StandardRescue.Risk);
+        if (HighHzNormalizationOffWarning(row.Switch.F) is { } hzOffWarn)
+            warns.Add(hzOffWarn);
         if (PossibleConflictNote(v) is { } conflict)
             warns.Add(conflict);
         if (row.Switch.F.Key == "AutoAWD" && new[] { "AutoAwdDirtRoad", "AutoAwdMud", "AutoAwdIce",
@@ -156,7 +159,22 @@ public partial class EraWindow
         if (!string.IsNullOrEmpty(session.EngineNotice))
             warns.Add("ℹ " + session.EngineNotice);
 
+        string displayBody = body ?? DetailsFor(v, includeConflict: false);
+        if (v != row.Switch)
+        {
+            var extraLines = new List<string>();
+            if (IsHighHzNormalizationBase(row.Switch.F) && !displayBody.Contains(HighHzNormalizationNote, StringComparison.Ordinal))
+                extraLines.Add(HighHzNormalizationNote);
+            if (!string.IsNullOrWhiteSpace(row.Switch.F.DisplayEffect) &&
+                !displayBody.Contains(row.Switch.F.DisplayEffect, StringComparison.Ordinal))
+                extraLines.Add(T("主开关「{0}」：{1}", row.Title, row.Switch.F.DisplayEffect));
+            if (extraLines.Count > 0)
+                displayBody = string.IsNullOrWhiteSpace(displayBody)
+                    ? string.Join("\n", extraLines)
+                    : displayBody + "\n" + string.Join("\n", extraLines);
+        }
+
         string meta = $"{v.Schema.Name} · {ChildLabel(v)}";
-        SetInfo($"[{row.Id:00}] {row.Title}", meta, body ?? DetailsFor(v, includeConflict: false), warns.Count > 0 ? string.Join("\n", warns) : null);
+        SetInfo($"[{row.Id:00}] {row.Title}", meta, displayBody, warns.Count > 0 ? string.Join("\n", warns) : null);
     }
 }

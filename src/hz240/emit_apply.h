@@ -197,6 +197,11 @@ static int plant_damage_active(void)
     return g_on[G_CORE] && g_on[G_BREAKABLE] && g_plant_damage_fix;
 }
 
+static int plant_check_active(void)
+{
+    return plant_damage_active() && g_trace_log;
+}
+
 static void update_shared_consts_only(HzMem *m)
 {
     SharedConsts *K = m->consts;
@@ -504,7 +509,8 @@ static int emit_all_caves(const HzMem *m, const Locate *L, CaveSet *C, unsigned 
     }
 
     if (plant_damage_active() && L->s[S_PLANT_DMG].found) {
-        C->PLANT_DMG = emit_cave(&c, end, CAVE_PLANT_DMG, m, L->s[S_PLANT_DMG].site + 8, NULL, &err);
+        uint16_t plant_cid = g_trace_log ? CAVE_PLANT_DMG : CAVE_PLANT_DMG_FAST;
+        C->PLANT_DMG = emit_cave(&c, end, plant_cid, m, L->s[S_PLANT_DMG].site + 8, NULL, &err);
     }
 
     if (g_on[G_CORE] && L->s[S_ICE_ENTER].found)
@@ -675,7 +681,7 @@ static int emit_all_caves(const HzMem *m, const Locate *L, CaveSet *C, unsigned 
     }
     if (g_on[G_CORE] && L->s[S_ICE_BREAK].found)
         C->ICE_BREAK = emit_cave(&c, end, CAVE_ICE_BREAK, m, L->s[S_ICE_BREAK].site + 8, NULL, &err);
-    if (plant_damage_active() && L->s[S_PLANT_CHECK].found) {
+    if (plant_check_active() && L->s[S_PLANT_CHECK].found) {
         C->PLANT_CHECK = emit_cave(&c, end, CAVE_PLANT_CHECK, m, L->s[S_PLANT_CHECK].site + 7, NULL, &err);
     }
     if (g_on[G_CORE] && L->s[S_CLIENT_MOVE_POS].found) {

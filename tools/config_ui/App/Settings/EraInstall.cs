@@ -223,10 +223,10 @@ public partial class EraWindow
 
     async Task InstallRelease(bool automatic)
     {
-        if (!pluginDetected && gameBin != null && !EditingCopy)
+        if (gameBin != null && !EditingCopy)
         {
             string maintenance = PluginTools.PrimaryMaintenance(gameBin);
-            if (maintenance is "RecoverUninstall" or "Restore" or "RepairPrograms")
+            if (maintenance is "RecoverUninstall" or "Restore" || (!pluginDetected && maintenance == "RepairPrograms"))
             {
                 string maintLabel = maintenance switch
                 {
@@ -295,6 +295,7 @@ public partial class EraWindow
         PlayScreenSweep("green");
         ShowRowToast(InstallPlugin, T("✦ 感谢安装"), CGreen);
         SetSettingsFlavor(T("感谢安装 {0} · 组件已就位，祝游玩顺利", plan.Build), CGreen);
+        LogOp(T("安装"), T("发行包 {0} 已安装", plan.Build), CGreen, installed);
     }
 
     bool repairAutomatic=true;
@@ -398,7 +399,8 @@ public partial class EraWindow
             BeginHandoffClose();
             return;
         }
-        StartSettingsBusyVisual(T("正在提交程序变更，请勿启动游戏…"));
+        bool wasReinstall = string.Equals(preview.Summary, T("重新安装"), StringComparison.Ordinal);
+        StartSettingsBusyVisual(wasReinstall ? T("正在重新安装插件组件，请勿启动游戏…") : T("正在提交程序变更，请勿启动游戏…"));
         PluginTools.ProgramPlan result;
         try {
             result=await Task.Run(()=>PluginTools.UpdatePrograms(bin,package,action,preview.Token,selected,hosted));
@@ -418,7 +420,30 @@ public partial class EraWindow
         SyncSettingsChrome();
         Report(T("程序变更结果"),result.Report);
         string firstLine = result.Report.Split('\n', StringSplitOptions.RemoveEmptyEntries).FirstOrDefault() ?? T("程序变更已完成");
-        LogOp(result.Partial ? T("部分更新") : T("程序更新"), firstLine, result.Partial ? COrange : CGreen, result.Report);
+        if (result.Partial)
+        {
+            ShowSettingsDecor(SettingsDecorKind.CompatWarn, firstLine, lockBanner: true, pillText: T("▲ 部分完成 ▲"), pillColor: COrange);
+            ScrambleTo(SettingsStatus, T("程序变更 · 部分完成"), 520);
+            ShowRowToast(action == "RepairPrograms" ? RepairPlugin : InstallPlugin, T("▲ 部分完成"), COrange);
+        }
+        else if (wasReinstall)
+        {
+            ShowSettingsDecor(SettingsDecorKind.InstallDone, T("已完成重新安装，请重启游戏核对加载情况。"), lockBanner: true, pillText: T("◢ 已重装 ◣"), pillColor: CGreen);
+            ScrambleTo(SettingsStatus, T("重新安装完成"), 540);
+            PlayScreenSweep("green");
+            ShowRowToast(InstallPlugin, T("✦ 重装完成"), CGreen);
+        }
+        else
+        {
+            string donePill = action == "RepairPrograms" ? T("◢ 已修复 ◣")
+                : action == "RecoverUpdate" ? T("◢ 已恢复 ◣")
+                : T("◢ 已更新 ◣");
+            ShowSettingsDecor(SettingsDecorKind.InstallDone, firstLine, lockBanner: true, pillText: donePill, pillColor: CGreen);
+            ScrambleTo(SettingsStatus, firstLine, 540);
+            PlayScreenSweep("green");
+            ShowRowToast(action == "RepairPrograms" ? RepairPlugin : InstallPlugin, T("✦ 已完成"), CGreen);
+        }
+        LogOp(result.Partial ? T("部分更新") : wasReinstall ? T("重新安装") : T("程序更新"), firstLine, result.Partial ? COrange : CGreen, result.Report);
         SetSettingsFlavor(firstLine, result.Partial ? COrange : CGreen);
     }
 
@@ -437,7 +462,12 @@ public partial class EraWindow
         string self=Environment.ProcessPath!;
         bool handoff=action=="Uninstall" && self.StartsWith(Path.TrimEndingDirectorySeparator(bin)+"\\",StringComparison.OrdinalIgnoreCase);
         if (!await ConfirmAsync(title,preview+(handoff?T("\n将关闭窗口，在临时目录保留一份可用于恢复的独立终端。"):""),
-            EraDialogTone.Confirm,T("确认")+title,T("取消返回"),T("⟦ 保留个人数据 ⟧"))) return;
+            EraDialogTone.Confirm,T("确认")+title,T("取消返回"),T("⟦ 保留个人数据 ⟧")))
+        {
+            ShowSettingsDecor(SettingsDecorKind.RemoveCancel, lockBanner: true);
+            SetSettingsFlavor(T("已取消{0}，游戏目录未做任何改动", title), CGreen);
+            return;
+        }
         if (handoff) {
             string dir=Directory.CreateTempSubdirectory("SR-Recovery-").FullName;
             string helper=Path.Combine(dir,Path.GetFileName(self));
@@ -478,10 +508,28 @@ public partial class EraWindow
             BeginHandoffClose();
             return;
         }
+        StartSettingsBusyVisual(T("正在执行{0}，请勿启动游戏…", title));
+        Report(T("正在{0}，请勿启动游戏…", title), bin);
         string result=await Task.Run(()=>Run(snapshot));
+        StopSettingsBusyVisual();
         RefreshPluginStatusFromBin(bin);
+        SyncSettingsChrome();
         Report(title+T("结果"),result);
         string summaryLine = result.Split('\n', StringSplitOptions.RemoveEmptyEntries).FirstOrDefault() ?? (title + T("已完成"));
+        bool restored = action is "Restore" or "RecoverUninstall";
+        if (restored)
+        {
+            ShowSettingsDecor(SettingsDecorKind.InstallDone, summaryLine, lockBanner: true, pillText: T("◢ 已恢复 ◣"), pillColor: CGreen);
+            PlayScreenSweep("green");
+        }
+        else
+        {
+            ShowSettingsDecor(SettingsDecorKind.RemoveDone, summaryLine, lockBanner: true,
+                pillText: action == "Withdraw" ? T("◇ 已停用 ◇") : T("◇ 已卸载 ◇"), pillColor: "#C4A8E0");
+        }
+        ScrambleTo(SettingsStatus, title + T("完成"), 520);
+        ShowRowToast(toggle ? TogglePlugin : RemovePlugin, title + T("完成"), restored ? CGreen : "#C4A8E0");
+        SetSettingsFlavor(summaryLine, restored ? CGreen : "#C4A8E0");
         LogOp(title, summaryLine, CGreen, result);
     }
 }

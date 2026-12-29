@@ -58,7 +58,7 @@ public partial class EraWindow
         reloadGameButton.Click += (_, _) => RequestReload();
         void ExplainReload() => SetInfo(T("[25] 立即重载配置 (Ctrl+F9)"), T("运行中的 SnowRunner · 当场重新加载全部模块配置"),
             T("向正在运行的游戏发送一次手动重载指令（等同游戏内按 Ctrl+F9），当场重新读取 240Hz / SR_Tweaks / SR_Coop 配置并生效。"),
-            T("即使关闭了自动热重载（HotReload=0）也能一键触发；在配置终端按 Ctrl+F9 同样可用。"));
+            T("即使关闭了自动热重载（HotReload=0）或游戏内快捷键（Hotkeys=0），也能通过实时通道一键触发；在配置终端按 Ctrl+F9 同样可用。"));
         reloadGameButton.MouseEnter += (_, _) => ExplainReload();
         reloadGameButton.GotKeyboardFocus += (_, _) => ExplainReload();
         panel.Children.Add(reloadGameButton);

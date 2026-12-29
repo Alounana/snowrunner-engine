@@ -71,7 +71,7 @@ uint32_t coop_own_check_late_ack(uint64_t eid, ULONGLONG now_ms)
     return late_ms;
 }
 
-void coop_own_inflight_track_hook(void *pol, void *client_obj, void *ent)
+static void coop_own_inflight_track_hook_impl(void *pol, void *client_obj, void *ent)
 {
     uintptr_t pol_u = (uintptr_t)pol, cli_u = (uintptr_t)client_obj, ent_u = (uintptr_t)ent;
     uintptr_t slots_base, slots_end;
@@ -294,7 +294,7 @@ void coop_own_timeout_sweep(void *rep_mgr)
     }
 }
 
-void coop_own_acquire_hook(void *ent, const void *id_owner, uint8_t is_local)
+static void coop_own_acquire_hook_impl(void *ent, const void *id_owner, uint8_t is_local)
 {
     uintptr_t ent_u = (uintptr_t)ent;
     unsigned int i, free_idx = COOP_OWN_HOLD_CAP, lru_idx = 0u;
@@ -347,7 +347,7 @@ void coop_own_acquire_hook(void *ent, const void *id_owner, uint8_t is_local)
     }
 }
 
-int coop_own_should_hold_hook(void *ent)
+static int coop_own_should_hold_hook_impl(void *ent)
 {
     uintptr_t ent_u = (uintptr_t)ent;
     uint64_t eid;
@@ -376,3 +376,8 @@ int coop_own_should_hold_hook(void *ent)
     if (hold) __atomic_fetch_add(&g_coop_2b_held, 1u, __ATOMIC_RELAXED);
     return hold;
 }
+
+COOP_HOOK_WRAP_VOID(coop_own_inflight_track_hook, (void *pol, void *client_obj, void *ent), (pol, client_obj, ent))
+COOP_HOOK_WRAP_VOID(coop_own_acquire_hook, (void *ent, const void *id_owner, uint8_t is_local),
+                    (ent, id_owner, is_local))
+COOP_HOOK_WRAP(int, coop_own_should_hold_hook, (void *ent), (ent))

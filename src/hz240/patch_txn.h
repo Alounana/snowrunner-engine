@@ -44,7 +44,8 @@ static int site_is_enabled(int id)
 {
     const SiteDesc *d = &g_sites[id];
     if (id == S_BREAKABLE) return ice_observe_mode() || breakable_impulse_active();
-    if (id == S_PLANT_DMG || id == S_PLANT_CHECK) return plant_damage_active();
+    if (id == S_PLANT_DMG) return plant_damage_active();
+    if (id == S_PLANT_CHECK) return plant_check_active();
     if (id == S_CAM_FP) return camera_first_person_active();
     /* S_CAM_FP_LEAD belongs to Core even with the low-pass bypassed. */
     if (d->group == G_CAMERA) return g_on[G_CORE] && g_on[G_CAMERA] && g_camera_follow_smooth;

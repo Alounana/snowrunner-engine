@@ -327,7 +327,23 @@ public partial class EraWindow
                     LogOp(T("保存"), created ? T("已创建所选默认配置") : T("没有待保存的修改。"), CGray);
                     return;
                 }
-                if (!await ConfirmSaveAsync(plan, changes)) return;
+                SaveEffectReport? preConfirmEffect = null;
+                if (copy == null)
+                {
+                    bool seenBefore = seenRescueGame;
+                    var (preRunning, preLiveStatus) = await Task.Run(() =>
+                    {
+                        bool isRunning = host.GetRescuePhase(seenBefore) == GamePhase.Running;
+                        var status = isRunning && !OverrideLocked && string.IsNullOrEmpty(session.EngineNotice)
+                            ? host.QueryLiveStatus(plan.Root)
+                            : null;
+                        return (isRunning, status);
+                    });
+                    if (!lease.IsCurrent) return;
+                    preConfirmEffect = LiveReloadFeedback.EvaluateDraftSave(
+                        draft, changes, preRunning, OverrideLocked, session.EngineNotice, preLiveStatus, ChildLabel);
+                }
+                if (!await ConfirmSaveAsync(plan, changes, preConfirmEffect)) return;
                 if (copy is { } source)
                 {
                     string saved;
@@ -356,21 +372,21 @@ public partial class EraWindow
                     SetInfo(T("副本已保存"), source.Root, T("配置改动已写入独立副本目录，原文件已自动备份。"), T("备份目录：") + saved);
                     return;
                 }
-                string[] restartItems = changes.Where(c => c.F.Reload == "重启").Select(c => ChildLabel(c)).Distinct().ToArray();
-                string restartNote = restartItems.Length > 0
-                    ? T("（其中 {0} 需重启游戏生效，其余当场生效）", string.Join("、", restartItems))
-                    : "";
                 bool seen = seenRescueGame;
                 bool running;
+                EngineIpcResponse? liveStatus;
                 string backup;
                 try
                 {
-                    (running, backup) = await Task.Run(() =>
+                    (running, liveStatus, backup) = await Task.Run(() =>
                     {
                         string diff = "";
                         bool isRunning = host.GetRescuePhase(seen) == GamePhase.Running;
+                        var status = isRunning && !OverrideLocked && string.IsNullOrEmpty(session.EngineNotice)
+                            ? host.QueryLiveStatus(plan.Root)
+                            : null;
                         string bak = host.ApplyConfig(plan, text => diff = text) + "\n" + diff;
-                        return (isRunning, bak);
+                        return (isRunning, status, bak);
                     });
                 }
                 catch (SaveStore.Conflict conflict)
@@ -380,30 +396,25 @@ public partial class EraWindow
                     return;
                 }
                 if (!lease.IsCurrent) return;
+                var saveEffect = LiveReloadFeedback.EvaluateDraftSave(
+                    draft, changes, running, OverrideLocked, session.EngineNotice, liveStatus, ChildLabel);
                 PersistBulkPausedForTarget(plan.Root);
                 await LoadLiveAsync(plan.Root);
                 if (!lease.IsCurrent) return;
-                LogOp(T("保存"), T("游戏配置已保存 · 当场生效") + restartNote, CGreen, backup);
-                PlayScreenSweep("green");
-                string rescueSaveNote = OverrideLocked
-                    ? T("\n▲ 当前处于 [666] 救援模式：个人 INI 改动已写入磁盘，将在解除救援后生效。")
-                    : "";
-                string engineNoticeNote = !string.IsNullOrEmpty(session.EngineNotice)
-                    ? "\nℹ " + session.EngineNotice
-                    : "";
+                bool needsManualAttention = saveEffect.Tone is SaveEffectTone.ManualRequired or SaveEffectTone.PartialManual;
+                string feedbackColor = needsManualAttention ? COrange : CGreen;
+                LogOp(T("保存"), saveEffect.OpLogSummary, feedbackColor,
+                    string.IsNullOrWhiteSpace(saveEffect.ExtraHint) ? backup : saveEffect.ExtraHint + "\n" + backup);
+                PlayScreenSweep(needsManualAttention ? "amber" : "green");
                 string planNoticeNote = !string.IsNullOrWhiteSpace(plan.Notice)
                     ? "\n" + plan.Notice
                     : "";
-                string saveHeadline = running
-                    ? (restartItems.Length > 0
-                        ? T("[保存完成] 已写入磁盘 · 除 {0} 需重启外，其余当场热重载生效", string.Join("、", restartItems))
-                        : T("[保存完成] 已写入磁盘 · 游戏运行中将当场热重载生效（未开自动重载请按 Ctrl+F9）"))
-                    : (restartItems.Length > 0
-                        ? T("[保存完成] 已写入磁盘 · {0} 需重启生效，其余支持热重载", string.Join("、", restartItems))
-                        : T("[保存完成] 已写入磁盘 · 原文件已自动备份"));
-                ShowCmdEcho(saveHeadline, CGreen);
+                string extraHintNote = !string.IsNullOrWhiteSpace(saveEffect.ExtraHint)
+                    ? "\n▲ " + saveEffect.ExtraHint
+                    : "";
+                ShowCmdEcho(saveEffect.SaveHeadline, feedbackColor);
                 SetInfo(T("保存完成"), T("已自动备份并写入游戏目录"),
-                    saveHeadline + rescueSaveNote + engineNoticeNote + planNoticeNote,
+                    saveEffect.SaveHeadline + extraHintNote + planNoticeNote,
                     T("原文件自动备份目录：") + backup);
             }
             catch (Exception ex)

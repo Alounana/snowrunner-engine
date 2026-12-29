@@ -225,15 +225,15 @@ float rut_adjust(const RutContact *c, float grad[2], ULONGLONG now, int *followi
         p->trough = trough;
         p->rise = rise;
     }
-    if (!(trough > .006f && trough < .24f && rise > .009f && rise < .28f && left > low && right > low &&
+    if (!(trough > .006f && trough < .38f && rise > .009f && rise < .44f && left > low && right > low &&
           excess > .006f && fabsf(camber) < .18f))
         return 0;
     if (g_offroad_prof) __atomic_fetch_add(&g_lips, 1u, __ATOMIC_RELAXED);
     if (p) p->reason = RUT_OFF;
     if (!g_on[G_RUT_YIELD]) return 0;
 
-    float shape = level_smoothstep(trough, .006f, .05f) * (1 - level_smoothstep(trough, .14f, .24f)) *
-                  level_smoothstep(rise, .009f, .045f) * (1 - level_smoothstep(rise, .16f, .28f)) *
+    float shape = level_smoothstep(trough, .006f, .05f) * (1 - level_smoothstep(trough, .24f, .38f)) *
+                  level_smoothstep(rise, .009f, .045f) * (1 - level_smoothstep(rise, .28f, .44f)) *
                   level_smoothstep(fminf(left, right) - low, 0, .03f) * level_smoothstep(excess, .006f, .055f);
     shape = sqrtf(shape);
     shape *= (1 - level_smoothstep(fabsf(camber), .075f, .18f)) * (1 - level_smoothstep(fabsf(along), .12f, .30f)) *

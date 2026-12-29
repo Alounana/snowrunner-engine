@@ -86,13 +86,21 @@ static int test_txn_roundtrip(void)
         int follow = g_camera_follow_smooth = (mask >> 1) & 1;
         int objects = g_breakable_impulse_fix = (mask >> 2) & 1;
         int plants = g_plant_damage_fix = (mask >> 3) & 1;
+        unsigned int used_quiet = 0, used_trace = 0;
+        g_trace_log = 0;
         fill_shared_consts(&mem);
-        if (!emit_all_caves(&mem, &L, &C, &used) || !patch_txn_prepare(&L, &mem, &C, &txn) ||
-            !!C.CAM_FP != fp || !!C.BREAKABLE != objects || !!C.PLANT_DMG != plants || !!C.PLANT_CHECK != plants ||
+        if (!emit_all_caves(&mem, &L, &C, &used_quiet) || !patch_txn_prepare(&L, &mem, &C, &txn) ||
+            !!C.CAM_FP != fp || !!C.BREAKABLE != objects || !!C.PLANT_DMG != plants || !!C.PLANT_CHECK != 0 ||
             site_is_enabled(S_CAM_FP) != fp || !site_is_enabled(S_CAM_FP_LEAD) ||
             site_is_enabled(S_BREAKABLE) != objects || site_is_enabled(S_PLANT_DMG) != plants ||
-            site_is_enabled(S_PLANT_CHECK) != plants ||
+            site_is_enabled(S_PLANT_CHECK) != 0 ||
             fabsf(mem.consts->cam_fp_lead - (fp ? .0178552f : 0)) > .00001f) bad = 1;
+        g_trace_log = 1;
+        if (!emit_all_caves(&mem, &L, &C, &used_trace) || !patch_txn_prepare(&L, &mem, &C, &txn) ||
+            !!C.PLANT_DMG != plants || !!C.PLANT_CHECK != plants || site_is_enabled(S_PLANT_CHECK) != plants ||
+            (plants && used_quiet >= used_trace))
+            bad = 1;
+        g_trace_log = 0;
         for (int j = S_CAM_ORI_K; j <= S_CAM_POS_DEAD; ++j)
             if (site_is_enabled(j) != follow) bad = 1;
     }
@@ -116,8 +124,8 @@ static int test_txn_roundtrip(void)
         ++optional;
         bad |= site_is_enabled(i);
     }
-    bad |= !optional || !patch_txn_prepare(&L, &mem, &C, &txn) || txn.skipped != optional ||
-           txn.count + optional != S_COUNT;
+    bad |= !optional || !patch_txn_prepare(&L, &mem, &C, &txn) || txn.skipped != optional + 1u ||
+           txn.count + txn.skipped != S_COUNT;
     ice_solo = 1;
 
     ice50_armed = 0;

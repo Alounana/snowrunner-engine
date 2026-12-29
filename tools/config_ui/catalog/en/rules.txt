@@ -26,15 +26,15 @@ ToggleHotkey | Allows pressing Ctrl+F10 to toggle the Physics module live for A/
 HotkeyBeep | Plays a confirmation beep on config reload or hotkey toggle (including auto hot-reload); turn off to mute.
 ManualSnapshotHotkey | Allows pressing Ctrl+F12 in-game to capture a manual black-box snapshot; turning off only disables the key without affecting auto-capture.
 EventLog | Logs discrete events (such as anti-body-dig triggers) into 240hz.log; requires Physics module logging to be enabled.
-Mud | Normalizes horizontal mud/snow drag and vertical support for truck bodies, trailers, and loose cargo at high physics rates (independent from Water).
+Mud | [High-Hz Core Fix] Normalizes horizontal mud/snow drag and vertical support for bodies, trailers, and loose cargo back to vanilla 60Hz (independent from Water); turning off releases distorted native high-Hz mud forces.
 PhysicsHz | Target physics step rate (60–360 Hz). Higher rates yield smoother chassis/suspension response at higher CPU load; applies immediately on save.
 MaxSubstepsPerFrame | Maximum physics substeps per render frame to prevent CPU spirals at low FPS; 0 keeps vanilla's 20 FPS floor, smaller values prioritize frame rate.
 SuspensionStrengthScale | Scales base vehicle spring stiffness (1.0 = vanilla). Higher resists heavy-cargo sag; lower rides softer. Applies on truck respawn or map switch.
 SuspensionDampingScale | Scales base vehicle shock damping (1.0 = vanilla). Higher settles sway faster but feels firmer; lower feels softer. Applies on truck respawn or map switch.
 WinchStrengthScale | Scales maximum winch and crane pulling force (1.0 = vanilla cap). Higher pulls heavy trucks/cargo more easily; applies on truck respawn or map switch.
 WinchReelMaxSpeed | Maximum winch and crane cable reel-in speed (default 1.3 m/s). Higher reels faster; lower pulls smoother with less jerking. Requires Physics Core.
-WinchReelControl | Smoothly regulates winch and crane reel-in speed at high Hz, eliminating vanilla overspeed zeroing jerks. Requires Physics Core.
-WinchStrengthFix | Calibrates maximum winch and crane pull force at high Hz and enables WinchStrengthScale; applies on truck respawn or map switch.
+WinchReelControl | [High-Hz Core Fix] Smoothly regulates high-Hz winch/crane reel-in speed (requires Physics Core); turning off does not disable winches, but restores vanilla high-Hz overspeed zeroing jerks.
+WinchStrengthFix | [High-Hz Core Fix] Calibrates high-Hz max winch/crane pull force and enables WinchStrengthScale (applies on respawn or map switch); turning off does not disable winches, but reverts to uncalibrated high-Hz pull force.
 WaterDrag | Scales horizontal water drag and river current force on truck bodies and trailers (1.0 = vanilla); lower crosses rivers faster, 0 removes horizontal drag.
 WaterBuoyancy | Scales vertical water buoyancy on bodies, trailers, and loose cargo (1.0 = vanilla); higher floats more, lower stays planted. Follows WaterDrag when unset.
 MudDrag | Scales horizontal mud/snow drag on bottomed-out chassis and trailers (1.0 = vanilla); lower makes dragging through deep mud troughs easier.
@@ -46,43 +46,43 @@ WheelMudScale | Scales horizontal drag and rotational damping on wheels in mud a
 WheelMudSupport | Scales vertical mud/snow support on wheels (1.0 = vanilla); higher keeps tires from sinking deeply. Follows WheelMudScale when unset.
 WheelWaterThrustScale | Scales base high-Hz wheel paddling propulsion in pure water (1.0 = vanilla, 0 = off); stacks with Water Paddling when enabled.
 WheelMudThrustScale | Scales high-Hz wheel digging thrust in mud and snow (1.0 = vanilla); higher pulls through mud more effectively with less wheelspin.
-WheelWaterFix | Calibrates high-Hz wheel drag, buoyancy, and paddling thrust in water; turning off reverts wheels to native high-Hz water behavior without affecting bodies.
-WheelMudFix | Calibrates high-Hz wheel drag, support, and digging thrust in mud/snow; turning off reverts wheels to native high-Hz mud behavior without affecting bodies.
+WheelWaterFix | [High-Hz Core Fix] Normalizes high-Hz wheel water drag, buoyancy, and paddling thrust back to 60Hz (not a water-crossing buff; does not affect bodies); turning off reverts wheels to distorted native high-Hz water physics.
+WheelMudFix | [High-Hz Core Fix] Normalizes high-Hz wheel mud/snow drag, support, and digging thrust back to 60Hz (not a mud-crossing buff; does not affect bodies); turning off reverts wheels to distorted native high-Hz mud physics.
 ContactFrictionScale | Scales the global contact friction ceiling (1.0 matches vanilla 60Hz); higher improves grip and hill hold, lower allows more slip.
 LaunchMinScale | Initial torque multiplier from a standstill (default 0.85); lower launches more gently with less mud digging, 1.0 = unlimited, >1 boosts launch punch.
 LaunchRampAngVel | Average wheel speed threshold at which launch torque smoothly ramps to 100% (default 6 rad/s); higher lengthens the gentle launch zone.
 ShiftKickScale | Multiplier for vanilla's chassis jolt when engaging 1st or Reverse; 0 eliminates shift-kick lurch completely, 1.0 keeps full vanilla kick.
-DriveTorque | Scales engine drive torque (1.0 matches vanilla 60Hz); higher improves heavy starts and climbs, but also spins wheels more easily in mud.
-DriveOverspeed | Scales soft top-speed cap per gear (1.0 matches vanilla top speed, default 2.0); actual speed still depends on gearing and All-Gear Governor.
+DriveTorque | Scales engine drive torque while High-Hz Drive Normalization is ON (1.0 matches vanilla 60Hz; higher aids starts/climbs but spins wheels more in mud). For vanilla 60Hz power, keep Drive ON at 1.0 instead of turning Drive off.
+DriveOverspeed | Scales soft top-speed cap per gear while High-Hz Drive Normalization is ON (1.0 matches vanilla top speed, default 2.0). Actual speed still depends on gearing and All-Gear Governor; do not turn Drive off to lower speed.
 ContactBounceScale | Scales soft-tire ground pushback stiffness (1.0 matches vanilla 60Hz); higher feels firmer with less tire sink, lower feels softer.
 LimitBounceScale | Scales penetration rebound when hitting suspension bump stops (1.0 matches vanilla 60Hz); lower softens harsh bottom-out bounce, 0 disables rebound.
 BreakableThresholdScale | Scales impact toughness of thin ice, trees, bushes, and guardrails (1.0 matches vanilla 60Hz); higher makes them sturdier, lower makes them snap easier.
-BreakableImpulseFix | Normalizes high-Hz instantaneous impact accumulation on thin ice, guardrails, and trees so they don't shatter abnormally easily at high rates.
-PlantDamageFix | Normalizes high-Hz continuous damage accumulation on bushes and trees, sharing BreakableThresholdScale above.
-CameraFirstPersonSmooth | Rate-normalizes first-person camera position and orientation smoothing to eliminate sluggishness or jitter at high physics rates.
-CameraFollowSmooth | Rate-normalizes third-person follow camera spring smoothing; independent of Camera Spring Arm.
+BreakableImpulseFix | [High-Hz Core Fix] Normalizes high-Hz instantaneous impact accumulation on thin ice, guardrails, and trees (1.0 = vanilla, not a durability cheat); turning off makes them shatter abnormally easily at high rates.
+PlantDamageFix | [High-Hz Core Fix] Normalizes high-Hz continuous damage accumulation on bushes and trees (uses BreakableThresholdScale above); turning off makes foliage snap abnormally fast at high rates.
+CameraFirstPersonSmooth | [High-Hz Core Fix] Rate-normalizes first-person camera position and orientation smoothing; turning off leaves cockpit camera sluggish or jittery at high physics rates.
+CameraFollowSmooth | [High-Hz Core Fix] Rate-normalizes third-person follow camera spring smoothing (independent of Camera Spring Arm); turning off distorts follow-camera feel at high rates.
 WheelImpulseScale | Scales the per-step wheel collision impulse cap at high Hz (1.0 matches vanilla 60Hz); lower softens rock/ledge hits, higher feels more direct.
 BodyDigImpactBypass | Heavy-impact threshold for chassis or trailers to bypass dig rate-limiting and carve deep craters immediately; higher requires harder drops to bypass.
 BrakeLockMaxSpeed | Maximum speed (m/s) at which handbrake/hard braking may lock wheels; 0 uses pure 60Hz logic, 3–5 prevents high-speed handbrake lockup rollovers.
 IceTerrainRestore | Automatically restores damaged thin ice and near-terrain once the fleet leaves a tile edge by >=100 m; works in SP & Co-op, may alter shared terrain/saves (paused in Rescue mode; disabling does not revert already-restored terrain).
-IceLoadAssist | Compensates fragile-ice load detection for the local truck under high Hz or soft tires so thin ice breaks properly instead of falsely supporting weight; local only, independent of terrain restore.
-IceGroundAssist | Compensates under-ice ground contact detection for the local truck under high Hz or soft tires to prevent missed ground support beneath ice; local only, independent of IceLoadAssist.
-Core | Enables the high-rate physics core (runs at PhysicsHz below); turning off reverts to vanilla 60Hz without affecting standalone Launch & Shift Cushion.
-Suspension | Calibrates base suspension stiffness and damping at high Hz and enables the two global suspension multipliers below; applies fully on respawn or map switch.
-Engine | Rate-normalizes throttle response speed back to vanilla 60Hz cadence; turning off keeps ultra-fast native high-Hz throttle response.
-Winch | Master switch for winch and crane physics fixes, covering reel speed smoothing (requires Physics Core) and maximum pull-force calibration.
-Handbrake | Calibrates high-Hz parking handbrake ground-anchor stiffness so trucks don't slowly creep downhill on steep slopes (applies on respawn or map switch).
-Water | Normalizes high-Hz water drag and buoyancy for truck bodies, trailers, and loose cargo (independent from Body Mud).
-Hydraulic | Fixes high-Hz force multiplication on hydraulic attachments (crane booms, anchors, beds) back to vanilla steady-state torque (applies on respawn or map switch).
-ContactFriction | Normalizes high-Hz accumulated contact friction impulses and enables global ContactFrictionScale adjustment.
-Brake | Strictly rate-normalizes foot brake and handbrake force so partial braking matches vanilla 60Hz while preserving emergency and hill-hold braking power.
-Drive | Normalizes high-Hz engine thrust and top-speed caps and enables DriveTorque/DriveOverspeed multipliers; turning off leaves native high-Hz power scaling.
-ContactRecovery | Calibrates high-Hz soft-tire pushback and suspension limit rebound speeds to prevent abnormal bouncing over potholes and bottom-outs.
-WheelSubstance | Normalizes high-Hz wheel drag, buoyancy/support, and thrust in water and mud/snow without changing chassis forces.
-Breakable | Normalizes high-Hz damage detection on thin ice, trees, bushes, and guardrails so high rates don't make them abnormally fragile.
-CameraSmooth | Rate-normalizes first-person and third-person follow camera smoothing filters to prevent high-Hz camera feel distortion.
-WheelImpulse | Normalizes high-Hz per-step wheel collision impulse caps and enables WheelImpulseScale tuning.
-BodyDigFix | Caps high-Hz chassis, trailer, and loose-cargo ground-digging speed back to vanilla 60Hz rates so flipping or bottoming out doesn't instantly carve deep pits.
+IceLoadAssist | Compensates thin-ice breaking load detection for the local truck under high Hz or soft tires so fragile ice cracks properly (does NOT reinforce ice against falling through); local only, turning off may let thin ice falsely support weight.
+IceGroundAssist | Compensates under-ice ground contact detection for the local truck under high Hz or soft tires so trucks on ice aren't falsely treated as airborne; local only, independent of Thin-Ice Break Load Fix.
+Core | Enables the high-rate physics core (runs at PhysicsHz below; prerequisite for all High-Hz Core Fix items). Turning off reverts globally to vanilla 60Hz without affecting standalone Launch & Shift Cushion.
+Suspension | [High-Hz Core Fix] Normalizes base suspension stiffness and damping at high Hz and enables the two global suspension multipliers below (applies on respawn/map switch); turning off loses high-Hz calibration and disables scaling.
+Engine | [High-Hz Core Fix] Rate-normalizes throttle response speed only (does not change max power), restoring vanilla 60Hz throttle cadence; turning off causes instant snap-throttle response at high Hz.
+Winch | [High-Hz Core Fix] Master switch for high-Hz winch and crane physics fixes (reel speed smoothing and pull-force calibration); turning off does not disable game winches, but restores high-Hz jerking and uncalibrated pull force.
+Handbrake | [High-Hz Core Fix] Normalizes high-Hz parking handbrake ground-anchor stiffness (applies on respawn/map switch); turning off does not disable the handbrake, but lets trucks slowly creep downhill on steep slopes at high Hz.
+Water | [High-Hz Core Fix] Normalizes high-Hz water drag and buoyancy for bodies, trailers, and loose cargo back to vanilla 60Hz (independent from Body Mud); turning off multiplies high-Hz water drag and river push force.
+Hydraulic | [High-Hz Core Fix] Normalizes high-Hz force on hydraulic attachments (crane booms, anchors, beds) back to vanilla steady-state torque (not a buff; applies on respawn/map switch); turning off multiplies high-Hz hydraulic force and causes violent jitter.
+ContactFriction | [High-Hz Core Fix] Normalizes high-Hz accumulated contact friction impulses and enables global ContactFrictionScale (not a grip cheat); turning off leaves contact friction distorted at high Hz.
+Brake | [High-Hz Core Fix] Strictly rate-normalizes foot brake and handbrake force so partial braking matches vanilla 60Hz while preserving hill-hold; turning off multiplies partial brake force at high Hz, causing abrupt lockups.
+Drive | [High-Hz Core Fix, NOT a power buff] Normalizes high-Hz engine thrust and top-speed caps back to vanilla 60Hz and enables DriveTorque/DriveOverspeed; turning off at high Hz unleashes native 2x (120Hz) / 4x (240Hz) power & speed ("rocket acceleration").
+ContactRecovery | [High-Hz Core Fix] Normalizes high-Hz soft-tire pushback and suspension bump-stop rebound speeds; turning off causes severe bouncing over potholes and bottom-outs at high Hz.
+WheelSubstance | [High-Hz Core Fix] Normalizes high-Hz wheel drag, buoyancy/support, and thrust in water and mud/snow without changing chassis forces; turning off reverts wheel forces to distorted native high-Hz behavior.
+Breakable | [High-Hz Core Fix] Master switch normalizing high-Hz damage detection on thin ice, trees, bushes, and guardrails; turning off makes ice and foliage abnormally fragile at high Hz.
+CameraSmooth | [High-Hz Core Fix] Master switch rate-normalizing first-person and follow camera smoothing filters; turning off leaves camera feel distorted at high Hz.
+WheelImpulse | [High-Hz Core Fix] Normalizes high-Hz per-step wheel collision impulse caps and enables WheelImpulseScale; turning off leaves per-step rock/ledge impact caps uncalibrated at high Hz.
+BodyDigFix | [High-Hz Core Fix] Caps high-Hz chassis, trailer, and loose-cargo terrain-digging speed back to vanilla 60Hz (not an anti-sink cheat); turning off makes bottomed-out or flipped trucks dig deep pits 2x–4x faster.
 Launch | Smooths standstill launch torque ramp and suppresses 1st/Reverse shift-kick lurch; works at both 60Hz and high Hz without requiring Physics Core.
 [SR_Tweaks]
 Enabled | Master switch for the Driving & Off-Road module. Applies immediately on save; turning off restores vanilla driving and off-road handling.
@@ -175,7 +175,7 @@ CameraArmOutTime | Ease-out duration returning to normal distance after clearing
 CameraArmHoldTime | Anti-jitter hold time after leaving an obstruction (default 0.10s), preventing camera zoom stutter along tree edges.
 EngineBrakeStrength | Compression and exhaust engine-braking multiplier off throttle (default 1.20, 0 = off) for steady long descents without riding brakes.
 RetarderStrength | Extra hydraulic retarder braking multiplier under light/partial foot brake (default 0.60, 0 = off) for smooth downhill speed control.
-FixOpenOverspeedDrag | Fixes spurious high-speed coasting drag on open-diff trucks when Engine Braking is enabled; turning off restores vanilla coasting drag.
+FixOpenOverspeedDrag | Fixes spurious high-speed coasting drag on open-diff trucks when Engine Braking & Retarder is enabled; turning off restores vanilla coasting drag.
 AutoShiftUpDelay | Base confirmation delay after reaching upshift speed (default 0.90s); automatically cancels if losing speed or spinning tires.
 AutoShiftDownDelay | Base confirmation delay at low speed/RPM before downshifting (default 0.55s); triggers early automatically during rapid deceleration.
 AutoShiftHuntGuard | Hold period after a downshift preventing immediate shift-back hunting (default 2.5s); releases early if speed climbs clearly.
@@ -282,20 +282,20 @@ ChassisSkidFriction | Friction cap during bumper/belly skid-plate sliding (defau
 ChassisSkidLift | Gentle upward slide guidance when the front bumper meets dirt-slope crests (default 0.35), safety-capped against launching.
 DirtSlopeYaw | Helps hold heading and reduce unwanted drift when charging dirt slopes; yields when steering (requires Chassis Skid).
 DirtSlopeYawScale | Strength multiplier for dirt-slope heading hold (default 1.0; requires Chassis Skid and Dirt-Slope Yaw Hold).
-DirtSlopeSide | Suppresses excess lateral sliding when tires are grounded on dirt slopes (requires Chassis Skid).
-DirtSlopeSideScale | Strength multiplier for dirt-slope lateral slide hold (default 1.0; requires Chassis Skid and Dirt-Slope Side Hold).
-DirtSlopeRollback | Suppresses brief backward sliding while climbing dirt slopes with grounded tires; does not interfere when actively reversing (requires Chassis Skid).
+DirtSlopeSide | Suppresses excess lateral sliding when tires are grounded on dirt slopes (requires Chassis Skid; off restores vanilla).
+DirtSlopeSideScale | Strength multiplier for dirt-slope lateral slide hold (default 1.0; requires Chassis Skid and Dirt-Slope Side-Slip Hold).
+DirtSlopeRollback | Suppresses brief backward sliding while climbing dirt slopes with grounded tires; does not interfere when actively reversing (requires Chassis Skid; off restores vanilla).
 DirtSlopeRollbackRatio | Per-step fraction of backward rollback velocity cancelled on dirt slopes (default 0.95; 1.0 stops at zero; requires Chassis Skid).
-DirtSlopeLift | Provides mild lift and anti-nose-dive help over dirt-slope lips (requires Chassis Skid).
+DirtSlopeLift | Provides mild lift and anti-nose-dive help over dirt-slope lips (requires Chassis Skid; off restores vanilla).
 DirtSlopeLiftScale | Multiplier for dirt-slope lip lift and nose-up assist (default 1.0; bumper guidance still uses ChassisSkidLift; requires Chassis Skid).
-DirtSlopeCarry | Provides dedicated forward momentum carry when hitting resistance on dirt slopes, separate from general TerrainFlow (requires Chassis Skid).
+DirtSlopeCarry | Provides dedicated forward momentum carry when hitting resistance on dirt slopes, separate from general TerrainFlow (requires Chassis Skid; off restores vanilla).
 DirtSlopeCarryScale | Multiplier for dirt-slope forward carry (default 1.0; bounded by speed loss and budget; requires Chassis Skid).
-SteerLowSpeed | Low-speed ceiling keeping 100% full steering lock and speed (default 15 km/h); never interferes with off-road or reverse maneuvering. Shared with Articulated Steering.
-SteerHighSpeed | Speed threshold where high-speed steering limits reach full strength (default 45 km/h), blending smoothly from SteerLowSpeed. Shared with Articulated Steering.
-SteerHighMaxScale | Maximum steering lock ratio at high speed (default 0.60, 1.0 = unlimited) to prevent high-speed snap rollovers. Shared with Articulated Steering.
-SteerHighRate | Maximum turn-in steering rate at high speed (default 0.55 rad/s); lower steadies keyboard taps while counter-steering keeps 3x fast release. Shared with Articulated Steering.
-SteerAngleLimit | Automatically narrows max steering angle at high speed for standard trucks under Standard Steering (excludes articulated trucks).
-SteerRateLimit | Slows turn-in steering speed at high speed for standard trucks under Standard Steering; turning off follows target angle directly (excludes articulated trucks).
+SteerLowSpeed | Low-speed ceiling keeping 100% full steering lock and speed (default 15 km/h); never interferes with off-road or reverse maneuvering. Shared with Articulated High-Speed Steer Limit.
+SteerHighSpeed | Speed threshold where high-speed steering limits reach full strength (default 45 km/h), blending smoothly from SteerLowSpeed. Shared with Articulated High-Speed Steer Limit.
+SteerHighMaxScale | Maximum steering lock ratio at high speed (default 0.60, 1.0 = unlimited) to prevent high-speed snap rollovers. Shared with Articulated High-Speed Steer Limit.
+SteerHighRate | Maximum turn-in steering rate at high speed (default 0.55 rad/s); lower steadies keyboard taps while counter-steering keeps 3x fast release. Shared with Articulated High-Speed Steer Limit.
+SteerAngleLimit | Automatically narrows max steering angle at high speed for standard trucks under Standard High-Speed Steer Limit (excludes articulated trucks).
+SteerRateLimit | Slows turn-in steering speed at high speed for standard trucks under Standard High-Speed Steer Limit; turning off follows target angle directly (excludes articulated trucks).
 CornerSlipDrop | Lateral grip bleed magnitude under throttle in fast corners (default 0.28); higher eases power slides, 0 keeps only surface differences and rollover protection.
 CornerLatGripAsphalt | Baseline dry-asphalt lateral grip factor (default 1.00); actual limit still scales with the equipped tire's asphalt grip rating.
 CornerLatGripDirt | Baseline dry-dirt and gravel lateral grip factor (default 0.95); actual limit still scales with the equipped tire's dirt grip rating.
@@ -315,14 +315,14 @@ WaterEntryLift | Max dynamic nose-support acceleration on fast water entry (defa
 AutoDownshiftFix | Fixes vanilla's broken auto-downshift that skips intermediate gears and slams straight into 1st on slight slowdowns.
 AutoSingleStepUp | Caps manual clutch-tap (Shift) upshifts to at most +1 gear per press in forward gears, preventing skips straight to top gear (N/R unchanged).
 TireRadiusFix | Compensates drive torque and shift RPM curves relative to each truck's stock tire diameter so oversized tires don't feel sluggish or hunt gears.
-Damage | Scales collision damage across all truck parts, fixes duplicate multi-addon damage stacking, and enables multiplier/threshold below (excludes water damage).
-Fuel | Enables global fuel consumption scaling for both real fuel burn and HUD display.
-WaterDamage | Enables scaling of periodic engine water damage in deep water without affecting instant deep-water stall.
-WaterPaddle | Boosts wheel paddling propulsion in pure water without touching mud; still watch engine water intake.
-RecoverKeepCargo | Keeps packed cargo and logs loaded in the bed when clicking Recover to garage instead of destroying them.
-RecoverKeepUnpackedCargo | Leaves unpacked loose cargo and logs on the ground at the rollover spot when clicking Recover instead of deleting them.
-TiltCargoUnpack | Customizes the body roll angle at which cargo automatically unpacks (vanilla 60 deg); turning off restores vanilla 60 deg.
-TiltEngineStall | Customizes the body roll angle at which the engine stalls on rollover (vanilla ~84 deg); turning off restores vanilla.
+Damage | Enables collision damage scaling (default 0.5x half damage + scrape deadzone + multi-addon fix; excludes water); turning off restores vanilla 1.0x full damage (NOT god mode — keep ON and set 0 for no damage).
+Fuel | Enables global fuel consumption scaling for both real fuel burn and HUD display; turning off restores vanilla 1.0x fuel burn (NOT infinite fuel — keep ON and set 0 for no fuel use).
+WaterDamage | Enables scaling of periodic engine water damage in deep water (does not stop instant deep-water stall); turning off restores vanilla 1.0x water damage (NOT immunity — keep ON and set 0 for none).
+WaterPaddle | Boosts wheel paddling propulsion in pure water without touching mud (still watch engine water intake); turning off restores weak vanilla paddling.
+RecoverKeepCargo | Keeps packed cargo and logs loaded in the bed when clicking Recover to garage instead of destroying them; turning off restores vanilla deletion.
+RecoverKeepUnpackedCargo | Leaves unpacked loose cargo and logs on the ground at the rollover spot when clicking Recover instead of deleting them; turning off restores vanilla deletion.
+TiltCargoUnpack | Raises the body roll angle before cargo auto-unpacks (default 120 deg; set 180 deg to disable unpacking); turning off restores vanilla 60 deg easier spills (does NOT disable unpacking).
+TiltEngineStall | Raises the body roll angle before the engine stalls on rollover (default 120 deg; set 180 deg to disable stalling); turning off restores vanilla ~84 deg easier stalls (does NOT disable stalling).
 TrailerAutoDetachFix | Prevents semi-trailers and trailers from auto-detaching due to overload under heavy climbs or Co-op pulls; manual detach stays normal.
 CraneLift | Constant-force boom lift compensation for loading and heavy cranes: scales lift torque with boom extension and speeds up loaded boom movement (reel speed under Winch).
 QuickWinchSmart | Prioritizes sturdy trees, poles, and trucks over fragile saplings and bushes during quick-winch; still falls back to saplings if nothing sturdy is nearby.
@@ -332,8 +332,8 @@ HighGearAutoDownshift | Automatically shifts High gear (H) down to Auto 1 when b
 RealAWD | Overhauls AWD drivetrains: part-time locks front/rear shafts rigidly, full-time uses a rear-biased Torsen center diff, and extra AWD fuel scales with actual load.
 AutoAWD | Automatically engages switchable AWD in mud, water, ice, steep slopes, or wheelspin and disengages on solid roads; pauses after manual toggle.
 CameraSpringArm | Replaces vanilla third-person camera obstruction handling with a multi-ray spring arm for smooth pull-in/out without tree-trunk jitter.
-EngineBrake | Enables off-throttle engine braking, light-brake hydraulic retarder, and open-diff high-speed coasting drag fix.
-SmartAutoShift | Smart automatic gearbox: picks gears from speed, load, throttle lift, wheelspin, and cornering with smoother downshift torque handover (local truck forward Auto gears only).
+EngineBrake | Enables off-throttle engine braking, light-brake hydraulic retarder, and open-diff high-speed coasting drag fix; turning off restores vanilla coasting.
+SmartAutoShift | Replaces vanilla forward Auto shifting with load/speed/slip/corner-aware gear selection and smoother downshift torque handover (local truck only); turning off restores vanilla Auto shifting rather than disabling Auto.
 TorqueConverter | Adds torque converter physics to Auto and Reverse: stall torque multiplication on launches/climbs blending smoothly into 1.0x direct lockup.
 TowAssist | Enhances towed-truck engine assist: keeps the winched truck pushing strongly when the lead truck bogs or reels in instead of stalling or capping at 30% throttle.
 DebrisImpactFix | Fixes collision damage against light dynamic debris (small rocks, branches) to prevent instant catastrophic crashes at speed.
@@ -342,18 +342,18 @@ TowSnapTolerance | Expands instantaneous winch over-stretch tolerance with a bri
 TowSteerTrail | Steers the towed truck along the lead truck's path history to stop it cutting corners into trees (reverts to vanilla in reverse).
 ChassisPushFix | Curbs vanilla's >32.4 km/h "ghost chassis push", returning more propulsion to the wheels for better high-speed stability.
 RoadLoad | Applies realistic speed-squared aerodynamic drag scaled by loaded truck mass; active while coasting at speed, negligible off-road (off by default).
-LowRangeCap | Smoothly governs L-/L/L+/R low-range wheelspin without vanilla's harsh fuel-cut sawtooth shudder or downhill interference; prerequisite for All-Gear Governor.
-WheelDigFpsFix | Decouples wheel terrain digging from render FPS, fixing vanilla digging 2–4x faster at 120/240 FPS than at 60 FPS.
-CockpitSpeedShiftFix | Disables speed-based fore/aft head shift in cockpit view so accelerating or high speeds don't stretch the camera (independent of Camera Smoothing).
+LowRangeCap | Replaces vanilla's harsh L-/L/L+/R fuel-cut shudder with smooth per-wheel speed governing without downhill interference (prerequisite for All-Gear Governor); turning off restores vanilla jerky low-range capping rather than removing caps.
+WheelDigFpsFix | Decouples wheel terrain digging from render FPS, fixing vanilla digging 2–4x faster at 120/240 FPS than at 60 FPS (independent of PhysicsHz).
+CockpitSpeedShiftFix | Disables speed-based fore/aft head shift in cockpit view so accelerating or high speeds don't stretch the camera (does not affect truck speed or Camera Smoothing); turning off restores vanilla camera shift.
 TireProgressive | Adds progressive sidewall support and rim-stop on bridges, garage floors, rocks, and asphalt to prevent loaded clipping while keeping natural off-road softness.
 SeamPseudoWeld | Softens false-edge collision spikes on bridge seams, concrete slabs, and road joints to eliminate random tire/suspension blowouts while keeping real curbs solid.
 StaticSurfaceFix | Fixes unlabelled static wooden bridges, concrete slabs, and rocks feeling soapy and overly bouncy while preserving ice and modded materials.
 AsphaltSupport | Moderately firms up shallow support on paved asphalt overlays so loaded trucks don't sink and float on highways; leaves dirt and snow untouched.
 HighwayFrictionFix | Fixes vanilla's 6.0 high-speed asphalt friction cliff and bump grip-loss with tire-based caps and smooth wide-slip transition, curbing sudden highway spinouts/flips.
 SuspDynamic | Per-step dynamic suspension with velocity-based low/high damping, progressive springs, and hydraulic bump stops (disable if also running Next Gen Gameplay).
-SteerControl | Speed-sensitive steering for standard trucks: 100% full lock at low speeds, narrower lock and gentler turn-in at high speeds with 3x fast counter-steer release (off by default).
-ArticulatedSteer | Enables speed-sensitive steering limits for articulated trucks (e.g. CAT 745C, Azov 42-20), sharing speed and scale settings from Standard Steering.
-CornerSlip | Lateral grip and friction-ellipse control blending in across 30–60 km/h for controllable fast corner slides instead of instant snap-flips; yields on ice, reverse, and deep mud.
+SteerControl | Speed-sensitive high-speed steering limit for standard trucks: 100% full lock at low speeds, narrower lock and gentler turn-in at high speeds with 3x fast counter-steer release (off by default; off restores vanilla full lock at all speeds).
+ArticulatedSteer | Enables speed-sensitive high-speed steering limits for articulated trucks (e.g. CAT 745C, Azov 42-20), sharing speed/scale settings from Standard High-Speed Steer Limit; turning off restores vanilla steering rather than disabling steering.
+CornerSlip | Lateral grip and friction-ellipse control blending in across 30–60 km/h for controllable fast corner slides instead of instant snap-flips (yields on ice, reverse, and deep mud); turning off restores vanilla snap-rollover handling.
 ScoutFloat | Dedicated deep-water auto-floating for scouts: hovers automatically before water reaches the air intake regardless of weight/cargo, with anti-rollover righting.
 WaterEntryFix | Improves water entry feel: fixes four-corner water sampling, ramps body water drag by depth, and adds mild relief/lift on fast water plunges.
 ImpactReshape | Reshapes hard-collision impulses: flattens pushback spikes, zeroes static bounce, and absorbs wall/slope launch and spin energy without wall clipping.
@@ -379,7 +379,7 @@ EventLog | Logs netcode fixes, sync interventions, and state changes into coop.l
 CoopSendRateHz | Outgoing unreliable snapshot rate cap at high FPS (default 60 Hz; 0 = unlimited, 1–19 raised to 20) to avoid flooding host upload bandwidth.
 CoopBudgetMult | Per-client network sync bandwidth budget multiplier (default 4x, range 1–8) to prevent multi-player starvation and stutter.
 CoopUpstreamDelayMs | Fixed extra upstream playback hold delay (default 0 ms; vanilla 33 ms); 0 on LAN avoids stacking delay with downstream buffering.
-CoopAutoBuffer | Dynamically raises playback buffering based on live jitter, latency, and packet loss (fast rise, slow decay; near-zero overhead on LAN).
+CoopAutoBuffer | Dynamically raises playback buffering based on live jitter, latency, and packet loss (fast rise, slow decay; near-zero overhead on LAN), and steps down effective send rate (60->40/20 Hz) under high RTT or pressure.
 CoopAutoBufferMaxMs | Total adaptive playback buffer ceiling (upstream + downstream combined, default 260 ms); never drops below base upstream + downstream sum.
 CoopInterpDelayMs | Downstream remote-truck snapshot interpolation delay (default 50 ms; vanilla 33 ms); raising to 55–70 ms smooths micro-jitter on shaky links.
 CoopDiagLevel | Co-op diagnostic log verbosity: 0 = Silent, 1 = Anomalies & Summary, 2 = Discrete Events & Auto Black-Box (default), 3 = High-Freq Detail.
@@ -406,4 +406,4 @@ CoopTrailerStiffMin | Minimum packed-vehicle constraint stiffness at rest/low sp
 CoopTrailerStiffMax | Maximum packed-vehicle constraint stiffness at speed (default 1.20); higher tracks tighter with less lag-tail (auto-clamped >= Min).
 CoopNetFix | Fixes core Co-op netcode and high-FPS send issues: time-sync jitter, packet floods, bandwidth starvation, host OOB crashes, and ownership stalls.
 CoopSyncFix | Fixes remote truck sync and interpolation: blocks local drive/handbrake anchor glitches on remote trucks and improves crane, packed-trailer, and parked-wheel sync.
-CoopDiag | Read-only Co-op state monitor and ring-buffer black-box; alters zero protocol packets, stays compatible with vanilla peers, and supplies Co-op guards for terrain assists.
+CoopDiag | Read-only Co-op state monitor and ring-buffer black-box; alters zero protocol packets, stays compatible with vanilla peers, supplies RTT/pressure feedback for auto-buffer and ownership timeout, and guards Co-op terrain assists (set CoopDiagLevel=0 to mute logs without detaching probes).

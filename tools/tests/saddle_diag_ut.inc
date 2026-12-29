@@ -119,7 +119,13 @@ static int test_saddle_trial(void)
         if (i < 11 && m != 0) return 1;
         if (i >= 11 && (!(m > 0) || saddle_imp[0] != 0 || saddle_imp[1] != 0 || saddle_imp[2] != -m)) return 1;
     }
-    if (fabsf(saddle_imp[2] + 100000 * s.dt) > .01f || saddle_trial_apply(k, &s, s.dt, &status) != 0) return 1;
+    if (fabsf(saddle_imp[2] + 100000 * s.dt) > .01f) return 1;
+    /* Single-step rear contact solver dip (<=20 kN while still grounded and 50 ms avg >35 kN)
+     * must not reset the ramp. */
+    if (saddle_trial_record(k, s.dt, 0, 10000 * s.dt, n, s.fwd, j, 1) != SADDLE_READY) return 1;
+    k.seq++;
+    if (fabsf(saddle_trial_apply(k, &s, s.dt, &status) - 100000 * s.dt) > .01f || status != SADDLE_APPLIED) return 1;
+    if (saddle_trial_apply(k, &s, s.dt, &status) != 0) return 1;
     /* Keep the ramp through standstill and creep, allow slight rollback and reject sustained reverse travel. */
     const float speeds[] = { 0, .073f, .2f, -.001f, -.3f };
     for (unsigned i = 0; i < 5; ++i) {

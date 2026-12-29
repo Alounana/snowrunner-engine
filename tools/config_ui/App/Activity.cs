@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.IO;
 using System.Windows;
 using System.Windows.Automation;
@@ -8,6 +9,118 @@ using System.Windows.Media;
 
 public partial class EraWindow
 {
+    string? lastSavedTag;
+    string? lastSavedSummary;
+    string? lastSavedPath;
+    string lastSavedColor = CGreen;
+
+    internal string? LastSavedPathForTest => lastSavedPath;
+
+    static string ExtractFirstLine(string? text, string fallback = "")
+    {
+        if (string.IsNullOrWhiteSpace(text)) return fallback;
+        foreach (string raw in text.Replace("\r\n", "\n").Split('\n'))
+        {
+            string line = raw.Trim();
+            if (line.Length > 0) return line;
+        }
+        return fallback;
+    }
+
+    static string ExtractSavedZipPath(string? text, string fallback)
+    {
+        if (!string.IsNullOrWhiteSpace(text))
+        {
+            foreach (string raw in text.Replace("\r\n", "\n").Split('\n'))
+            {
+                string line = raw.Trim();
+                int zipIdx = line.LastIndexOf(".zip", StringComparison.OrdinalIgnoreCase);
+                if (zipIdx <= 0) continue;
+                int driveIdx = line.IndexOf(":\\", StringComparison.Ordinal);
+                if (driveIdx >= 1 && driveIdx < zipIdx)
+                {
+                    int start = driveIdx - 1;
+                    string candidate = line[start..(zipIdx + 4)].Trim().Trim('"', '\'');
+                    if (candidate.Length > 4) return candidate;
+                }
+            }
+        }
+        return fallback;
+    }
+
+    internal void RecordLocalSave(string tag, string summary, string savedPath, string color = CGreen)
+    {
+        string cleanPath = (savedPath ?? "").Trim();
+        if (cleanPath.Length == 0)
+        {
+            LogOp(tag, summary, color);
+            return;
+        }
+        lastSavedTag = tag;
+        lastSavedSummary = summary;
+        lastSavedPath = cleanPath;
+        lastSavedColor = color;
+        LogOp(tag, summary, color, T("保存位置：{0}", cleanPath));
+        SyncSettingsLastSavedBar();
+    }
+
+    void SyncSettingsLastSavedBar()
+    {
+        if (SettingsLastSavedBar == null) return;
+        if (string.IsNullOrWhiteSpace(lastSavedPath))
+        {
+            SettingsLastSavedBar.Visibility = Visibility.Collapsed;
+            return;
+        }
+        SettingsLastSavedBar.Visibility = Visibility.Visible;
+        SettingsLastSavedTag.Text = T("▣ 最近保存 [{0}] ", lastSavedTag ?? T("本地文件"));
+        SettingsLastSavedPath.Text = lastSavedPath;
+        SettingsLastSavedBar.ToolTip = SettingsLastSavedPath.ToolTip = string.IsNullOrWhiteSpace(lastSavedSummary)
+            ? lastSavedPath
+            : lastSavedSummary + "\n" + lastSavedPath;
+        StyleSettingsLastSavedBar();
+    }
+
+    void CopyLastSavedPath()
+    {
+        if (string.IsNullOrWhiteSpace(lastSavedPath)) return;
+        try
+        {
+            Clipboard.SetText(lastSavedPath);
+            ShowRowToast(CopyLastSavedPathBtn, T("✦ 已复制路径"), DetailTokyoFrame ? "#73E2B8" : CGreen);
+            SetSettingsFlavor(T("已复制保存路径：{0}", lastSavedPath), DetailTokyoFrame ? "#73E2B8" : CGreen);
+        }
+        catch (System.Runtime.InteropServices.ExternalException)
+        {
+            SetSettingsFlavor(T("剪贴板忙，可从右侧信息栏或报告中手动复制路径"), COrange);
+        }
+    }
+
+    void OpenLastSavedLocation()
+    {
+        if (string.IsNullOrWhiteSpace(lastSavedPath)) return;
+        try
+        {
+            if (File.Exists(lastSavedPath))
+            {
+                Process.Start(new ProcessStartInfo("explorer.exe", $"/select,\"{lastSavedPath}\"") { UseShellExecute = true })?.Dispose();
+                SetSettingsFlavor(T("已在资源管理器中定位文件：{0}", lastSavedPath), CGreen);
+                return;
+            }
+            string? dir = Directory.Exists(lastSavedPath) ? lastSavedPath : Path.GetDirectoryName(lastSavedPath);
+            if (!string.IsNullOrWhiteSpace(dir) && Directory.Exists(dir))
+            {
+                Process.Start(new ProcessStartInfo(dir) { UseShellExecute = true })?.Dispose();
+                SetSettingsFlavor(T("已打开保存目录：{0}", dir), CGreen);
+                return;
+            }
+            SetSettingsFlavor(T("目标路径不存在或已被移动：{0}", lastSavedPath), COrange);
+        }
+        catch (Exception ex)
+        {
+            SetSettingsFlavor(T("无法打开保存目录：{0}", ex.Message), CRed);
+        }
+    }
     (string Label, string Color) IdleInfoStateTag() => StandbyLocked ? (T("未识别"), "#8C929C")
         : OverrideLocked ? (T("覆盖锁"), CRed)
         : PreviewWithoutPlugin ? (T("预览"), "#78CECE")
@@ -103,6 +216,7 @@ public partial class EraWindow
         {
             string path = Path.Combine(folder, T("SRConfig_操作记录_{0:yyyyMMdd_HHmmss}.txt", DateTime.Now));
             File.WriteAllText(path, text, new System.Text.UTF8Encoding(true));
+            RecordLocalSave(T("操作记录"), T("已导出 {0} 条操作记录", opLogRecords.Count), path, CGreen);
             ShowCmdEcho(T("[操作记录] 已导出 {0} 条记录至 {1}", opLogRecords.Count, path), CGreen);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)

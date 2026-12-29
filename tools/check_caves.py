@@ -58,7 +58,7 @@ CAVE_MODULES: tuple[CaveModuleSpec, ...] = (
         blob_sec=".rdata$cblob",
         desc_sec=".rdata$cdesc",
         rel_sec=".rdata$crel",
-        code_budget=0x2000,
+        code_budget=0x3000,
     ),
     CaveModuleSpec(
         name="SR_Tweaks",

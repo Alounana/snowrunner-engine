@@ -24,6 +24,8 @@ public partial class EraWindow
 
         bool rowPicked = main && !locked && selectedRowIds.Contains(row.Id);
         bool modHighlight = main && !locked && IsSpecialModHighlight(f);
+        bool hzBase = main && IsHighHzNormalizationBase(f);
+        string? hzOffWarn = main ? HighHzNormalizationOffWarning(f) : null;
         bool rowDirty = !locked && (marked || isNonDefault);
         string rowBg = sb ? (main ? "#14161A" : "#111317")
             : ov ? (main ? "#200909" : "#190808")
@@ -132,7 +134,8 @@ public partial class EraWindow
                 Refresh();
                 ShowInfo(row, v);
             }
-            if (!locked) head.Children.Add(MakeRowSelectButton(row));
+            if (!locked)
+                head.Children.Add(IsBatchSelectable(row) ? (UIElement)MakeRowSelectButton(row) : new Border { Width = 28 });
             var idBtn = MakeBtn($"[{row.Id:00}]", sb ? "#686C74" : (ov ? "#8C4A4A" : (marked ? (geek ? "#FAD975" : CGold) : (geek ? "#7AA2F7" : "#888888"))), ToggleMain, pad: new Thickness(1, 1, 1, 1));
             idBtn.Width = 46;
             idBtn.FontSize = 13;
@@ -328,10 +331,14 @@ public partial class EraWindow
         // Line 2: apply-timing / singleplayer / waiting / lock hints on their own clean line
         var hintWrap = new WrapPanel { VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 1, 0, 0) };
         string timingCol = sb ? "#6E747E" : (ov ? "#9A6868" : (geek ? DetailReloadColor(f.Reload) : ReloadColor(f.Reload)));
-        hintWrap.Children.Add(Txt(ReloadExplain(f.Reload), timingCol, 11.5, bold: geek && f.Reload == "重启"));
+        hintWrap.Children.Add(Txt(ReloadExplain(f.Reload), timingCol, 11.5, bold: geek && LiveReloadFeedback.IsRestartField(f)));
 
         if (modHighlight)
             hintWrap.Children.Add(Txt("  · " + SpecialModHighlightBadge, geek ? "#FAD975" : CGold, 11.5, bold: true));
+        if (hzBase)
+            hintWrap.Children.Add(Txt("  · " + HighHzNormalizationBadge, sb ? "#74808A" : (ov ? "#B88888" : (geek ? "#7DCFFF" : "#62C8D8")), 11.5));
+        if (hzOffWarn != null)
+            hintWrap.Children.Add(Txt("  · " + hzOffWarn, geek ? "#FAB387" : "#FF9A48", 11.5, bold: true, wrap: true));
         if (StandardRescue.Terrain(f.Key))
             hintWrap.Children.Add(Txt(ov ? T("  · 救援模式已暂停") : LocalGateBlocked ? T("  · 监测已关闭") : T("  · 联机可能影响存档"),
                 LocalGateBlocked ? COrange : (geek ? "#CBA6F7" : "#78A8B0"), 11.5));

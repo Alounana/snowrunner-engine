@@ -35,6 +35,7 @@ typedef struct {
     int reload_vk; /* VK_F9 or 0, independent of toggle_vk */
     int beep_on_ok;
     int toggle_vk; /* e.g. VK_F10, VK_F11, or 0 */
+    int log_on;
 } SrWatchInfo;
 
 typedef struct {
@@ -99,6 +100,7 @@ int sr_engine_offline_start(SrEngineState *eng, unsigned char *base, unsigned in
                             unsigned int mod_count, char *err, unsigned int errn);
 int sr_engine_offline_collect_ranges(const SrEngineState *eng, SrPatchRange *out, unsigned int cap,
                                      unsigned int *out_cnt);
+unsigned sr_engine_offline_format_status(SrEngineState *eng, char *out, unsigned cap);
 void sr_engine_offline_shutdown(SrEngineState *eng);
 
 /* Boot SteamStub wait pattern accessor (verified by test_engine.exe). */

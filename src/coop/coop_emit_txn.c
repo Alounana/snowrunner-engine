@@ -65,6 +65,7 @@ int coop_emit_all_caves_ex(const Locate *L, const LocateDiag *LD, CoopMem *m, Co
 
     memset(C, 0, sizeof(*C));
     if (DC) memset(DC, 0, sizeof(*DC));
+    __atomic_store_n(&g_coop_inflight_ptr, m->state ? &coop_state(m)->hook_inflight : NULL, __ATOMIC_RELEASE);
 
     if (g_on[G_COOP_NET] && L->s[S_COOP_TS_RECV].found) {
         C->cCOOP_TS_RECV = sr_lde_emit_detour_stub(&c, code_end, (const void *)&coop_timesync_recv_hook);

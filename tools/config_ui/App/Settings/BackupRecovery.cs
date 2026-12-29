@@ -178,6 +178,7 @@ public partial class EraWindow
         SetSettingsFlavor(T("恢复预览就绪：将替换 {0} 份 INI（尚未写入）", plan.Files.Length), "#7CD0CC");
         BackToBackups.Visibility = Visibility.Visible;
         pendingSave = plan;
+        pendingSaveIsCommentRewrite = false;
         ApplyImport.Content = T("◄◄ [备份当前配置并恢复] ◄◄");
         ApplyImport.Visibility = Visibility.Visible;
     }

@@ -216,6 +216,56 @@ static inline CoopState *coop_state(CoopMem *m)
     return (CoopState *)(void *)m->state;
 }
 
+extern volatile LONG *volatile g_coop_inflight_ptr;
+typedef void (*coop_diag_unpatch_fn)(void);
+extern coop_diag_unpatch_fn g_coop_on_diag_unpatch;
+
+static inline volatile LONG *coop_hook_enter(void)
+{
+    volatile LONG *p = __atomic_load_n(&g_coop_inflight_ptr, __ATOMIC_ACQUIRE);
+    if (p) __atomic_add_fetch(p, 1, __ATOMIC_ACQUIRE);
+    return p;
+}
+
+static inline void coop_hook_leave(volatile LONG *p)
+{
+    if (p) __atomic_sub_fetch(p, 1, __ATOMIC_RELEASE);
+}
+
+#define COOP_HOOK_WRAP(ret_t, name, params, args)                                                                      \
+    ret_t name params                                                                                                  \
+    {                                                                                                                  \
+        volatile LONG *inf = coop_hook_enter();                                                                        \
+        ret_t r = name##_impl args;                                                                                    \
+        coop_hook_leave(inf);                                                                                          \
+        return r;                                                                                                      \
+    }
+
+#define COOP_HOOK_WRAP_VOID(name, params, args)                                                                        \
+    void name params                                                                                                   \
+    {                                                                                                                  \
+        volatile LONG *inf = coop_hook_enter();                                                                        \
+        name##_impl args;                                                                                              \
+        coop_hook_leave(inf);                                                                                          \
+    }
+
+#define COOP_STATIC_HOOK_WRAP(ret_t, name, params, args)                                                               \
+    static ret_t name params                                                                                           \
+    {                                                                                                                  \
+        volatile LONG *inf = coop_hook_enter();                                                                        \
+        ret_t r = name##_impl args;                                                                                    \
+        coop_hook_leave(inf);                                                                                          \
+        return r;                                                                                                      \
+    }
+
+#define COOP_STATIC_HOOK_WRAP_VOID(name, params, args)                                                                 \
+    static void name params                                                                                            \
+    {                                                                                                                  \
+        volatile LONG *inf = coop_hook_enter();                                                                        \
+        name##_impl args;                                                                                              \
+        coop_hook_leave(inf);                                                                                          \
+    }
+
 static inline int coop_alloc_wx(unsigned char *base, const Locate *L, CoopMem *out)
 {
     const unsigned char *sites[S_COUNT];

@@ -113,6 +113,7 @@ public partial class EraWindow
         RebuildRescueLinks();
         UpdateHeaderAndNav(lastNavWasSearching);
         SyncSettingsChrome();
+        SyncSettingsLastSavedBar();
         if (pendingSave == null && BackupScroll.Visibility != Visibility.Visible && Diagnosis.Visibility != Visibility.Visible)
             ShowSettingsHelp();
         if (Monitoring)
@@ -163,6 +164,7 @@ public partial class EraWindow
 
         pendingSave = plan;
         importSummary = T("将 {0} 份 INI 的注释切换为 {1}（完整保留全部个人参数）。", plan.Files.Length, langLabel);
+        pendingSaveIsCommentRewrite = true;
         ApplyImport.Content = EditingCopy
             ? T("▪▫■ [备份并转换副本 INI 注释] ■▫▪")
             : T("▪▫■ [备份并转换游戏 INI 注释] ■▫▪");

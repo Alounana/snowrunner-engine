@@ -68,8 +68,18 @@ public partial class EraWindow
             w1.PersistBulkPausedForTarget(root);
             w1.Close();
 
+            // Inject legacy [109] control keys into bulk_paused.json and verify reload ignores them
+            {
+                var map = System.Text.Json.JsonSerializer.Deserialize<Dictionary<string, string[]>>(File.ReadAllText(bulkStore))!;
+                string normKey = map.Keys.Single();
+                map[normKey] = [.. map[normKey], "240Hz/HotReload", "SR_Tweaks/Hotkeys", "SR_Coop/Log"];
+                File.WriteAllText(bulkStore, System.Text.Json.JsonSerializer.Serialize(map));
+            }
+
             var w2 = new EraWindow { bulkPauseFileOverride = bulkStore };
             w2.LoadLive(root);
+            if (w2.bulkPaused.Any(k => k.Key is "HotReload" or "Hotkeys" or "Log" or "Enabled"))
+                throw new InvalidOperationException("legacy [109] control keys leaked into bulkPaused");
             var editable2 = w2.rows.Where(r => r.Page == 0 && r.Switch.Schema.Section == "SR_Tweaks" &&
                 (expectedOn.Contains(r.Switch.F.Key) || expectedOff.Contains(r.Switch.F.Key)))
                 .Where(r => r.Switch.Available && r.Switch.F.CanWrite(0) && r.Switch.F.CanWrite(1))

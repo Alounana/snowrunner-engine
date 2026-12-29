@@ -148,7 +148,7 @@ public partial class EraWindow
             var v = draft.Values[(section, key)];
             var edit = RecorderNumber(OwnerOf(v), v);
             edit.HorizontalAlignment = HorizontalAlignment.Left;
-            string timing = v.F.Reload == "重启" ? T("需重启游戏生效") : T("当场生效");
+            string timing = LiveReloadFeedback.IsRestartField(v.F) ? T("需重启游戏生效") : T("当场生效");
             AddRecorderRow(id, title, $"{Effective(v)} {v.F.Unit} · {timing}", edit);
         }
         var events = new WrapPanel();
@@ -397,13 +397,18 @@ public partial class EraWindow
         EvidenceRefreshBtn.IsEnabled = EvidenceExportBtn.IsEnabled = EvidenceRemoveBtn.IsEnabled = false;
         EvidenceInfoText.Text = T("正在核对本地日志占用与保全现场…");
         string? expected = activeCopy == null && reading.Bin == bin && reading.Running ? reading.Session : null;
-        using (lease)
+        try
         {
-            try
+            using (lease)
             {
                 string usageText;
                 try { usageText = await Task.Run(() => PluginTools.Usage(bin, expected, activeCopy), lease.Token); }
-                catch (OperationCanceledException) { return; }
+                catch (OperationCanceledException)
+                {
+                    if (lease.IsScopeCurrent && !stopped)
+                        EvidenceInfoText.Text = T("已取消核对本地现场。");
+                    return;
+                }
                 catch (Exception e) { usageText = T("占用情况待确认 · ") + e.Message; }
                 if (!lease.IsCurrent) return;
                 RenderEvidenceUsage(usageText);
@@ -414,19 +419,26 @@ public partial class EraWindow
                 selectedIncident = evidenceItems.Length > 0 ? evidenceItems[0] : null;
                 EvidenceInfoText.Text = T("保全现场 {0} 份 · 无法核实 {1} 份。导出仅写入本机，不会自动上传。", result.Items.Length, result.Skipped);
             }
-            catch (OperationCanceledException) { return; }
-            catch (Exception e)
-            {
-                if (!lease.IsCurrent) return;
-                evidenceItems = [];
-                selectedIncident = null;
-                EvidenceInfoText.Text = T("未能核对现场 · ") + e.Message;
-            }
         }
-        if (!stopped)
+        catch (OperationCanceledException)
         {
-            EvidenceRefreshBtn.IsEnabled = true;
-            RenderEvidenceIncidents();
+            if (lease.IsScopeCurrent && !stopped)
+                EvidenceInfoText.Text = T("已取消核对本地现场。");
+        }
+        catch (Exception e)
+        {
+            if (!lease.IsCurrent) return;
+            evidenceItems = [];
+            selectedIncident = null;
+            EvidenceInfoText.Text = T("未能核对现场 · ") + e.Message;
+        }
+        finally
+        {
+            if (lease.IsScopeCurrent && !stopped)
+            {
+                EvidenceRefreshBtn.IsEnabled = true;
+                RenderEvidenceIncidents();
+            }
         }
     }
 
@@ -460,6 +472,7 @@ public partial class EraWindow
                 else
                 {
                     EvidenceInfoText.Text = T("已导出至本机（请检查隐私后自行发送）：\n") + result;
+                    RecordLocalSave(T("异常现场"), T("保全现场反馈包已导出至本机（未上传）"), result, CGold);
                 }
             }
             catch (Exception e)

@@ -1704,6 +1704,21 @@
        </DockPanel>
        <TextBlock x:Name="SettingsStatusRule" DockPanel.Dock="Top" Text="┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄"
         Foreground="#2E2E2E" FontSize="11" Height="12" LineHeight="12" Margin="0,0,0,6" ClipToBounds="True"/>
+       <Border x:Name="SettingsLastSavedBar" DockPanel.Dock="Top" Visibility="Collapsed"
+        Background="#0B1214" BorderBrush="#2C5660" BorderThickness="2,1,1,1" Padding="8,4" Margin="0,0,0,6">
+        <DockPanel>
+         <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center" Margin="8,0,0,0">
+          <Button x:Name="CopyLastSavedPathBtn" Style="{StaticResource EraBtn}" Content="{local:Loc '[复制路径]'}"
+           Foreground="#88D0F0" FontSize="12" Padding="5,1" Margin="0,0,4,0" ToolTip="{local:Loc '复制最近一次本地保存路径到剪贴板'}"/>
+          <Button x:Name="OpenLastSavedDirBtn" Style="{StaticResource EraBtn}" Content="{local:Loc '[打开目录]'}"
+           Foreground="#88DC98" FontSize="12" Padding="5,1" ToolTip="{local:Loc '在资源管理器中定位最近一次本地保存的位置'}"/>
+         </StackPanel>
+         <TextBlock x:Name="SettingsLastSavedTag" DockPanel.Dock="Left" Text="{local:Loc '▣ 最近保存 '}"
+          Foreground="#7CD0CC" FontSize="12" FontWeight="Bold" VerticalAlignment="Center"/>
+         <TextBlock x:Name="SettingsLastSavedPath" Text="" Foreground="#D6E4EC" FontSize="12"
+          TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
+        </DockPanel>
+       </Border>
 
        <Button x:Name="ApplyImport" Content="{local:Loc '▪▫■ [备份并导入游戏] ■▫▪'}" Visibility="Collapsed" DockPanel.Dock="Bottom"
         Style="{StaticResource EraBtn}" Background="#1E1A0B" Foreground="#FFD700" FontWeight="Bold" Margin="0,8,0,0" Padding="10,6" HorizontalAlignment="Left"/>

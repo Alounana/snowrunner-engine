@@ -108,7 +108,7 @@ static struct {
 /* Each bucket has a single serialization domain: coverage.lock for ice,
  * scene.busy for terrain. Read only after successful shutdown unpatch. */
 typedef struct {
-    uint64_t samples, steps, over8;
+    uint64_t samples, steps, expired;
     unsigned peak;
 } Ice50Age;
 
@@ -116,11 +116,19 @@ static struct {
     Ice50Age interval, drive, map, replay, refresh;
 } ice50_age;
 
+static unsigned ice50_fresh_limit(void)
+{
+    int n = active_substeps();
+    if (n < 1) n = 1;
+    /* ~200 ms of physics steps across 60..360 Hz (12..72 steps). */
+    return 12u * (unsigned)n;
+}
+
 static void ice50_measure(Ice50Age *a, unsigned delta)
 {
     ++a->samples;
     a->steps += delta;
-    a->over8 += delta > 8;
+    a->expired += delta > ice50_fresh_limit();
     if (delta > a->peak) a->peak = delta;
 }
 
@@ -128,7 +136,7 @@ static int ice50_fresh(Ice50Age *a)
 {
     unsigned delta = ice_step() - ice50_coverage.step;
     if (ice50_coverage.count) ice50_measure(a, delta);
-    return delta <= 8;
+    return delta <= ice50_fresh_limit();
 }
 
 static int ice50_active(void)
@@ -193,7 +201,7 @@ static void ice50_age_log(const char *path, const Ice50Age *a)
     p = hz_pu64(ps(p, " samples="), a->samples);
     p = hz_pu64(ps(p, " steps="), a->steps);
     p = pu(ps(p, " peak="), a->peak);
-    p = hz_pu64(ps(p, " over8="), a->over8);
+    p = hz_pu64(ps(p, " expired="), a->expired);
     *p = 0;
     log_line(buf);
 }

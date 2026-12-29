@@ -608,8 +608,8 @@
     {
       "kind": "comment",
       "lines": [
-        "; 弱网抖动/高 RTT 自适应回放缓冲 [即时生效]：",
-        ";   CoopAutoBuffer      ：1 = 根据实时 TimeSync 到达抖动、平滑 RTT 与丢包/外推压力动态抬升回放缓冲（快升/8s保持/慢降，局域网约 0 额外延迟），0 = 仅用固定 CoopUpstreamDelayMs（默认 1）。",
+        "; 弱网抖动/高 RTT 自适应回放缓冲与发包降频 [即时生效]：",
+        ";   CoopAutoBuffer      ：1 = 根据实时 TimeSync 到达抖动、平滑 RTT 与丢包/外推压力动态抬升回放缓冲（快升/8s保持/慢降，局域网约 0 额外延迟），并在高 RTT/压力下将有效发包率从 60Hz 自适应降档至 40/20Hz；0 = 固定使用 CoopUpstreamDelayMs 与 CoopSendRateHz（默认 1）。",
         ";   CoopAutoBufferMaxMs ：自适应总缓冲上限（上游 + 下游 CoopInterpDelayMs，默认 260 ms，范围 80 - 300）。"
       ]
     },
@@ -762,7 +762,7 @@
         "; 【三、联机专项只读诊断与黑匣子 / Co-op Read-Only Diagnostics】",
         "; ----------------------------------------------------------------------------",
         "; 纯只读观测探针与无锁环形黑匣子（默认 1：零线协议改动，不影响纯原版队友，不篡改游戏行为）。",
-        ";   CoopDiag             [拓扑项]  ：1 = 挂载联机只读诊断探针，0 = 不挂载诊断探针。",
+        ";   CoopDiag             [拓扑项]  ：1 = 挂载联机只读诊断探针，0 = 不挂载探针（会同时缺少 RTT/压力输入，并连带暂停冰面百米复原与浅辙限深许可；若仅需静默日志请保持 CoopDiag=1 并设 CoopDiagLevel=0）。",
         ";   CoopDiagLevel        [即时生效]：0 = 静默, 1 = 仅异常+周期汇总, 2 = 离散事件+自动黑匣子(默认), 3 = 高频明细。",
         ";   CoopDiagMask         [即时生效]：按域位掩码（1=MESH 2=RS 4=REPL 8=OWN 16=SYNC 32=TXCAP 64=WHEEL 128=SYS，默认 255）。",
         ";   CoopDiagKeepOnToggle [即时生效]：1 = Ctrl+F8 关闭联机修复做 A/B 对照时仍保持只读探针采集（推荐 1）。",

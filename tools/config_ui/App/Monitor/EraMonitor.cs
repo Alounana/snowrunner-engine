@@ -27,7 +27,7 @@ public partial class EraWindow
         if (show && SettingsPanel.IsVisible)
         {
             coordinator.InvalidateReadDomain(ReadDomain.Settings);
-            StopSettingsBusyVisual();
+            StopSettingsBusyVisual(resetBusyDecor: true);
             SettingsPanel.Visibility = SettingsFooterBar.Visibility = Visibility.Collapsed;
             ConfigPanel.Visibility = FooterBar.Visibility = Visibility.Visible;
         }
@@ -165,7 +165,10 @@ public partial class EraWindow
             {
                 string dest = await Task.Run(() => PluginTools.ExportIncident(current));
                 if (coordinator.IsCurrent(capturedEpoch) && current.Bin == gameBin && !EditingCopy)
+                {
                     RecordMonitor(T("反馈包"), T("已生成 · 请检查隐私后自行发送"), CGreen, dest);
+                    RecordLocalSave(T("反馈包"), T("本局异常反馈包已生成（未上传）"), dest, CGreen);
+                }
             }
             catch (Exception ex)
             {

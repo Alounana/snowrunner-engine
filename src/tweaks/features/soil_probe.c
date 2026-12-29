@@ -210,7 +210,7 @@ static unsigned char soil_wheel_hook_impl(uintptr_t block, const float *point, f
     if (c.limit) {
         /* Grid writes are integral. As contact softening fades, require a more isolated spike. */
         float dry = (1 - level_smoothstep(fabsf(mud), .04f, .15f)) * (1 - level_smoothstep(fabsf(water), .025f, .09f));
-        c.wet_gap = (unsigned)(18 * (1 - dry));
+        c.wet_gap = (unsigned)(12 * (1 - dry));
     }
     c.s.ms = GetTickCount64();
     c.s.strength = scaled(strength, 1000);

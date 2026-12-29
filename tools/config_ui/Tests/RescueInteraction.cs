@@ -186,7 +186,8 @@ public partial class EraWindow
             Check((string)catSw.Content == "[开]", $"正常大类 [10{1 + p}] 初始全开，大类开关为 [开]");
         }
         var allCatSw = RowButtons(NavList).Single(b => Equals(b.Tag, "cat-sw:-1"));
-        Check((string)allCatSw.Content == "[半]", "[100] 全部功能配置包含 [108]/[109]，初始含默认关闭项为 [半]");
+        Check((string)allCatSw.Content == "[开]", "[100] 全部常规功能不含 [108]/[109]，初始全开为 [开]");
+        Check(!RowButtons(NavList).Any(b => Equals(b.Tag, $"cat-sw:{ModulePage}")), "[109] 模块与快捷键不提供大类批量开关");
         var specialCatSw = RowButtons(NavList).Single(b => Equals(b.Tag, $"cat-sw:{SpecialPage}"));
         Check((string)specialCatSw.Content == "[关]", "[108] 特殊情况下可以开启 初始全关，大类开关为 [关]");
 

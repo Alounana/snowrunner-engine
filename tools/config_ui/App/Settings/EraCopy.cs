@@ -180,6 +180,8 @@ public partial class EraWindow
         var plan = host.UseInMemoryFallback ? store.Preview(group, false) : await Task.Run(() => store.Preview(group, false));
         if (!await ConfirmAsync(T("恢复副本备份"), group + "\n\n" +
             string.Join("\n", plan.Files.Select(f => f.Describe())), EraDialogTone.Restore, T("备份并恢复"))) return;
+        StartSettingsBusyVisual(T("正在备份并恢复配置副本…"));
+        Report(T("正在备份并恢复副本…"), source.Root);
         var (saved, rescue, reloaded) = await Task.Run(() =>
         {
             var current = store.Preview(group, false);
@@ -191,11 +193,17 @@ public partial class EraWindow
             return (done, r, d);
         });
         if (stopped || source != copy) return;
+        StopSettingsBusyVisual();
+        string backupPath = ExtractFirstLine(saved, source.Root);
         Report(T("副本已恢复（仅作用于当前副本，不影响真实游戏）"), saved);
         BindDraft(reloaded, rescue.Locked);
         rescueState = rescue;
         ReadTrialPreview();
         Refresh();
+        ShowSettingsDecor(SettingsDecorKind.RestoreDone, T("原副本备份：{0}", backupPath), lockBanner: true);
+        ScrambleTo(SettingsStatus, T("副本恢复完成"), 520);
+        SetSettingsFlavor(T("副本已恢复 · 原副本已备份至：{0}", backupPath), "#7CD0CC");
+        RecordLocalSave(T("恢复副本"), T("副本已恢复 · 原副本已自动备份"), backupPath, "#7CD0CC");
     }
 
     async Task ReloadConflictAsync(ConfigCopy source, string error)

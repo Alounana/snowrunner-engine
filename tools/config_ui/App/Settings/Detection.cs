@@ -49,9 +49,14 @@ public partial class EraWindow
     {
         bool standbyChanged = session.SetPluginDetectedState(detected, reason);
         string primary = detected ? "Update" : "Install";
-        if (!detected && gameBin != null && !EditingCopy)
+        if (gameBin != null && !EditingCopy)
         {
-            try { primary = host.PrimaryMaintenance(gameBin); }
+            try
+            {
+                string maint = host.PrimaryMaintenance(gameBin);
+                if (!detected || maint is "RecoverUpdate" or "RecoverUninstall" or "Reinstall" or "Restore")
+                    primary = maint;
+            }
             catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
         }
         InstallPlugin.Content = primary switch {

@@ -138,7 +138,7 @@ record Schema(string Section, string Name, bool Inline, Dictionary<string, Field
             "启停" => v[key] == 0 ? T("当场热撤") : T("当场热挂"),
             _ => (state.Watcher | state.ManualReload) switch
             {
-                false => T("自动监听关闭时请点「立即重载配置」或按 Ctrl+F9（或重启游戏生效）"),
+                false => T("自动监听与游戏内 Ctrl+F9 均已关闭，请在配置终端点「立即重载配置」(Ctrl+F9) 或重启游戏生效"),
                 null => T("待确认重读入口，") + f.Reload,
                 true when state.Bypassed == true => T("旁路期间可能延至恢复，") + f.Reload,
                 true => T("重读成功后，") + f.Reload

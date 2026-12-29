@@ -6,9 +6,10 @@
 
 int twk_site_unavailable(const Locate *L, int i)
 {
-    return !L->s[i].found && (i == S_CURB_FIRST || i == S_CURB_BATCH || i == S_GEAR_COAST || i == S_LOW_DRIVE ||
-                              i == S_SADDLE_WORLD || i == S_SADDLE_EXPORT || i == S_DMG || i == S_DMG_COUPLED ||
-                              i == S_RECOVER || i == S_RECOVER_UNPACKED || (i >= S_SOIL_WHEEL && i <= S_MUD_CONTACT));
+    return !L->s[i].found &&
+           (i == S_CURB_FIRST || i == S_CURB_BATCH || i == S_GEAR_COAST || i == S_LOW_DRIVE || i == S_SADDLE_WORLD ||
+            i == S_SADDLE_EXPORT || i == S_DMG || i == S_DMG_COUPLED || i == S_RECOVER || i == S_RECOVER_UNPACKED ||
+            (i >= S_SOIL_WHEEL && i <= S_MUD_CONTACT) || (i >= S_REF_BEGIN && i <= S_REF_SLOT) || i == S_MATERIAL_CB);
 }
 
 int find_core(unsigned char *base, unsigned int img, Locate *L, char *err, unsigned int errn)
@@ -42,14 +43,10 @@ int find_core(unsigned char *base, unsigned int img, Locate *L, char *err, unsig
                                S_TRAILER_BREAK_RAMP, S_TRAILER_BREAK_REMOTE,
                                S_TRAILER_BREAK_SET,  S_SOIL_WHEEL,
                                S_SOIL_GATE,          S_SOIL_END,
-                               S_REF_BEGIN,          S_REF_LOAD,
-                               S_REF_DRAW,           S_REF_END,
-                               S_REF_UPLOAD,         S_REF_SLOT,
-                               S_MATERIAL_CB,        S_WHEEL_DAMAGE,
-                               S_MUD_CONTACT,        S_SADDLE_WORLD,
-                               S_SADDLE_EXPORT,      S_LOW_DRIVE,
-                               S_GEAR_COAST,         S_CURB_FIRST,
-                               S_CURB_BATCH };
+                               S_WHEEL_DAMAGE,       S_MUD_CONTACT,
+                               S_SADDLE_WORLD,       S_SADDLE_EXPORT,
+                               S_LOW_DRIVE,          S_GEAR_COAST,
+                               S_CURB_FIRST,         S_CURB_BATCH };
     static const char *desc_fn_pat_str =
         "48 83 EC 28 4C 8B C1 48 8D 54 24 38 48 8D 0D ?? ?? ?? ?? E8 ?? ?? ?? ?? "
         "48 8B 44 24 38 48 3B 05 ?? ?? ?? ?? 74 1B 48 83 C0 30 74 15 8B 00 48 69 C0 88 02 00 00";
@@ -141,8 +138,6 @@ int find_core(unsigned char *base, unsigned int img, Locate *L, char *err, unsig
         else
             damage->state = ST_OLD;
     }
-    ref_validate_sites(base, img, L);
-    material_validate(base, img, L);
     /* Optional, indivisible diagnostic. Only the verified frame layout is supported.
      * In particular, leave the adjacent 240Hz body path completely independent. */
     Found *wheel = &L->s[S_SOIL_WHEEL], *gate = &L->s[S_SOIL_GATE], *end = &L->s[S_SOIL_END];
@@ -714,6 +709,36 @@ int find_core(unsigned char *base, unsigned int img, Locate *L, char *err, unsig
         return 0;
     }
     return 1;
+}
+
+void twk_locate_research_probes(unsigned char *base, unsigned int img, Locate *L)
+{
+    static const int idx[] = {
+        S_REF_BEGIN, S_REF_LOAD, S_REF_DRAW, S_REF_END, S_REF_UPLOAD, S_REF_SLOT, S_MATERIAL_CB
+    };
+    unsigned char *text = NULL;
+    SIZE_T tlen = 0;
+    Pat bpats[7];
+    unsigned char *bhits[7];
+    int bcnts[7];
+    unsigned int k, n_idx = (unsigned int)(sizeof(idx) / sizeof(idx[0]));
+
+    if (!base || !L || !text_range(base, &text, &tlen)) return;
+    for (k = 0; k < n_idx; k++) {
+        if (!pat_parse(g_twk_sites[idx[k]].pat, &bpats[k])) return;
+    }
+    pat_find_batch(bpats, (int)n_idx, text, tlen, bhits, bcnts);
+    for (k = 0; k < n_idx; k++) {
+        int i = idx[k];
+        if (bcnts[k] == 1) {
+            L->s[i].site = bhits[k] + g_twk_sites[i].off;
+            L->s[i].found = 1;
+        } else {
+            L->s[i] = (Found){ 0 };
+        }
+    }
+    ref_validate_sites(base, img, L);
+    material_validate(base, img, L);
 }
 
 int find_dmg(unsigned char *base, Locate *L, char *err)

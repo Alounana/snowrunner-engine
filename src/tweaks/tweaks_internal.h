@@ -885,6 +885,7 @@ void twk_reset_runtime_state(void);
 
 /* scanner.c */
 int find_core(unsigned char *base, unsigned int img, Locate *L, char *err, unsigned int errn);
+void twk_locate_research_probes(unsigned char *base, unsigned int img, Locate *L);
 int twk_site_unavailable(const Locate *L, int i);
 int find_dmg(unsigned char *base, Locate *L, char *err);
 int find_dmg_coupled(unsigned char *base, unsigned int img, Locate *L, char *err, unsigned char **out_vm_exec,
@@ -954,7 +955,7 @@ void gear_autoshift_reset(void);
 void twk_end_sampling(void);
 void high_gear_downshift_step(TruckContext *ctx, const TruckFrameSnapshot *snap);
 float hgear_stall_blend_hook(void *truck, float vanilla_t);
-void auto_awd_step(TruckContext *ctx, const TruckFrameSnapshot *snap);
+void auto_awd_step(TruckContext *ctx, TruckFrameSnapshot *snap);
 int32_t smart_autoshift_hook(unsigned char *action, int32_t cur_gear, int32_t want_gear, float dt, float throttle,
                              float brake);
 

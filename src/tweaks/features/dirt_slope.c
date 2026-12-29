@@ -188,8 +188,7 @@ void dirt_slope_heading_step(TruckContext *ctx, const TruckFrameSnapshot *snap, 
     } else if (cur_vfwd <= 1.2f && ema_vfwd <= 1.5f) {
         wall_blocked = 0;
     }
-    cancel =
-        (c1[1] < 0.45f || gear <= 0 || brake >= 0.05f || handbrake_on || wall_blocked || !(tr && tr->veh_grounded));
+    cancel = (c1[1] < 0.45f || gear <= 0 || brake > 0.15f || handbrake_on || wall_blocked || !(tr && tr->veh_grounded));
 
     if (cancel) {
         float a_h = clampf_s(dt / (0.060f + dt), 0.02f, 0.50f);
@@ -338,7 +337,7 @@ void dirt_slope_heading_step(TruckContext *ctx, const TruckFrameSnapshot *snap, 
                 alpha_yaw = g_dirt_slope_yaw ? minf_s(1, alpha_yaw * g_dirt_slope_yaw_scale) : 0;
                 float dw_yaw = clampf_s((w_yaw_tgt - w_yaw) * alpha_yaw, -3.5f * dt, 3.5f * dt) * w_steer;
                 log_err_deg = yaw_err * 57.2957795f;
-                if (w_steer > 0.05f && fabsf(dw_yaw) > 0.002f) {
+                if (w_steer > 0.05f && fabsf(dw_yaw) > 1e-5f) {
                     for (bi = 0; bi < n_ch; bi++) {
                         uintptr_t b = ch_bodies[bi];
                         void **m_vtbl = *(void ***)(b + OFF_BODY_MOTION);
@@ -379,7 +378,7 @@ void dirt_slope_heading_step(TruckContext *ctx, const TruckFrameSnapshot *snap, 
                 float cut_lat = clampf_s(v_lat * minf_s(1, (1 - expf(-dt / 0.060f)) * g_dirt_slope_side_scale),
                                          -4.5f * dt, 4.5f * dt) *
                                 w_steer;
-                if (fabsf(cut_lat) > 0.005f) {
+                if (fabsf(cut_lat) > 1e-5f) {
                     for (ib = 0; ib < n_all; ib++) {
                         uintptr_t b = all_bodies[ib];
                         uintptr_t motion = b + OFF_BODY_MOTION;
@@ -438,7 +437,7 @@ void dirt_slope_heading_step(TruckContext *ctx, const TruckFrameSnapshot *snap, 
                 if (has_pit && pit_pen >= 0.22f) {
                     if (lift > 0 && !tr->flow_pit_applied) {
                         float up_dv = (lv[1] < 0.80f && c1[1] >= 0.60f) ? minf_s(3.5f * dt * lift, 0.18f) : 0.0f;
-                        if (up_dv > 0.002f) {
+                        if (up_dv > 1e-5f) {
                             for (ib = 0; ib < n_all; ib++) {
                                 uintptr_t b = all_bodies[ib];
                                 uintptr_t motion = b + OFF_BODY_MOTION;

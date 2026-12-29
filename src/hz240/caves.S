@@ -811,6 +811,13 @@ CAVE_BEGIN CAVE_PLANT_DMG
     REL_JMP32 CT_T0
 CAVE_END
 
+/* Release plant-damage scaling without observation hook call or inflight atomic. */
+CAVE_BEGIN CAVE_PLANT_DMG_FAST
+    REL_RIP32 CT_PLANT_DMG, 0, mulss xmm6, dword ptr [rip + 0]
+    addss   xmm6, dword ptr [rax + 0xA8]
+    REL_JMP32 CT_T0
+CAVE_END
+
 /* D53687. Preserve volatile registers and compare the single original sample.
  * Both game functions have aligned RSP at the displaced instruction. */
 CAVE_BEGIN CAVE_PLANT_CHECK

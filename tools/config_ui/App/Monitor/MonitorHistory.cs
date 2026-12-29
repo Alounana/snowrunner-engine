@@ -142,6 +142,7 @@ public partial class EraWindow
             string path = System.IO.Path.Combine(folder, T("SRConfig_运行记录_{0:yyyyMMdd_HHmmss}.txt", DateTime.Now));
             System.IO.File.WriteAllText(path, text, new System.Text.UTF8Encoding(true));
             RecordMonitor(T("导出"), T("已导出 {0} 条运行记录", monitorLogRecords.Count), CGreen, path);
+            RecordLocalSave(T("运行记录"), T("已导出 {0} 条运行记录", monitorLogRecords.Count), path, CGreen);
         }
         catch (Exception ex) when (ex is System.IO.IOException or UnauthorizedAccessException)
         {

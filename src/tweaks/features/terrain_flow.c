@@ -145,6 +145,7 @@ void terrain_flow_step(TruckContext *ctx, const TruckFrameSnapshot *snap, SuspTr
         st->u_front_recent = 0.0f;
         st->carry_budget = 0.0f;
         st->carry_hold_s = 0.0f;
+        st->thr_grace_s = 0.0f;
         st->wall_blocked = 0;
         st->last_ray_ms = 0ULL;
     }
@@ -171,7 +172,19 @@ void terrain_flow_step(TruckContext *ctx, const TruckFrameSnapshot *snap, SuspTr
     wall_blocked = st->wall_blocked;
     last_ray_ms = st->last_ray_ms;
 
-    driving_fwd = gear > 0 && brake < 0.05f && !handbrake_on && throttle > 0.04f;
+    int fwd_gear = gear > 0 && brake < 0.05f && !handbrake_on;
+    float thr_grace_s = st->thr_grace_s;
+    if (fwd_gear) {
+        if (throttle > 0.04f) {
+            thr_grace_s = 0.35f;
+        } else if (thr_grace_s > 0.0f) {
+            thr_grace_s = (thr_grace_s > dt) ? (thr_grace_s - dt) : 0.0f;
+        }
+    } else {
+        thr_grace_s = 0.0f;
+    }
+    driving_fwd = fwd_gear && throttle > 0.04f;
+    int coast_grace = fwd_gear && throttle <= 0.04f && thr_grace_s > 0.0f;
 
     u_peak = (tr->u_front_max > tr->u_max) ? tr->u_front_max : tr->u_max;
     if (u_peak > u_recent) u_recent = u_peak;
@@ -183,24 +196,35 @@ void terrain_flow_step(TruckContext *ctx, const TruckFrameSnapshot *snap, SuspTr
     /* A local belly contact can saturate mud relief without bogging the truck.
      * Keep the force batch veto independent of obstacle carry. */
     const MudStep *mud = &tr->forces.mud;
-    int bogged = mud->blocked && (!mud->points || mud->coverage >= .40f || mud->area >= 3.f ||
-                                  (mud->area >= 1.f && mud->depth >= .14f));
+    int bogged = mud->blocked && (!mud->points || mud->coverage >= .65f || mud->area >= 5.5f ||
+                                  (mud->area >= 1.5f && mud->depth >= .26f));
     /* Never replay a queued impulse or a speed floor across a jump. */
     int landing = tr->grounded_wheels && st->airborne_s > 0;
     st->airborne_s = tr->grounded_wheels ? 0 : fminf(1, st->airborne_s + dt);
     if (landing) last_ray_ms = 0;
-    if (!tr->grounded_wheels && st->airborne_s <= .30f && driving_fwd && !bogged && !wall_blocked && c1[1] >= .60f &&
-        v_fwd > 0) {
+    if (!tr->grounded_wheels && st->airborne_s <= .30f && (driving_fwd || coast_grace) && !bogged && !wall_blocked &&
+        c1[1] >= .60f && v_fwd > 0) {
         st->carry.remaining = st->carry.rate = st->recovery_accel = 0;
         st->carry.active = 0;
         st->carry_hold_s = 0;
+        st->thr_grace_s = thr_grace_s;
         st->prev_vfwd = v_fwd;
         st->valid = 1;
         st->u_recent *= decay;
         st->last_ms = now_ms;
         return;
     }
-    if (!driving_fwd || !tr->grounded_wheels || c1[1] < 0.60f || v_fwd <= 0 || bogged) {
+    if (coast_grace && tr->grounded_wheels && !bogged && !wall_blocked && c1[1] >= 0.60f && v_fwd > 0) {
+        st->recovery_accel = 0;
+        if (carry_hold_s > 0.0f) {
+            carry_hold_s = (carry_hold_s > dt) ? (carry_hold_s - dt) : 0.0f;
+            if (carry_hold_s <= 0.0f) {
+                st->carry.remaining = st->carry.rate = 0;
+                st->carry.active = 0;
+            }
+        }
+        prev_vfwd = v_fwd;
+    } else if (!driving_fwd || !tr->grounded_wheels || c1[1] < 0.60f || v_fwd <= 0 || bogged) {
         st->recovery_accel = 0;
         st->carry.ready = st->carry.active = 0;
         st->carry.remaining = st->carry.rate = 0;
@@ -354,7 +378,7 @@ void terrain_flow_step(TruckContext *ctx, const TruckFrameSnapshot *snap, SuspTr
                             st->carry.active = st->carry.ready = 0;
                             float up_dv =
                                 (dv_add > 0 && lv[1] < 0.80f && c1[1] >= 0.60f) ? minf_s(3.5f * dt, 0.18f) : 0.0f;
-                            if (up_dv > 0.002f) {
+                            if (up_dv > 1e-5f) {
                                 for (ib = 0; ib < n_bodies; ib++) {
                                     uintptr_t b = bodies[ib];
                                     uintptr_t motion = b + OFF_BODY_MOTION;
@@ -493,6 +517,7 @@ void terrain_flow_step(TruckContext *ctx, const TruckFrameSnapshot *snap, SuspTr
     st->u_recent = u_recent;
     st->carry_budget = carry_budget;
     st->carry_hold_s = carry_hold_s;
+    st->thr_grace_s = thr_grace_s;
     st->wall_blocked = wall_blocked;
     st->valid = 1;
     tr->flow_wall = wall_blocked;

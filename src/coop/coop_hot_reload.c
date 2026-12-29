@@ -16,9 +16,12 @@ int coop_hot_apply_config_ex(const Locate *L, const LocateDiag *LD, CoopMem *mem
     coop_sync_diag_cfg(next_topo.enabled && !(*ab_bypassed));
 
     if (!next_topo.enabled) {
-        if (diag_txn && diag_txn->applied > 0u && !coop_txn_unpatch(diag_txn, mem, freeze_threads)) {
-            coop_log_line("[HotReload] ABORT: diag unpatch failed for Enabled=0.");
-            return COOP_HR_FAIL;
+        if (diag_txn && diag_txn->applied > 0u) {
+            if (g_coop_on_diag_unpatch) g_coop_on_diag_unpatch();
+            if (!coop_txn_unpatch(diag_txn, mem, freeze_threads)) {
+                coop_log_line("[HotReload] ABORT: diag unpatch failed for Enabled=0.");
+                return COOP_HR_FAIL;
+            }
         }
         if (txn->applied > 0u && !coop_txn_unpatch(txn, mem, freeze_threads)) {
             coop_log_line("[HotReload] ABORT: unpatch failed for Enabled=0.");
@@ -62,6 +65,7 @@ int coop_hot_apply_config_ex(const Locate *L, const LocateDiag *LD, CoopMem *mem
     }
 
     if (diag_txn && diag_txn->applied > 0u) {
+        if (g_coop_on_diag_unpatch) g_coop_on_diag_unpatch();
         if (!coop_txn_unpatch(diag_txn, mem, freeze_threads)) {
             coop_log_line("[HotReload] ABORT: diag unpatch failed before repatch.");
             return COOP_HR_FAIL;
@@ -158,9 +162,12 @@ int coop_hot_toggle_ab_ex(const Locate *L, const LocateDiag *LD, CoopMem *mem, S
     }
     if (!*ab_bypassed) {
         int keep_diag = diag_txn && g_coop_diag_keep_on_toggle && g_on[G_COOP_DIAG] && sr_txn_fully_applied(diag_txn);
-        if (!keep_diag && diag_txn && diag_txn->applied > 0u && !coop_txn_unpatch(diag_txn, mem, freeze_threads)) {
-            coop_log_line("[HotToggle] ABORT: diag unpatch failed.");
-            return 0;
+        if (!keep_diag && diag_txn && diag_txn->applied > 0u) {
+            if (g_coop_on_diag_unpatch) g_coop_on_diag_unpatch();
+            if (!coop_txn_unpatch(diag_txn, mem, freeze_threads)) {
+                coop_log_line("[HotToggle] ABORT: diag unpatch failed.");
+                return 0;
+            }
         }
         if (txn->applied > 0u && !coop_txn_unpatch(txn, mem, freeze_threads)) {
             coop_log_line("[HotToggle] ABORT: unpatch failed.");

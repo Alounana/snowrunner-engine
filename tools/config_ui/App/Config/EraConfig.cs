@@ -50,6 +50,37 @@ public partial class EraWindow
     static string SpecialModHighlightBadge => T("★ 魔改/软胎防泥地倒溜摇摆");
     static string SpecialModHighlightNote => T("★ 重点说明：遇到魔改宽胎或高摩擦软胎在泥地起步原地摇摆、倒溜、手刹刹不住时，开启此项即可解决。");
 
+    static readonly HashSet<string> HighHzNormalizationKeys = new(StringComparer.Ordinal)
+    {
+        "Drive", "Engine", "Handbrake", "Brake",
+        "CameraSmooth", "CameraFirstPersonSmooth", "CameraFollowSmooth",
+        "Suspension", "ContactFriction", "ContactRecovery", "WheelImpulse", "BodyDigFix",
+        "WheelSubstance", "WheelWaterFix", "WheelMudFix", "Water", "Mud",
+        "Breakable", "BreakableImpulseFix", "PlantDamageFix",
+        "Winch", "WinchReelControl", "WinchStrengthFix", "Hydraulic"
+    };
+
+    static bool IsHighHzNormalizationBase(Field f) =>
+        f.Section == "240Hz" && HighHzNormalizationKeys.Contains(f.Key);
+
+    static string HighHzNormalizationBadge => T("⚙ 高步频物理归一化");
+    static string HighHzNormalizationNote =>
+        T("⚙ 基础归位项：用于在 120~360Hz 高物理步频下把物理表现还原回原版 60Hz 基准，并非额外增强外挂；关闭会释放当前步频原生倍增或失真。");
+
+    string? HighHzNormalizationOffWarning(Field f)
+    {
+        if (StandbyLocked || OverrideLocked || !IsHighHzNormalizationBase(f)) return null;
+        if (!draft.Values.TryGetValue(("240Hz", "Enabled"), out var modEn) || modEn.Current != 1) return null;
+        if (!draft.Values.TryGetValue(("240Hz", "Core"), out var core) || core.Current != 1) return null;
+        if (!draft.Values.TryGetValue(("240Hz", "PhysicsHz"), out var hzVal) || hzVal.Current <= 60) return null;
+        if (!draft.Values.TryGetValue(("240Hz", f.Key), out var cur) || cur.Current != 0) return null;
+        int hz = (int)hzVal.Current;
+        int mult = Math.Max(2, hz / 60);
+        if (f.Key == "Drive")
+            return T("⚠ 当前 {0}Hz：动力极速归一化已关闭，将释放原生 {1}× 动力与极速（火箭加速）；想恢复原版 60Hz 请保持开启并将倍率设为 1.0。", hz, mult);
+        return T("⚠ 当前 {0}Hz：高步频基础归一化已关闭，该项物理将退回 {0}Hz 原生失真表现（非关闭辅助增强）。", hz);
+    }
+
     // Numbers are commands, independent of schema order and the active view.
     static readonly Dictionary<int, (string Section, string Key)> shortcuts = new()
     {
@@ -105,6 +136,7 @@ public partial class EraWindow
         if (!Flip(row.Switch)) return;
         LogOp(T("开关"), $"[{row.Id:00}] {row.Title} → {(row.On ? TC("bool", "开") : TC("bool", "关"))}", row.On ? CGreen : COrange,
             row.Switch.F.DisplaySaveWarning.Length > 0 ? row.Switch.F.DisplaySaveWarning :
+            HighHzNormalizationOffWarning(row.Switch.F) is { } hzOffWarn ? hzOffWarn :
             row.Switch.F.Key == "CoopDiag" || row.Switch == draft.Values[("SR_Coop", "Enabled")]
                 ? T("联机监测关闭时，两项地形辅助不可用。") : null);
     }
@@ -124,6 +156,9 @@ public partial class EraWindow
         LogOp("档位", $"[{row.Id:00}] {row.Title} → {v.F.Label(n)}{note}", !row.On ? COrange : CGold);
         if (anchor != null && prev != n) ShowRowToast(anchor, $"{NumberText(prev)} → {NumberText(n)}", CGold);
     }
+
+    static bool IsBatchSelectable(Row r) => r.Page is >= 0 and < ModulePage;
+    bool IsSelectAllTarget(Row r) => IsBatchSelectable(r) && (r.Page != SpecialPage || navIndex == SpecialPage + 2);
 
     Button MakeRowSelectButton(Row row)
     {
@@ -147,7 +182,7 @@ public partial class EraWindow
 
     void ToggleRowSelect(Row row, bool shift)
     {
-        if (ConfigLocked) return;
+        if (ConfigLocked || !IsBatchSelectable(row)) return;
         if (shift && lastSelectedRowId is int anchor)
         {
             int a = Array.IndexOf(currentVisibleRowIds, anchor);
@@ -155,7 +190,13 @@ public partial class EraWindow
             if (a >= 0 && b >= 0)
             {
                 int lo = Math.Min(a, b), hi = Math.Max(a, b);
-                for (int i = lo; i <= hi; i++) selectedRowIds.Add(currentVisibleRowIds[i]);
+                for (int i = lo; i <= hi; i++)
+                {
+                    int targetId = currentVisibleRowIds[i];
+                    var targetRow = rows.FirstOrDefault(x => x.Id == targetId);
+                    if (targetRow != null && IsBatchSelectable(targetRow))
+                        selectedRowIds.Add(targetId);
+                }
                 lastSelectedRowId = row.Id;
                 lastView = null;
                 Refresh();
@@ -170,14 +211,15 @@ public partial class EraWindow
 
     void ToggleSelectAllVisible(IReadOnlyList<Row> visibleRows)
     {
-        if (ConfigLocked || visibleRows.Count == 0) return;
-        bool allSelected = visibleRows.All(r => selectedRowIds.Contains(r.Id));
-        foreach (var r in visibleRows)
+        var targets = visibleRows.Where(IsSelectAllTarget).ToArray();
+        if (ConfigLocked || targets.Length == 0) return;
+        bool allSelected = targets.All(r => selectedRowIds.Contains(r.Id));
+        foreach (var r in targets)
         {
             if (allSelected) selectedRowIds.Remove(r.Id);
             else selectedRowIds.Add(r.Id);
         }
-        lastSelectedRowId = visibleRows[^1].Id;
+        lastSelectedRowId = targets[^1].Id;
         lastView = null;
         Refresh();
     }
@@ -185,7 +227,7 @@ public partial class EraWindow
     void BatchSetSelectedRows(bool turnOn)
     {
         if (ConfigLocked || selectedRowIds.Count == 0) return;
-        var targets = rows.Where(r => selectedRowIds.Contains(r.Id)).ToArray();
+        var targets = rows.Where(r => selectedRowIds.Contains(r.Id) && IsBatchSelectable(r)).ToArray();
         decimal val = turnOn ? 1m : 0m;
         int already = 0, skipped = 0;
         var plan = new List<(Value, decimal)>();
@@ -248,14 +290,15 @@ public partial class EraWindow
             BatchBar.Children.Add(b);
         }
 
-        if (visibleRows.Count > 0)
+        var selectableVisible = visibleRows.Where(IsSelectAllTarget).ToArray();
+        if (selectableVisible.Length > 0)
         {
-            AddBatchBtn(T("[全选当前 {0}]", visibleRows.Count), geek ? "#7DCFFF" : CBlue, "Transparent", () => {
-                foreach (var r in visibleRows) selectedRowIds.Add(r.Id);
+            AddBatchBtn(T("[全选当前 {0}]", selectableVisible.Length), geek ? "#7DCFFF" : CBlue, "Transparent", () => {
+                foreach (var r in selectableVisible) selectedRowIds.Add(r.Id);
                 lastView = null; Refresh();
             }, "batch-all");
             AddBatchBtn(T("[反选当前]"), geek ? "#C4D0F2" : CText, "Transparent", () => {
-                foreach (var r in visibleRows)
+                foreach (var r in selectableVisible)
                 {
                     if (!selectedRowIds.Add(r.Id)) selectedRowIds.Remove(r.Id);
                 }
@@ -322,6 +365,7 @@ public partial class EraWindow
             StageContent.Children.RemoveAt(i);
             StageContent.Children.Insert(i, element);
         }
+        bool hzContextChanged = changed.Any(v => v.Schema.Section == "240Hz" && v.F.Key is "Enabled" or "Core" or "PhysicsHz");
         for (int i = 0; i < StageContent.Children.Count; i++)
         {
             var element = (FrameworkElement)StageContent.Children[i];
@@ -337,7 +381,7 @@ public partial class EraWindow
                     foreach (var extra in VisibleExtras(r))
                         StageContent.Children.Insert(++i, BuildExtra(r, extra));
                 }
-                else if (r.Values.Any(changed.Contains)) Replace(i, BuildRow(r));
+                else if (r.Values.Any(changed.Contains) || (hzContextChanged && IsHighHzNormalizationBase(r.Switch.F))) Replace(i, BuildRow(r));
             }
             else if (element.Tag is Value v && changed.Count > 0)
             {
@@ -395,9 +439,10 @@ public partial class EraWindow
                 Refresh();
             }, "fold");
         }
-        if (!ConfigLocked && visible.Count > 0)
+        var selectableVisible = visible.Where(IsSelectAllTarget).ToArray();
+        if (!ConfigLocked && selectableVisible.Length > 0)
         {
-            bool allSel = visible.All(r => selectedRowIds.Contains(r.Id));
+            bool allSel = selectableVisible.All(r => selectedRowIds.Contains(r.Id));
             Chip(allSel ? T("取消当前") : T("全选当前"), allSel, () => ToggleSelectAllVisible(visible), "select-all");
         }
         if (quickOnly || onlyChanged || conflictOnly || switchFilter != SwitchStateFilter.All || searching || selectedGroup != null)
