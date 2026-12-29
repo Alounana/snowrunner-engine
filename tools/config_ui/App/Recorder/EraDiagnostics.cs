@@ -7,11 +7,11 @@ public partial class EraWindow
 {
     void RecorderCommand(int id,string? arg)
     {
-        if(ConfigLocked) {DenyEdit(null,"记录设置");return;}
+        if(ConfigLocked) {DenyEdit(null,T("记录设置"));return;}
         int n=-1;
-        if(arg!=null && !int.TryParse(arg,out n)) {LogOp("诊断","数值超出范围。",COrange);return;}
+        if(arg!=null && !int.TryParse(arg,out n)) {LogOp(T("诊断"),T("数值超出范围。"),COrange);return;}
         if(id==29 && n is not (1 or 2 or 3)) {
-            LogOp("事件日志","29 1 物理 · 29 2 车辆调整 · 29 3 联机，各自切换。",CBlue);
+            LogOp(T("事件日志"),T("29 1 物理 · 29 2 车辆调整 · 29 3 联机，各自切换。"),CBlue);
             return;
         }
         var (section,key)=id switch {
@@ -30,13 +30,13 @@ public partial class EraWindow
         var v=draft.Values[(section,key)];
         if(id==29 || (v.F.Kind=="bool" && arg==null)) n=v.Current==1?0:1;
         if(n<0 || !v.F.CanWriteRaw(n)) {
-            LogOp("诊断",$"{SimpleName(v)} · 输入 {id} 和有效整数，推荐范围 {LimitsText(v.F)} {v.F.Unit}",COrange);
+            LogOp(T("诊断"),T("{0} · 输入 {1} 和有效整数，推荐范围 {2} {3}", SimpleName(v), id, LimitsText(v.F), v.F.Unit),COrange);
             return;
         }
         if(TryChange(v,n))
         {
-            string extra = v.F.IsOutOfRecommendedRange(n) ? "（超出推荐范围）" : "";
-            LogOp("诊断",$"{section} · {SimpleName(v)} → {v.F.Label(n)}{extra}", v.F.IsOutOfRecommendedRange(n) ? COrange : CGold);
+            string extra = v.F.IsOutOfRecommendedRange(n) ? T("（超出推荐范围）") : "";
+            LogOp(T("诊断"),$"{section} · {SimpleName(v)} → {v.F.Label(n)}{extra}", v.F.IsOutOfRecommendedRange(n) ? COrange : CGold);
         }
     }
 
@@ -79,19 +79,19 @@ public partial class EraWindow
             var pair=new WrapPanel();
             int current=(int)Effective(mask);
             const int known=0xff; // coop_diag.h reserves the high byte.
-            foreach(var (caption,on) in new[]{("开",true),("关",false)})
+            foreach(var (caption,on) in new[]{(T("开"),true),(T("关"),false)})
             {
                 var choice=MakeBtn($"[{caption}]",on?CGreen:CText,null);
                 choice.Tag=on;
                 choice.Margin=new Thickness(0,1,6,1);
                 MarkChoice(choice,((current & known)!=0)==on);
-                choice.ToolTip=on?"开启全部联机诊断类别":"关闭联机诊断类别，不关闭联机模块";
+                choice.ToolTip=on?T("开启全部联机诊断类别"):T("关闭联机诊断类别，不关闭联机模块");
                 choice.Click+=(_,_)=>{
                     if(!CanInvoke(choice)) return;
                     int bits=(int)mask.Current;
-                    if(ConfigLocked) { DenyEdit(choice,"联机范围"); return; }
+                    if(ConfigLocked) { DenyEdit(choice,T("联机范围")); return; }
                     if(!TryChange(mask,on ? bits|known : bits & ~known)) return;
-                    LogOp("诊断","联机范围 · "+caption,CGold);
+                    LogOp(T("诊断"),T("联机范围 · ")+caption,CGold);
                     Refresh();
                     ShowInfo(row,mask);
                 };
@@ -111,7 +111,7 @@ public partial class EraWindow
                 if (!CanInvoke(b)) return;
                 if (ConfigLocked) { DenyEdit(b, label); return; }
                 if (!TryChange(mask, (int)mask.Current ^ bit)) return;
-                LogOp("诊断", "联机范围 · " + mask.Current, CGold);
+                LogOp(T("诊断"), T("联机范围 · ") + mask.Current, CGold);
                 Refresh();
             };
             domains.Children.Add(b);
@@ -137,7 +137,7 @@ public partial class EraWindow
                 if (!CanInvoke(button)) return;
                 if (ConfigLocked) { DenyEdit(button, caption); return; }
                 if (!Flip(v)) return;
-                LogOp("诊断", caption + " · " + v.F.Label(v.Current), CGold);
+                LogOp(T("诊断"), caption + " · " + v.F.Label(v.Current), CGold);
                 Refresh();
             };
             DescribeSwitch(button, OwnerOf(v), v);
@@ -148,48 +148,48 @@ public partial class EraWindow
             var v = draft.Values[(section, key)];
             var edit = RecorderNumber(OwnerOf(v), v);
             edit.HorizontalAlignment = HorizontalAlignment.Left;
-            string timing = v.F.Reload == "重启" ? "需重启游戏生效" : "当场生效";
+            string timing = v.F.Reload == "重启" ? T("需重启游戏生效") : T("当场生效");
             AddRecorderRow(id, title, $"{Effective(v)} {v.F.Unit} · {timing}", edit);
         }
         var events = new WrapPanel();
         foreach (string section in new[] { "240Hz", "SR_Tweaks", "SR_Coop" })
             events.Children.Add(Toggle(draft.Values[(section, "EventLog")], section.Replace("SR_", "")));
-        AddRecorderRow(29, "事件日志", "需开启对应模块日志", events);
-        AddRecorderRow(30, "临时停用时保留诊断", "联机模块临时关闭时仍保留诊断", Toggle(draft.Values[("SR_Coop", "CoopDiagKeepOnToggle")], "保留"));
-        Number(31, "汇总间隔", "CoopDiagSummaryMs", "SR_Coop");
+        AddRecorderRow(29, T("事件日志"), T("需开启对应模块日志"), events);
+        AddRecorderRow(30, T("临时停用时保留诊断"), T("联机模块临时关闭时仍保留诊断"), Toggle(draft.Values[("SR_Coop", "CoopDiagKeepOnToggle")], T("保留")));
+        Number(31, T("汇总间隔"), "CoopDiagSummaryMs", "SR_Coop");
         var mask = draft.Values[("SR_Coop", "CoopDiagMask")];
-        AddRecorderRow(32, "联机范围", detailed ? "掩码 " + Effective(mask) : "联机诊断记录",
+        AddRecorderRow(32, T("联机范围"), detailed ? T("掩码 ") + Effective(mask) : T("联机诊断记录"),
             DiagnosticDomains(OwnerOf(mask), mask));
-        AddRecorderRow(33, "物理自动抓拍", "独立于联机 · 当场生效", Toggle(draft.Values[("240Hz", "PhysicsAutoCapture")], "自动"));
-        Number(34, "物理自动抓拍上限", "AutoCaptureCount");
-        Number(35, "手动抓拍上限", "ManualCaptureCount");
-        Number(36, "同类抓拍冷却", "CaptureCooldownSec");
-        Number(37, "历史局数", "HistorySessions");
-        Number(38, "现场保留期", "IncidentDays");
+        AddRecorderRow(33, T("物理自动抓拍"), T("独立于联机 · 当场生效"), Toggle(draft.Values[("240Hz", "PhysicsAutoCapture")], T("自动")));
+        Number(34, T("物理自动抓拍上限"), "AutoCaptureCount");
+        Number(35, T("手动抓拍上限"), "ManualCaptureCount");
+        Number(36, T("同类抓拍冷却"), "CaptureCooldownSec");
+        Number(37, T("历史局数"), "HistorySessions");
+        Number(38, T("现场保留期"), "IncidentDays");
 
-        var note = Txt("※ 现场保留期 0 天表示永久保留；正数允许终端自动释放到期现场，导出的反馈包保留。",
+        var note = Txt(T("※ 现场保留期 0 天表示永久保留；正数允许终端自动释放到期现场，导出的反馈包保留。"),
             sb ? "#8A909A" : ov ? "#E89888" : geek ? "#FAB387" : COrange, 12, wrap: true);
         note.Margin = new Thickness(4, 6, 4, 6);
         StageContent.Children.Add(note);
 
         // 呼应 EvidenceOverlay 的纯字符档案入口卡片
         var ctaDock = new DockPanel { LastChildFill = true };
-        var ctaBtn = MakeBtn("⟦ 查看日志占用与异常现场 ⟧",
+        var ctaBtn = MakeBtn(T("⟦ 查看日志占用与异常现场 ⟧"),
             sb ? "#FFE66D" : ov ? CGold : geek ? "#73E2B8" : "#7CD0CC",
             () => OpenEvidence(this),
             sb ? "#22262E" : ov ? "#341010" : geek ? "#122B29" : "#10282A",
             new Thickness(12, 6, 12, 6),
-            hoverInfoTitle: "日志占用与异常现场",
-            hoverMeta: "现场档案管理 · 导出 / 释放",
-            hoverBody: "查看当前局次各日志文件占用与已保全的异常现场，支持导出 ZIP 或释放旧现场。");
+            hoverInfoTitle: T("日志占用与异常现场"),
+            hoverMeta: T("现场档案管理 · 导出 / 释放"),
+            hoverBody: T("查看当前局次各日志文件占用与已保全的异常现场，支持导出 ZIP 或释放旧现场。"));
         ctaBtn.FontWeight = FontWeights.Bold;
         DockPanel.SetDock(ctaBtn, Dock.Right);
         ctaDock.Children.Add(ctaBtn);
 
         var ctaInfo = new StackPanel { VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 12, 0) };
-        ctaInfo.Children.Add(Txt("◈ 现场档案与磁盘占用 · EVIDENCE ARCHIVE",
+        ctaInfo.Children.Add(Txt(T("◈ 现场档案与磁盘占用 · EVIDENCE ARCHIVE"),
             sb ? "#D4D8E0" : ov ? "#FF8888" : geek ? "#7DCFFF" : "#7CD0CC", 12.5, true));
-        ctaInfo.Children.Add(Txt("核对本局日志文件大小与已保全异常现场，支持导出反馈或手动释放。",
+        ctaInfo.Children.Add(Txt(T("核对本局日志文件大小与已保全异常现场，支持导出反馈或手动释放。"),
             sb ? "#8E949E" : ov ? "#C49090" : geek ? "#8FA0CC" : "#9AA8AE", 12, wrap: true));
         ctaDock.Children.Add(ctaInfo);
 
@@ -272,16 +272,16 @@ public partial class EraWindow
         if (lines.Length == 0)
         {
             EvidenceSessionTag.Text = "";
-            EvidenceUsageRows.Children.Add(Txt("暂无占用记录。", "#8A909C", 12.5));
+            EvidenceUsageRows.Children.Add(Txt(T("暂无占用记录。"), "#8A909C", 12.5));
             return;
         }
-        bool isStructured = lines.Length >= 2 && lines[1].Contains("文件名");
+        bool isStructured = lines.Length >= 2 && lines[1].Contains(T("文件名"));
         if (!isStructured)
         {
-            EvidenceSessionTag.Text = "状态待确认";
+            EvidenceSessionTag.Text = T("状态待确认");
             foreach (string l in lines)
             {
-                var tb = Txt(l, l.Contains("待确认") || l.Contains("失败") ? COrange : "#C8D0D8", 12.5, wrap: true);
+                var tb = Txt(l, l.Contains(T("待确认")) || l.Contains(T("失败")) ? COrange : "#C8D0D8", 12.5, wrap: true);
                 tb.Margin = new Thickness(0, 1, 0, 1);
                 EvidenceUsageRows.Children.Add(tb);
             }
@@ -306,7 +306,7 @@ public partial class EraWindow
         }
 
         string hdrCol = sb ? "#8E949E" : ov ? "#C48888" : tokyo ? "#7989B0" : "#7E94A0";
-        EvidenceUsageRows.Children.Add(MakeRow("文件名", "已用 / 上限 (MiB)", "剩余与状态", hdrCol, hdrCol, hdrCol, true, null));
+        EvidenceUsageRows.Children.Add(MakeRow(T("文件名"), T("已用 / 上限 (MiB)"), T("剩余与状态"), hdrCol, hdrCol, hdrCol, true, null));
         EvidenceUsageRows.Children.Add(new Border
         {
             Height = 1,
@@ -320,11 +320,11 @@ public partial class EraWindow
             string[] parts = lines[i].Split("    ", StringSplitOptions.RemoveEmptyEntries);
             string name = parts.Length > 0 ? parts[0] : lines[i];
             string used = parts.Length > 1 ? parts[1] : "";
-            string state = parts.Length > 2 ? parts[2] : (used.Contains("无法读取") || used.Contains("未确认") ? used : "");
-            if (parts.Length == 2 && (used.Contains("无法读取") || used.Contains("未确认"))) used = "-";
+            string state = parts.Length > 2 ? parts[2] : (used.Contains(T("无法读取")) || used.Contains(T("未确认")) ? used : "");
+            if (parts.Length == 2 && (used.Contains(T("无法读取")) || used.Contains(T("未确认")))) used = "-";
 
-            bool isFull = state.Contains("已写满");
-            bool isWarn = state.Contains("无法读取") || state.Contains("未确认");
+            bool isFull = state.Contains(T("已写满"));
+            bool isWarn = state.Contains(T("无法读取")) || state.Contains(T("未确认"));
             string stateLabel = isFull ? "▲ " + state : isWarn ? "○ " + state : "● " + state;
             string stateCol = isFull ? CRed : isWarn ? COrange : (sb ? "#98D4AA" : tokyo ? "#73E2B8" : CGreen);
             string nameCol = sb ? "#C8CCD4" : ov ? "#ECD0D0" : tokyo ? "#DCE6FF" : "#D4DCE2";
@@ -341,10 +341,10 @@ public partial class EraWindow
         bool tokyo = DetailTokyoFrame;
         if (evidenceItems.Length == 0)
         {
-            var empty = Txt("(´・ω・`) 当前目录没有已保全的异常现场压缩包。", sb ? "#8E949E" : ov ? "#C48888" : tokyo ? "#8FA0CC" : "#8A96A0", 12.5, wrap: true);
+            var empty = Txt(T("(´・ω・`) 当前目录没有已保全的异常现场压缩包。"), sb ? "#8E949E" : ov ? "#C48888" : tokyo ? "#8FA0CC" : "#8A96A0", 12.5, wrap: true);
             empty.Margin = new Thickness(6, 6, 6, 6);
             EvidenceIncidentList.Children.Add(empty);
-            EvidenceSummaryText.Text = "暂无异常现场；当游戏异常退出并自动保全后，可在此查看摘要、导出反馈包或释放空间。";
+            EvidenceSummaryText.Text = T("暂无异常现场；当游戏异常退出并自动保全后，可在此查看摘要、导出反馈包或释放空间。");
             EvidenceExportBtn.IsEnabled = EvidenceRemoveBtn.IsEnabled = false;
             return;
         }
@@ -358,7 +358,7 @@ public partial class EraWindow
             var item = evidenceItems[i];
             bool picked = ReferenceEquals(item, selectedIncident);
             var row = new DockPanel();
-            var regBadge = Txt(item.Registered ? (item.Migrated ? "⟦已迁移⟧" : "⟦已登记⟧") : "⟦未登记⟧",
+            var regBadge = Txt(item.Registered ? (item.Migrated ? T("⟦已迁移⟧") : T("⟦已登记⟧")) : T("⟦未登记⟧"),
                 item.Registered ? (item.Migrated ? CGold : (tokyo ? "#73E2B8" : CGreen)) : COrange, 11.5, picked);
             DockPanel.SetDock(regBadge, Dock.Right);
             row.Children.Add(regBadge);
@@ -384,7 +384,7 @@ public partial class EraWindow
             EvidenceIncidentList.Children.Add(btn);
         }
 
-        EvidenceSummaryText.Text = selectedIncident?.Summary ?? "选择上方保全现场后显示本局摘要。";
+        EvidenceSummaryText.Text = selectedIncident?.Summary ?? T("选择上方保全现场后显示本局摘要。");
         EvidenceExportBtn.IsEnabled = !evidenceBusy && selectedIncident != null;
         EvidenceRemoveBtn.IsEnabled = !evidenceBusy && selectedIncident != null;
     }
@@ -395,7 +395,7 @@ public partial class EraWindow
         if (!coordinator.TryBeginRead(ReadDomain.Evidence, out var lease, rejectIfWriteActive: false) || lease == null) return;
         var activeCopy = evidenceCopy;
         EvidenceRefreshBtn.IsEnabled = EvidenceExportBtn.IsEnabled = EvidenceRemoveBtn.IsEnabled = false;
-        EvidenceInfoText.Text = "正在核对本地日志占用与保全现场…";
+        EvidenceInfoText.Text = T("正在核对本地日志占用与保全现场…");
         string? expected = activeCopy == null && reading.Bin == bin && reading.Running ? reading.Session : null;
         using (lease)
         {
@@ -404,7 +404,7 @@ public partial class EraWindow
                 string usageText;
                 try { usageText = await Task.Run(() => PluginTools.Usage(bin, expected, activeCopy), lease.Token); }
                 catch (OperationCanceledException) { return; }
-                catch (Exception e) { usageText = "占用情况待确认 · " + e.Message; }
+                catch (Exception e) { usageText = T("占用情况待确认 · ") + e.Message; }
                 if (!lease.IsCurrent) return;
                 RenderEvidenceUsage(usageText);
 
@@ -412,7 +412,7 @@ public partial class EraWindow
                 if (!lease.IsCurrent) return;
                 evidenceItems = result.Items;
                 selectedIncident = evidenceItems.Length > 0 ? evidenceItems[0] : null;
-                EvidenceInfoText.Text = $"保全现场 {result.Items.Length} 份 · 无法核实 {result.Skipped} 份。导出仅写入本机，不会自动上传。";
+                EvidenceInfoText.Text = T("保全现场 {0} 份 · 无法核实 {1} 份。导出仅写入本机，不会自动上传。", result.Items.Length, result.Skipped);
             }
             catch (OperationCanceledException) { return; }
             catch (Exception e)
@@ -420,7 +420,7 @@ public partial class EraWindow
                 if (!lease.IsCurrent) return;
                 evidenceItems = [];
                 selectedIncident = null;
-                EvidenceInfoText.Text = "未能核对现场 · " + e.Message;
+                EvidenceInfoText.Text = T("未能核对现场 · ") + e.Message;
             }
         }
         if (!stopped)
@@ -435,13 +435,13 @@ public partial class EraWindow
         if (coordinator.IsWriteActive(WriteOperationKind.EvidenceWrite) || evidenceBin is not string bin || selectedIncident is not { } item) return;
         var activeCopy = evidenceCopy;
         string extraNote = !item.Registered
-            ? "\n\n⚠ 提示：此现场缺少或未通过密封登记，已按压缩包内容核对，确认后将一并删除。"
+            ? T("\n\n⚠ 提示：此现场缺少或未通过密封登记，已按压缩包内容核对，确认后将一并删除。")
             : item.Migrated
-                ? "\n\nℹ 提示：此现场曾随目录迁移/换盘，已按内容 SHA-256 校验通过。"
+                ? T("\n\nℹ 提示：此现场曾随目录迁移/换盘，已按内容 SHA-256 校验通过。")
                 : "";
-        if (release && !await ConfirmAsync("永久释放保全现场",
-            $"确认永久删除此保全包？\n\n{item}{extraNote}\n\n保留已导出的反馈包和退出报告，此操作不可撤销。",
-            EraDialogTone.Danger, "确认永久删除", "取消保留", "⟦ 释放现场 ⟧")) return;
+        if (release && !await ConfirmAsync(T("永久释放保全现场"),
+            T("确认永久删除此保全包？\n\n{0}{1}\n\n保留已导出的反馈包和退出报告，此操作不可撤销。", item, extraNote),
+            EraDialogTone.Danger, T("确认永久删除"), T("取消保留"), T("⟦ 释放现场 ⟧"))) return;
         if (!coordinator.TryBeginWrite(WriteOperationKind.EvidenceWrite, out var lease) || lease == null) return;
         EvidenceRefreshBtn.IsEnabled = EvidenceExportBtn.IsEnabled = EvidenceRemoveBtn.IsEnabled = false;
         bool shouldRefresh = false;
@@ -459,13 +459,13 @@ public partial class EraWindow
                 }
                 else
                 {
-                    EvidenceInfoText.Text = "已导出至本机（请检查隐私后自行发送）：\n" + result;
+                    EvidenceInfoText.Text = T("已导出至本机（请检查隐私后自行发送）：\n") + result;
                 }
             }
             catch (Exception e)
             {
                 if (lease.IsCurrent)
-                    EvidenceInfoText.Text = "操作失败 · " + e.Message;
+                    EvidenceInfoText.Text = T("操作失败 · ") + e.Message;
             }
         }
         if (stopped) return;
@@ -485,7 +485,7 @@ public partial class EraWindow
         ConfigCopy? activeCopy = gameBin == null ? copy : null;
         if (bin == null)
         {
-            string? picked = PickFolder("选择游戏根目录、Sources\\Bin 或配置副本目录（查看日志占用与异常现场）");
+            string? picked = PickFolder(T("选择游戏根目录、Sources\\Bin 或配置副本目录（查看日志占用与异常现场）"));
             if (picked == null) return;
             bin = PluginTools.TryResolveLogSourceDirectory(picked);
             if (!File.Exists(Path.Combine(bin, "SnowRunner.exe")))
@@ -495,10 +495,10 @@ public partial class EraWindow
         evidencePrevFocus = Keyboard.FocusedElement;
         evidenceBin = bin;
         evidenceCopy = activeCopy;
-        EvidenceBinText.Text = (activeCopy != null ? "▸ 目标副本：" : "▸ 目标目录：") + bin;
+        EvidenceBinText.Text = (activeCopy != null ? T("▸ 目标副本：") : T("▸ 目标目录：")) + bin;
         EvidenceBinText.ToolTip = bin;
         ApplyEvidenceTheme();
-        ScrambleTo(EvidenceTitle, "◈ □ 日志占用与异常现场 □ ◈", 380);
+        ScrambleTo(EvidenceTitle, T("◈ □ 日志占用与异常现场 □ ◈"), 380);
         EvidenceScroll.ScrollToTop();
         EvidenceOverlay.Visibility = Visibility.Visible;
         EvidenceCloseBtn.Focus();
@@ -511,10 +511,10 @@ public partial class EraWindow
         evidenceBin = bin;
         evidenceItems = items;
         selectedIncident = items.Length > 0 ? items[0] : null;
-        EvidenceBinText.Text = "▸ 目标目录：" + bin;
+        EvidenceBinText.Text = T("▸ 目标目录：") + bin;
         ApplyEvidenceTheme();
         RenderEvidenceUsage(usageText);
-        EvidenceInfoText.Text = $"保全现场 {items.Length} 份 · 无法核实 0 份。导出仅写入本机，不会自动上传。";
+        EvidenceInfoText.Text = T("保全现场 {0} 份 · 无法核实 0 份。导出仅写入本机，不会自动上传。", items.Length);
         RenderEvidenceIncidents();
         EvidenceScroll.ScrollToTop();
         EvidenceOverlay.Visibility = Visibility.Visible;

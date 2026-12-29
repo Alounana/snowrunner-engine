@@ -185,39 +185,39 @@ internal class LiveWorkspaceHost : IWorkspaceHost
                 var (snap, dir) = resolved[0];
                 var proc = live.GetProcess(snap.Pid);
                 if (proc == null || GameProcessLocator.IsExited(proc) || snap.StartUtc is not DateTime started)
-                    return $"游戏进程正在退出或状态不可读，未发送{action}请求。";
+                    return T("游戏进程正在退出或状态不可读，未发送{0}请求。", action);
                 startUtc = started;
                 matched = live.DetachProcess(snap.Pid);
                 matchedBin = dir;
                 return null;
             }
-            if (resolved.Length > 1) return $"检测到多个游戏进程，未发送{action}请求。";
-            if (live.UnreadableCount > 0) return $"无法读取游戏进程目录（可能正在退出或权限受限），未发送{action}请求。";
-            return "未检测到游戏，请先启动 SnowRunner。";
+            if (resolved.Length > 1) return T("检测到多个游戏进程，未发送{0}请求。", action);
+            if (live.UnreadableCount > 0) return T("无法读取游戏进程目录（可能正在退出或权限受限），未发送{0}请求。", action);
+            return T("未检测到游戏，请先启动 SnowRunner。");
         }
         if (live.Snapshots.Length == 1)
         {
             var snap = live.Snapshots[0];
             var proc = live.GetProcess(snap.Pid);
             if (GameProcessLocator.IsExited(proc) || snap.StartUtc is not DateTime started)
-                return $"游戏进程正在退出或状态不可读，未发送{action}请求。";
+                return T("游戏进程正在退出或状态不可读，未发送{0}请求。", action);
             startUtc = started;
             matched = live.DetachProcess(snap.Pid);
             matchedBin = Path.TrimEndingDirectorySeparator(Path.GetFullPath(expectedBin));
             return null;
         }
-        if (live.Snapshots.Length > 1) return $"检测到多个游戏进程，未发送{action}请求。";
-        if (live.UnreadableCount > 0) return $"无法读取游戏进程目录（可能正在退出或权限受限），未发送{action}请求。";
-        if (live.OtherTargetCount > 0) return $"当前游戏与选定目录不符，未发送{action}请求。";
-        return "未检测到游戏，请先启动 SnowRunner。";
+        if (live.Snapshots.Length > 1) return T("检测到多个游戏进程，未发送{0}请求。", action);
+        if (live.UnreadableCount > 0) return T("无法读取游戏进程目录（可能正在退出或权限受限），未发送{0}请求。", action);
+        if (live.OtherTargetCount > 0) return T("当前游戏与选定目录不符，未发送{0}请求。", action);
+        return T("未检测到游戏，请先启动 SnowRunner。");
     }
 
     public static string ReloadInGame(string? expectedBin)
     {
-        if (ResolveLiveGame(expectedBin, "重载", out var game, out string? bin, out DateTime startUtc) is string error)
+        if (ResolveLiveGame(expectedBin, T("重载"), out var game, out string? bin, out DateTime startUtc) is string error)
             return error;
         using var liveGame = game!;
-        if (GameProcessLocator.IsExited(liveGame)) return "游戏进程已退出，未发送重载请求。";
+        if (GameProcessLocator.IsExited(liveGame)) return T("游戏进程已退出，未发送重载请求。");
         PluginLayout? layout = null;
         EngineContract? contract = null;
         string? session = null;
@@ -237,41 +237,41 @@ internal class LiveWorkspaceHost : IWorkspaceHost
             catch { /* Proceed with direct IPC identity check when layout is unavailable. */ }
         }
         if (contract is { SupportsIpc: false })
-            return "当前运行的是旧版引擎，不支持实时重载通道，请退出游戏并更新插件（或切到游戏按 Ctrl+F9）。";
+            return T("当前运行的是旧版引擎，不支持实时重载通道，请退出游戏并更新插件（或切到游戏按 Ctrl+F9）。");
 
         var call = EngineIpcClient.Reload(liveGame.Id, 3000);
         if (call.Status == EngineIpcCallStatus.AccessDenied)
-            return "检测到运行中的游戏，但当前前端权限受限无法连接引擎实时通道（请以与游戏相同的用户/权限运行 SRConfig，或切到游戏按 Ctrl+F9）。";
+            return T("检测到运行中的游戏，但当前前端权限受限无法连接引擎实时通道（请以与游戏相同的用户/权限运行 SRConfig，或切到游戏按 Ctrl+F9）。");
         if (call.Status == EngineIpcCallStatus.Unavailable)
-            return "未检测到引擎实时通道，请确认已加载最新插件并完成启动初始化（或切到游戏按 Ctrl+F9）。";
+            return T("未检测到引擎实时通道，请确认已加载最新插件并完成启动初始化（或切到游戏按 Ctrl+F9）。");
         if (call.Status == EngineIpcCallStatus.Timeout)
-            return "引擎实时通道重载超时，请稍后重试（或切到游戏按 Ctrl+F9）。";
+            return T("引擎实时通道重载超时，请稍后重试（或切到游戏按 Ctrl+F9）。");
         if (call.Status != EngineIpcCallStatus.Ok || call.Response is not { } resp)
-            return $"引擎实时通道响应异常（{call.Detail}），请检查插件版本或运行日志。";
+            return T("引擎实时通道响应异常（{0}），请检查插件版本或运行日志。", call.Detail);
         if (session != null && !EngineIpcClient.MatchesProcessSession(resp, session, liveGame.Id))
-            return "实时通道返回的进程会话与目标游戏不一致，已拒绝确认。";
+            return T("实时通道返回的进程会话与目标游戏不一致，已拒绝确认。");
 
         string diffNote = layout?.Engine != null && contract?.Build != null &&
             !EngineIpcClient.MatchesSession(resp, session, liveGame.Id, contract.Build, layout.Engine)
-            ? $"（提示：运行中引擎构建 {resp.Build} 与磁盘当前文件 {contract.Build} 不同，重启游戏后将加载磁盘新版）"
+            ? T("（提示：运行中引擎构建 {0} 与磁盘当前文件 {1} 不同，重启游戏后将加载磁盘新版）", resp.Build, contract.Build)
             : "";
 
         if (resp.Ok)
-            return $"已确认游戏当场重载生效（成功重载 {resp.Reloaded} 个模块，耗时 {call.ElapsedMs} ms）{diffNote}。";
+            return T("已确认游戏当场重载生效（成功重载 {0} 个模块，耗时 {1} ms）{2}。", resp.Reloaded, call.ElapsedMs, diffNote);
         string reason = !string.IsNullOrEmpty(resp.FailedMod)
-            ? $"模块 {resp.FailedMod} 重载失败（错误码 {resp.FailedError}）"
-            : "模块重载失败";
-        return $"游戏已收到重载请求，但{reason}，请检查配置或运行日志{diffNote}。";
+            ? T("模块 {0} 重载失败（错误码 {1}）", resp.FailedMod, resp.FailedError)
+            : T("模块重载失败");
+        return T("游戏已收到重载请求，但{0}，请检查配置或运行日志{1}。", reason, diffNote);
     }
 
     public static string CaptureFromGame(string? expectedBin)
     {
-        if (ResolveLiveGame(expectedBin, "抓拍", out var game, out string? bin, out DateTime startUtc) is string error)
+        if (ResolveLiveGame(expectedBin, T("抓拍"), out var game, out string? bin, out DateTime startUtc) is string error)
             return error;
         using (game!)
         {
             if (bin == null || game == null || GameProcessLocator.IsExited(game))
-                return "无法确定游戏目录，未发送请求。";
+                return T("无法确定游戏目录，未发送请求。");
             PluginLayout? layout = null;
             EngineContract? contract = null;
             string session = PluginTools.LaunchKey(game.Id, startUtc.ToFileTimeUtc());
@@ -286,35 +286,35 @@ internal class LiveWorkspaceHost : IWorkspaceHost
             }
             catch { }
             if (contract is { SupportsIpc: false })
-                return "当前运行的是旧版引擎，不支持实时抓拍通道，请退出游戏并更新插件（或切到游戏按 Ctrl+F12）。";
+                return T("当前运行的是旧版引擎，不支持实时抓拍通道，请退出游戏并更新插件（或切到游戏按 Ctrl+F12）。");
 
             var call = EngineIpcClient.Capture(game.Id, 3000);
             if (call.Status == EngineIpcCallStatus.AccessDenied)
-                return "检测到运行中的游戏，但当前前端权限受限无法连接引擎实时通道（请以与游戏相同的用户/权限运行 SRConfig，或切到游戏按 Ctrl+F12）。";
+                return T("检测到运行中的游戏，但当前前端权限受限无法连接引擎实时通道（请以与游戏相同的用户/权限运行 SRConfig，或切到游戏按 Ctrl+F12）。");
             if (call.Status == EngineIpcCallStatus.Unavailable)
-                return "抓拍服务尚未就绪，请确认最新插件已加载完成（或切到游戏按 Ctrl+F12）。";
+                return T("抓拍服务尚未就绪，请确认最新插件已加载完成（或切到游戏按 Ctrl+F12）。");
             if (call.Status == EngineIpcCallStatus.Timeout)
-                return "抓拍请求超时，请稍后重试（或切到游戏按 Ctrl+F12）。";
+                return T("抓拍请求超时，请稍后重试（或切到游戏按 Ctrl+F12）。");
             if (call.Status != EngineIpcCallStatus.Ok || call.Response is not { } resp)
-                return $"抓拍通道响应异常（{call.Detail}），请检查插件版本。";
+                return T("抓拍通道响应异常（{0}），请检查插件版本。", call.Detail);
             if (!EngineIpcClient.MatchesProcessSession(resp, session, game.Id))
-                return "实时通道返回的进程会话与目标游戏不一致，已拒绝确认。";
+                return T("实时通道返回的进程会话与目标游戏不一致，已拒绝确认。");
 
             string diffNote = layout?.Engine != null && contract?.Build != null &&
                 !EngineIpcClient.MatchesSession(resp, session, game.Id, contract.Build, layout.Engine)
-                ? $"（提示：运行中引擎构建 {resp.Build} 与磁盘当前文件 {contract.Build} 不同）"
+                ? T("（提示：运行中引擎构建 {0} 与磁盘当前文件 {1} 不同）", resp.Build, contract.Build)
                 : "";
 
             if (resp.Ok)
             {
-                string file = string.IsNullOrEmpty(resp.CaptureFile) ? "(已写入)" : resp.CaptureFile;
-                return $"发现本局手动快照 #{resp.CaptureId}  {file}（耗时 {call.ElapsedMs} ms）{diffNote}";
+                string file = string.IsNullOrEmpty(resp.CaptureFile) ? T("(已写入)") : resp.CaptureFile;
+                return T("发现本局手动快照 #{0}  {1}（耗时 {2} ms）{3}", resp.CaptureId, file, call.ElapsedMs, diffNote);
             }
             return resp.CaptureReason switch
             {
-                "disabled" => "游戏已拒绝抓拍：手动黑匣子抓拍已关闭（请在 [109] 开启 ManualSnapshot）。",
-                "manual_budget" => "游戏已拒绝抓拍：本局手动快照导出次数已达上限。",
-                _ => "游戏已收到抓拍请求，但写入快照文件失败（请检查日志目录权限或磁盘空间）。"
+                "disabled" => T("游戏已拒绝抓拍：手动黑匣子抓拍已关闭（请在 [109] 开启 ManualSnapshot）。"),
+                "manual_budget" => T("游戏已拒绝抓拍：本局手动快照导出次数已达上限。"),
+                _ => T("游戏已收到抓拍请求，但写入快照文件失败（请检查日志目录权限或磁盘空间）。")
             };
         }
     }

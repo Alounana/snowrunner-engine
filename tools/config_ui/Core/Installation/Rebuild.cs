@@ -16,7 +16,7 @@ internal static partial class PluginTools
                 continue;
             }
             if (new[]{Proxy,HidPayload,IpPayload}.Any(role=>ProgramRole(path,role,file.Hash)))
-                throw new IOException("本套入口名称与用途不符，请保留原件并核对 "+file.PathName);
+                throw new IOException(T("本套入口名称与用途不符，请保留原件并核对 ")+file.PathName);
         }
         return routes.ToArray();
     }
@@ -26,7 +26,7 @@ internal static partial class PluginTools
     {
         bool marker=LayoutItem(Path.Combine(bin,"SR_Hosted.v2"),false);
         var engines=files.Where(i=>i.IsEngine).ToArray();
-        if (engines.Length>1) throw new IOException("多个引擎候选，请核对 "+string.Join("、",engines.Select(i=>i.PathName)));
+        if (engines.Length>1) throw new IOException(T("多个引擎候选，请核对 ")+string.Join("、",engines.Select(i=>i.PathName)));
         string engine=engines.SingleOrDefault()?.PathName ?? Path.Combine(home,EngineName);
         if (engines.Length==0 && !marker && PowerOnly(files)) throw new IOException(PowerWarning);
         bool hosted=marker || hostedPath!="";
@@ -34,7 +34,7 @@ internal static partial class PluginTools
         var routes=ProxyRoutes(bin,files);
         if (routes.Length>1 || routes.Length==1 && (hosted || !Names.Equals(home,PluginLayout.Home) ||
             !Names.Equals(engine,Path.Combine(home,EngineName))))
-            throw new IOException("本套代理与加载位置冲突，保留现场，请核对 "+string.Join("、",routes));
+            throw new IOException(T("本套代理与加载位置冲突，保留现场，请核对 ")+string.Join("、",routes));
         if (hosted) {
             if (hostedPath!="") engine=hostedPath;
             else if (engines.Length==0) throw new HostSelection(home);
@@ -54,13 +54,13 @@ internal static partial class PluginTools
         CheckSlots(home,paths);
         return JsonSerializer.SerializeToDocument(new {
             layout_version=2,state="complete",game_bin=bin,engine_path=engine,engine_sha256="",
-            build_id="无写入记录",mode=hosted?"hosted":"proxy",proxy_entry=entry,
+            build_id=T("无写入记录"),mode=hosted?"hosted":"proxy",proxy_entry=entry,
             loader_origin=hosted?"existing":"own",loader_version="",
             files=paths.Select(rel=>new {rel_dest=rel,sha256="",file_id="",owned=false})
         });
     }
 
-    internal sealed class HostSelection(string home) : IOException("请确认已有宿主实际扫描的位置，不会增加入口。")
+    internal sealed class HostSelection(string home) : IOException(T("请确认已有宿主实际扫描的位置，不会增加入口。"))
     {
         internal string Home { get; }=home;
     }
@@ -78,34 +78,30 @@ internal static partial class PluginTools
                     var snapshot=new IniSnapshot(path,schema);
                     if (snapshot.Error!=null || snapshot.Entries.Count==0) {
                         incomplete?.Invoke();
-                        lines.Add(relative+" · 保留原件 · "+(snapshot.Error ?? "未识别到配置项，请核对内容和个人备份"));
+                        lines.Add(relative+T(" · 保留原件 · ")+(snapshot.Error ?? T("未识别到配置项，请核对内容和个人备份")));
                     }
                     continue;
                 }
             } catch (Exception e) when (e is IOException or UnauthorizedAccessException) {
                 incomplete?.Invoke();
-                lines.Add(relative+" · 无法核对，保留原件，请检查权限和占用 · "+e.Message);
+                lines.Add(relative+T(" · 无法核对，保留原件，请检查权限和占用 · ")+e.Message);
                 continue;
             }
             byte[]? bytes=null;
-            string source="没有可核验的个人备份，只能新建默认配置";
+            string source=T("没有可核验的个人备份，只能新建默认配置");
             if (LayoutItem(backups,true))
                 foreach (var group in Directory.EnumerateDirectories(backups).OrderDescending(StringComparer.Ordinal)) {
                     try {
                         bytes=SaveStore.VerifiedOriginal(group,relative);
                         if (bytes==null) continue;
-                        source="恢复个人备份 "+Path.GetFileName(group);
+                        source=T("恢复个人备份 ")+Path.GetFileName(group);
                         break;
                     } catch (Exception e) when (e is IOException or UnauthorizedAccessException or JsonException) {
-                        lines.Add("备份无法核验，保留 "+group+" · "+e.Message);
+                        lines.Add(T("备份无法核验，保留 ")+group+" · "+e.Message);
                     }
                 }
             if (bytes==null) {
-                using var input=typeof(PluginTools).Assembly.GetManifestResourceStream(
-                    Path.GetFileNameWithoutExtension(schema.Name)+".default.ini") ?? throw new IOException(relative);
-                using var data=new MemoryStream();
-                input.CopyTo(data);
-                bytes=data.ToArray();
+                bytes = L10n.ReadDefaultIniBytes(typeof(PluginTools).Assembly, schema.Name);
             }
             lines.Add(relative+" · "+source);
             evidence.Add(relative+source+Sum(bytes));

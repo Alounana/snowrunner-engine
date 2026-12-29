@@ -8,25 +8,25 @@ public partial class EraWindow
     // 新增项一律追加在末尾，保持既有 effects.json 的枚举序号向后兼容
     enum StageEffect { Scan, Boot, Breath, Signal, Rail, Banner, Cipher, Typing, Counter, Sweep, Toast, Shake, Reveal, Flash, Log, RedFrame, Transition }
 
-    static readonly (StageEffect Id, string Caption, string Hint)[] effects =
+    static (StageEffect Id, string Caption, string Hint)[] effects =>
     [
-        (StageEffect.Scan, "屏幕扫描线", "模拟终端屏幕上的细横线"),
-        (StageEffect.Boot, "启动自检", "下次打开时播放启动文字"),
-        (StageEffect.Breath, "就绪呼吸灯", "顶部绿色状态灯明暗变化"),
-        (StageEffect.Signal, "状态波形", "抓拍和覆盖时播放波形，关闭仍显示状态"),
-        (StageEffect.Rail, "警戒边框", "覆盖时外框红色呼吸"),
-        (StageEffect.Banner, "警戒跑马灯", "滚动显示覆盖提示"),
-        (StageEffect.RedFrame, "大红按钮滚动框", "确认窗内按钮与外圈反向流动框（进入红/解除绿与镜像变速），关闭保留静态框"),
-        (StageEffect.Transition, "模式切换横幅", "未识别、正常、覆盖或视图模式切换时播放全宽转场横幅"),
-        (StageEffect.Cipher, "字符解码", "标题和按钮从随机字符变成正文"),
-        (StageEffect.Typing, "逐字显示", "右侧焦点说明逐字出现"),
-        (StageEffect.Counter, "计数跳动", "模块数与改动数更新时跳动"),
-        (StageEffect.Sweep, "扫屏", "撤销、恢复默认、抓拍与切换覆盖时的扫描光带"),
-        (StageEffect.Toast, "数值浮字", "在操作行附近浮现改动"),
-        (StageEffect.Shake, "错误抖动", "输入错误或操作被拦截时抖动"),
-        (StageEffect.Reveal, "逐行入场", "翻页和打开改动列表时依次显示"),
-        (StageEffect.Flash, "联动闪光", "受开关影响的项目短暂亮起"),
-        (StageEffect.Log, "记录高亮", "新记录标签闪光与箭头")
+        (StageEffect.Scan, T("屏幕扫描线"), T("模拟终端屏幕上的细横线")),
+        (StageEffect.Boot, T("启动自检"), T("下次打开时播放启动文字")),
+        (StageEffect.Breath, T("就绪呼吸灯"), T("顶部绿色状态灯明暗变化")),
+        (StageEffect.Signal, T("状态波形"), T("抓拍和覆盖时播放波形，关闭仍显示状态")),
+        (StageEffect.Rail, T("警戒边框"), T("覆盖时外框红色呼吸")),
+        (StageEffect.Banner, T("警戒跑马灯"), T("滚动显示覆盖提示")),
+        (StageEffect.RedFrame, T("大红按钮滚动框"), T("确认窗内按钮与外圈反向流动框（进入红/解除绿与镜像变速），关闭保留静态框")),
+        (StageEffect.Transition, T("模式切换横幅"), T("未识别、正常、覆盖或视图模式切换时播放全宽转场横幅")),
+        (StageEffect.Cipher, T("字符解码"), T("标题和按钮从随机字符变成正文")),
+        (StageEffect.Typing, T("逐字显示"), T("右侧焦点说明逐字出现")),
+        (StageEffect.Counter, T("计数跳动"), T("模块数与改动数更新时跳动")),
+        (StageEffect.Sweep, T("扫屏"), T("撤销、恢复默认、抓拍与切换覆盖时的扫描光带")),
+        (StageEffect.Toast, T("数值浮字"), T("在操作行附近浮现改动")),
+        (StageEffect.Shake, T("错误抖动"), T("输入错误或操作被拦截时抖动")),
+        (StageEffect.Reveal, T("逐行入场"), T("翻页和打开改动列表时依次显示")),
+        (StageEffect.Flash, T("联动闪光"), T("受开关影响的项目短暂亮起")),
+        (StageEffect.Log, T("记录高亮"), T("新记录标签闪光与箭头"))
     ];
 
     readonly HashSet<StageEffect> mutedEffects = [];
@@ -43,8 +43,8 @@ public partial class EraWindow
     bool Play(StageEffect effect) => (host.EnableTheaterByDefault || allowTheaterInTest) && !theaterDisposed && EnabledFor(effect);
     static string ModeName(TheaterPreset mode) => mode switch
     {
-        TheaterPreset.Full => "全开", TheaterPreset.Calm => "克制",
-        TheaterPreset.Custom => "自定义", _ => "关"
+        TheaterPreset.Full => T("全开"), TheaterPreset.Calm => T("克制"),
+        TheaterPreset.Custom => T("自定义"), _ => T("关")
     };
 
     void LoadEffects()
@@ -61,7 +61,7 @@ public partial class EraWindow
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException)
         {
-            TheaterBtn.ToolTip = "读取演出偏好失败，已使用默认模式。";
+            TheaterBtn.ToolTip = T("读取演出偏好失败，已使用默认模式。");
         }
     }
 
@@ -70,7 +70,7 @@ public partial class EraWindow
         theater = mode;
         ApplyTheaterPreset();
         if (navIndex == EffectsNavIndex && lastView == null) RenderEffects();
-        ShowCmdEcho($"[演出] {ModeName(mode)}", CGold);
+        ShowCmdEcho(T("[演出] {0}", ModeName(mode)), CGold);
         if (!host.EnablePreferencePersistence) return;
         try
         {
@@ -79,7 +79,7 @@ public partial class EraWindow
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            ShowCmdEcho("演出设置仅本次生效 · " + ex.Message, COrange);
+            ShowCmdEcho(T("演出设置仅本次生效 · ") + ex.Message, COrange);
         }
     }
 
@@ -109,29 +109,29 @@ public partial class EraWindow
         string offBg = sb ? "#1C1F26" : ov ? "#2A1010" : geek ? "#261B26" : "#1A1A1A";
 
         StageContent.Children.Clear();
-        SetInfo("[111] 演出设置", "本机界面偏好 · 自动保存",
-            "点任意开关会自动切到「自定义」并保存本机偏好；切换其他预设后，再选「自定义」可找回上次组合。关闭演出不会影响必要的状态提示。");
+        SetInfo(T("[111] 演出设置"), T("本机界面偏好 · 自动保存"),
+            T("点任意开关会自动切到「自定义」并保存本机偏好；切换其他预设后，再选「自定义」可找回上次组合。关闭演出不会影响必要的状态提示。"));
 
         var presetDock = new WrapPanel { VerticalAlignment = VerticalAlignment.Center };
-        var presetLbl = Txt("■ 演出预设：", sb ? "#D4D8E0" : ov ? CGold : geek ? "#7DCFFF" : CGold, 13, true);
+        var presetLbl = Txt(T("■ 演出预设："), sb ? "#D4D8E0" : ov ? CGold : geek ? "#7DCFFF" : CGold, 13, true);
         presetLbl.Margin = new Thickness(0, 0, 8, 0);
         presetDock.Children.Add(presetLbl);
         foreach (var mode in Enum.GetValues<TheaterPreset>())
         {
             string modeDesc = mode switch
             {
-                TheaterPreset.Full => "开启全部文字演出、状态波形与操作反馈动画。",
-                TheaterPreset.Calm => "保留操作反馈与状态提示，关闭屏幕扫描线与启动自检。",
-                TheaterPreset.Off => "关闭全部动画与装饰性演出，仅保留静态文字与状态提示。",
-                _ => "沿用你逐项勾选保存的个人演出组合。"
+                TheaterPreset.Full => T("开启全部文字演出、状态波形与操作反馈动画。"),
+                TheaterPreset.Calm => T("保留操作反馈与状态提示，关闭屏幕扫描线与启动自检。"),
+                TheaterPreset.Off => T("关闭全部动画与装饰性演出，仅保留静态文字与状态提示。"),
+                _ => T("沿用你逐项勾选保存的个人演出组合。")
             };
             bool active = theater == mode;
             var button = MakeBtn($"[{ModeName(mode)}]",
                 geek ? (active ? "#FAD975" : "#C4D0F2") : capCol,
                 () => SetEffects(mode),
                 pad: new Thickness(8, 3, 8, 3),
-                hoverInfoTitle: $"演出预设 · {ModeName(mode)}",
-                hoverMeta: "本机界面偏好 · 即时生效",
+                hoverInfoTitle: T("演出预设 · {0}", ModeName(mode)),
+                hoverMeta: T("本机界面偏好 · 即时生效"),
                 hoverBody: modeDesc);
             button.Margin = new Thickness(0, 1, 6, 1);
             if (geek && active)
@@ -159,15 +159,15 @@ public partial class EraWindow
         foreach (var (id, caption, hint) in effects)
         {
             if (id is StageEffect.Scan or StageEffect.Cipher or StageEffect.Sweep)
-                StageContent.Children.Add(SectionBar(id == StageEffect.Scan ? "屏幕与状态" :
-                    id == StageEffect.Cipher ? "文字与数字" : "操作反馈", secCol, 6, ruleCol));
+                StageContent.Children.Add(SectionBar(id == StageEffect.Scan ? T("屏幕与状态") :
+                    id == StageEffect.Cipher ? T("文字与数字") : T("操作反馈"), secCol, 6, ruleCol));
             var row = new DockPanel();
             var label = Txt(caption, capCol, 13.5, true);
             label.Width = 128;
             row.Children.Add(label);
             bool on = EnabledFor(id);
-            string itemBody = $"{hint}\n当前：{(on ? "开启" : "关闭")}  │  生效：即时生效（保存在本机，不写入游戏 INI）";
-            var toggle = MakeBtn(on ? "[开]" : "[关]", on ? onFg : offFg, () => {
+            string itemBody = T("{0}\n当前：{1}  │  生效：即时生效（保存在本机，不写入游戏 INI）", hint, (on ? "开启" : "关闭"));
+            var toggle = MakeBtn(on ? T("[开]") : T("[关]"), on ? onFg : offFg, () => {
                 if (theater != TheaterPreset.Custom)
                 {
                     mutedEffects.Clear();
@@ -178,7 +178,7 @@ public partial class EraWindow
                 SetEffects(TheaterPreset.Custom);
                 RowButtons(StageContent).First(b => Equals(b.Tag, id)).Focus();
             }, on ? onBg : offBg, new Thickness(8, 2, 8, 2),
-                hoverInfoTitle: $"演出项 · {caption}", hoverMeta: "本机界面偏好 · 自动保存", hoverBody: itemBody);
+                hoverInfoTitle: T("演出项 · {0}", caption), hoverMeta: T("本机界面偏好 · 自动保存"), hoverBody: itemBody);
             toggle.Tag = id;
             toggle.Width = 58;
             toggle.HorizontalContentAlignment = HorizontalAlignment.Center;
@@ -200,7 +200,7 @@ public partial class EraWindow
             };
             card.MouseEnter += (_, _) => {
                 card.Background = hoverBg;
-                SetInfo($"演出项 · {caption}", "本机界面偏好 · 自动保存", itemBody);
+                SetInfo(T("演出项 · {0}", caption), T("本机界面偏好 · 自动保存"), itemBody);
             };
             card.MouseLeave += (_, _) => card.Background = restBg;
             StageContent.Children.Add(card);

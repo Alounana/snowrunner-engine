@@ -24,24 +24,24 @@ internal static partial class PluginTools
         if (name=="SRConfig.exe" && catalog.Current.Sha256!="" &&
             SingleFile &&
             Environment.ProcessPath is string exe && ProgramRole(exe,name,""))
-            return new(FileAccessBoundary.ReadAllBytesShared(exe),"当前单文件发行终端");
+            return new(FileAccessBoundary.ReadAllBytesShared(exe),T("当前单文件发行终端"));
         var hash = name switch {
             EngineName => catalog.Current.Sha256, Proxy => catalog.ProxyHash,
-            HidPayload or IpPayload => catalog.Alternatives.GetValueOrDefault(name) ?? throw new IOException("请提供可信发行包 "+name),
-            _ => throw new IOException("请提供可信发行包 " + name)
+            HidPayload or IpPayload => catalog.Alternatives.GetValueOrDefault(name) ?? throw new IOException(T("请提供可信发行包 ")+name),
+            _ => throw new IOException(T("请提供可信发行包 ") + name)
         };
         using var input = Assembly.GetExecutingAssembly().GetManifestResourceStream("repair."+name)
-            ?? throw new IOException("开发前端未附带程序，请选择可信发行包 " + name);
+            ?? throw new IOException(T("开发前端未附带程序，请选择可信发行包 ") + name);
         using var output = new MemoryStream();
         input.CopyTo(output);
-        var payload = new Payload(output.ToArray(),"发行前端内嵌");
-        if (payload.Hash!=hash) throw new IOException("内嵌程序校验失败 " + name);
+        var payload = new Payload(output.ToArray(),T("发行前端内嵌"));
+        if (payload.Hash!=hash) throw new IOException(T("内嵌程序校验失败 ") + name);
         return payload;
     }
 
     static string ArchiveName(string hash)
     {
-        if (hash.Length!=64 || !hash.All(char.IsAsciiHexDigit)) throw new IOException("无有效的已装摘要");
+        if (hash.Length!=64 || !hash.All(char.IsAsciiHexDigit)) throw new IOException(T("无有效的已装摘要"));
         return hash+".zip";
     }
 
@@ -61,8 +61,8 @@ internal static partial class PluginTools
         using var stream = entry.Open();
         var bytes = new byte[entry.Length];
         stream.ReadExactly(bytes);
-        var result = new Payload(bytes,"本地恢复包");
-        if (stream.ReadByte()!=-1 || result.Hash!=expected) throw new IOException("恢复包摘要不符 " + path);
+        var result = new Payload(bytes,T("本地恢复包"));
+        if (stream.ReadByte()!=-1 || result.Hash!=expected) throw new IOException(T("恢复包摘要不符 ") + path);
         return result;
     }
 
@@ -78,7 +78,7 @@ internal static partial class PluginTools
                 if (LayoutItem(dir,true)) return ReadArchive(Path.Combine(dir,ArchiveName(expected)),expected);
             } catch (FileNotFoundException) { }
             catch (Exception e) when (SourceUnavailable(e)) {
-                notice?.Invoke("本地恢复包无法读取或校验，保留原件并检查其他来源 "+name+" · "+dir+" · "+e.Message);
+                notice?.Invoke(T("本地恢复包无法读取或校验，保留原件并检查其他来源 ")+name+" · "+dir+" · "+e.Message);
             }
         }
         if (external?.Hash==expected) return external;
@@ -87,7 +87,7 @@ internal static partial class PluginTools
             return embedded.Hash==expected || external==null ? embedded : external;
         } catch (Exception e) when (SourceUnavailable(e)) {
             if (external!=null) return external;
-            throw new IOException(e.Message+"。请从游戏外打开可信发行终端，或选手动修复并指定完整解压包。",e);
+            throw new IOException(e.Message+T("。请从游戏外打开可信发行终端，或选手动修复并指定完整解压包。"),e);
         }
     }
 
@@ -141,21 +141,21 @@ internal static partial class PluginTools
             if (!LayoutItem(path, false))
             {
                 if (Names.Equals(canonical, EngineName))
-                    throw new IOException("缺少发行引擎文件 " + path);
+                    throw new IOException(T("缺少发行引擎文件 ") + path);
                 continue;
             }
-            var payload = new Payload(FileAccessBoundary.ReadAllBytesShared(path), "所选发行包");
+            var payload = new Payload(FileAccessBoundary.ReadAllBytesShared(path), T("所选发行包"));
             if (!Names.Equals(payload.Hash, expectedHash))
-                throw new IOException("发行文件校验失败 " + path);
+                throw new IOException(T("发行文件校验失败 ") + path);
             if (!ProgramRole(path, canonical, payload.Hash))
-                throw new IOException("发行程序身份不符 " + name);
+                throw new IOException(T("发行程序身份不符 ") + name);
             result[canonical] = payload;
         }
         if (!result.ContainsKey(EngineName))
-            throw new IOException("发行包缺少核心引擎 " + EngineName);
+            throw new IOException(T("发行包缺少核心引擎 ") + EngineName);
         var contract=EngineContract.Read(Path.Combine(package,EngineName),result[EngineName].Hash);
         if (contract==null || (!string.IsNullOrEmpty(contract.Build) && !Names.Equals(contract.Build, build)))
-            throw new IOException("发行引擎声明与清单不符");
+            throw new IOException(T("发行引擎声明与清单不符"));
         return result;
     }
 }

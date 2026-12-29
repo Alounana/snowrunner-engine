@@ -14,22 +14,22 @@ internal enum WorkspaceLockMode
 /// </summary>
 internal sealed class WorkspaceSession
 {
-    public static readonly string[] ConfigPageNames =
+    public static string[] ConfigPageNames =>
     [
-        "全部配置", "驾驶与传动", "物理与镜头", "底盘与越野", "泥雪、水与冰",
-        "撞击与损伤", "绞盘、拖车与吊装", "联机", "特殊情况下可以开启", "模块与快捷键"
+        T("全部配置"), T("驾驶与传动"), T("物理与镜头"), T("底盘与越野"), T("泥雪、水与冰"),
+        T("撞击与损伤"), T("绞盘、拖车与吊装"), T("联机"), T("特殊情况下可以开启"), T("模块与快捷键")
     ];
 
-    public const string DefaultCaptureStatus =
-        "启动游戏后可在这里抓拍黑匣子快照，或立即重载配置（等同游戏内 Ctrl+F9）。";
+    public static string DefaultCaptureStatus =>
+        T("启动游戏后可在这里抓拍黑匣子快照，或立即重载配置（等同游戏内 Ctrl+F9）。");
 
-    public const string DefaultMissingReason = "未定位到已安装配套引擎的游戏目录";
+    public static string DefaultMissingReason => T("未定位到已安装配套引擎的游戏目录");
 
     public Draft Draft { get; set; } = new();
     public string? GameBin { get; set; }
     public ConfigCopy? Copy { get; set; }
     public bool EditingCopy => Copy != null;
-    public string Destination => EditingCopy ? "配置副本" : "游戏配置";
+    public string Destination => EditingCopy ? T("配置副本") : T("游戏配置");
 
     public bool PluginDetected { get; set; } = true;
     public bool PreviewUnlock { get; set; }
@@ -50,7 +50,7 @@ internal sealed class WorkspaceSession
     public Dictionary<Field, decimal> TrialPreview { get; } = new(ReferenceEqualityComparer.Instance);
     public Dictionary<Field, string> FieldSections { get; } = new(ReferenceEqualityComparer.Instance);
 
-    public PluginTools.Observation Reading { get; set; } = new("等待检测", "待确认", "");
+    public PluginTools.Observation Reading { get; set; } = new(T("等待检测"), T("待确认"), "");
     public PluginTools.Observation? Incident { get; set; }
     public string CaptureStatus { get; set; } = DefaultCaptureStatus;
     public string[] ExternalChangedFiles { get; private set; } = [];
@@ -59,7 +59,7 @@ internal sealed class WorkspaceSession
     public bool HasExternalConfigChanges => ExternalChangedFiles.Length > 0;
     public bool ShouldShowExternalChangeBanner =>
         HasExternalConfigChanges && !string.Equals(ExternalChangeSignature, DismissedExternalChangeSignature, StringComparison.Ordinal);
-    public string ExternalChangeSummary => ExternalChangedFiles.Length == 0 ? "" : string.Join("、", ExternalChangedFiles);
+    public string ExternalChangeSummary => ExternalChangedFiles.Length == 0 ? "" : string.Join(L10n.IsChinese ? "、" : ", ", ExternalChangedFiles);
 
     public bool StandbyLocked => (!PluginDetected && !PreviewUnlock) || (PluginDetected && PreviewStandby);
     public bool OverrideLocked => !StandbyLocked && ForceDefaultOverride;
@@ -197,11 +197,11 @@ internal sealed class WorkspaceSession
     public string ModuleState(string key)
     {
         var enabled = Draft.Values[(key, "Enabled")];
-        if (!Live) return "仅预览";
-        if (!enabled.Available) return "只读 · 请核对 INI";
-        if (OverrideLocked) return enabled.Changed ? "未保存 · 救援解除后生效" : "已保存 · 救援中暂按策略覆盖";
-        if (!string.IsNullOrEmpty(EngineNotice)) return enabled.Changed ? "未保存 · 引擎就绪后生效" : "已保存 · 请核对引擎状态";
-        return enabled.Changed ? "未保存 · 按 [903] 保存后当场生效" : "已保存 · 当场生效";
+        if (!Live) return T("仅预览");
+        if (!enabled.Available) return T("只读 · 请核对 INI");
+        if (OverrideLocked) return enabled.Changed ? T("未保存 · 救援解除后生效") : T("已保存 · 救援中暂按策略覆盖");
+        if (!string.IsNullOrEmpty(EngineNotice)) return enabled.Changed ? T("未保存 · 引擎就绪后生效") : T("已保存 · 请核对引擎状态");
+        return enabled.Changed ? T("未保存 · 按 [903] 保存后当场生效") : T("已保存 · 当场生效");
     }
 
     public bool CautiousActive(bool allowInMemoryFallback) => OverrideLocked &&
@@ -244,9 +244,9 @@ internal sealed class WorkspaceSession
         uint mask = ActiveDisableMask(allowInMemoryFallback);
         if (mask == 0) return "";
         var items = new List<string>();
-        if ((mask & 1u) != 0) items.Add("物理模块全部功能");
-        if ((mask & 2u) != 0) items.Add("驾驶与越野全部功能");
-        if ((mask & 4u) != 0) items.Add("联机模块全部功能");
+        if ((mask & 1u) != 0) items.Add(T("物理模块全部功能"));
+        if ((mask & 2u) != 0) items.Add(T("驾驶与越野全部功能"));
+        if ((mask & 4u) != 0) items.Add(T("联机模块全部功能"));
         for (int p = 0; p < 8; p++)
             if ((mask & (1u << (8 + p))) != 0)
                 items.Add($"[{101 + p}] {ConfigPageNames[p + 1]}");
@@ -268,14 +268,14 @@ internal sealed class WorkspaceSession
 
     public string RescueStatusSummary(bool allowInMemoryFallback) =>
         RescueState is { Interrupted: true } or { Conflict.Length: > 0 }
-            ? "救援需核对 · 请打开 [666]"
+            ? T("救援需核对 · 请打开 [666]")
             : CautiousActive(allowInMemoryFallback)
-                ? "救援中（保守救援）· 仅保留基础物理与常用辅助，暂停两项地形功能 · 可在左栏切回标准救援"
+                ? T("救援中（保守救援）· 仅保留基础物理与常用辅助，暂停两项地形功能 · 可在左栏切回标准救援")
                 : RescueState?.Last?.Case.Policy switch
                 {
                     "normal" => TrialPreview.Count == 0
-                        ? "正常快照待核实，界面默认值不可作准"
-                        : "救援中（正常配置试用）· " + RescueState.Last.Case.Scope + " · 两项地形功能已暂停",
+                        ? T("正常快照待核实，界面默认值不可作准")
+                        : T("救援中（正常配置试用）· ") + RescueState.Last.Case.Scope + T(" · 两项地形功能已暂停"),
                     _ => StandardRescue.Pending
                 };
 }

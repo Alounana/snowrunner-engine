@@ -247,8 +247,8 @@ internal static class GameProcessLocator
     {
         if (HasRunningGameInSession(targetBin))
             throw new IOException(targetBin == null
-                ? "请先完全退出 SnowRunner。"
-                : $"请先完全退出目标目录中的 SnowRunner（{targetBin}）。");
+                ? T("请先完全退出 SnowRunner。")
+                : T("请先完全退出目标目录中的 SnowRunner（{0}）。", targetBin));
     }
 
     internal static bool IsGameProcess(Process process, string bin)
@@ -603,7 +603,7 @@ internal static class GameProcessLocator
         try
         {
             using var previous = Process.GetProcessById(parentId);
-            if (!previous.WaitForExit(timeoutMs)) throw new IOException("原窗口尚未退出");
+            if (!previous.WaitForExit(timeoutMs)) throw new IOException(T("原窗口尚未退出"));
             return;
         }
         catch (ArgumentException) { return; }
@@ -623,7 +623,7 @@ internal static class GameProcessLocator
             int remain = Math.Max(1, timeoutMs - (int)deadline.ElapsedMilliseconds);
             System.Threading.Thread.Sleep(Math.Min(100, remain));
         }
-        throw new IOException("原窗口尚未退出");
+        throw new IOException(T("原窗口尚未退出"));
     }
 
     [DllImport("kernel32.dll", SetLastError = true)]

@@ -21,16 +21,16 @@ internal static partial class PluginTools
                 // Do not trust a receipt or choose between competing data directories.
                 var home = UpdateHome(bin);
                 if (home == null) throw;
-                var paths = PluginLayout.Dedicated("", "只读导出", home);
+                var paths = PluginLayout.Dedicated("", T("只读导出"), home);
                 if (!LayoutItem(Path.Combine(bin, paths.Config), true)) throw;
-                return DedicatedConfig(bin, paths with { Status = "仅导出" }) with { State = "Unknown" };
+                return DedicatedConfig(bin, paths with { Status = T("仅导出") }) with { State = "Unknown" };
             }
         }
         var layout = Source();
         var files = Catalog.Load().Files.Values.Select(s => s.Name)
             .Where(n => (only == null || Names.Equals(n, only)) && layout.Ini[n].Error == null && File.Exists(layout.Target(n))).ToArray();
-        if (only != null && files.Length == 0) throw new IOException("目录中找不到所选配置 " + only);
-        if (files.Length == 0) throw new IOException("目录里没有找到插件 INI。");
+        if (only != null && files.Length == 0) throw new IOException(T("目录中找不到所选配置 ") + only);
+        if (files.Length == 0) throw new IOException(T("目录里没有找到插件 INI。"));
         string parent = destination ?? Path.Combine(bin, WritableForConfig(bin, copy).Backups, "INI");
         if (destination == null) NoLinkWithin(parent, bin);
         string stamp = $"SRConfig-{DateTime.Now:yyyyMMdd-HHmmss}-{Guid.NewGuid():N}";
@@ -42,14 +42,14 @@ internal static partial class PluginTools
             string copyFile = Path.Combine(temp, name);
             using (var output = new FileStream(copyFile, FileMode.CreateNew, FileAccess.Write))
                 input.CopyTo(output);
-            if (Digest(source) != Digest(copyFile)) throw new IOException("副本校验失败 " + name);
+            if (Digest(source) != Digest(copyFile)) throw new IOException(T("副本校验失败 ") + name);
         }
         var fresh = Source();
         if (fresh.EnginePath != layout.EnginePath || fresh.Hash != layout.Hash || fresh.State != layout.State)
-            throw new IOException("引擎来源已变化，请重新导出。");
+            throw new IOException(T("引擎来源已变化，请重新导出。"));
         foreach (string name in files)
             if (Digest(fresh.Target(name, layout.Ini[name].Relative)) != Digest(Path.Combine(temp, name)))
-                throw new IOException("导出时配置已变化 " + name);
+                throw new IOException(T("导出时配置已变化 ") + name);
         if (destination == null)
         {
             var index = new BackupIndex(layout.Hash, files.ToDictionary(n => n, n => Digest(Path.Combine(temp, n))),
@@ -58,7 +58,7 @@ internal static partial class PluginTools
         }
         string final = Path.Combine(parent, stamp);
         Directory.Move(temp, final);
-        string differences = Differences(layout, Path.Combine(final, "仅改动"), files, final);
+        string differences = Differences(layout, Path.Combine(final, T("仅改动")), files, final);
         return final + "\n" + differences + "\n\n" + string.Join("\n", files.Select(n => layout.Ini[n].Relative));
     }
 
@@ -86,7 +86,7 @@ internal static partial class PluginTools
                 CultureInfo.InvariantCulture, style | DateTimeStyles.AdjustToUniversal, out var parsed))
                 time = parsed;
             if (!automatic && !File.Exists(Path.Combine(path, "backup.json"))) return;
-            string kind = automatic ? "自动" : "手动";
+            string kind = automatic ? T("自动") : T("手动");
             rows.Add(new(path, time, kind, files));
         }
         string parent = Path.Combine(bin, paths.Backups);
@@ -104,7 +104,7 @@ internal static partial class PluginTools
             {
                 var files = NormalFiles(j, normal);
                 rows.Add(new(Path.Combine(parent, $"normal-{normal.Time.UtcTicks:D19}-{RescueHash(JsonSerializer.SerializeToUtf8Bytes(normal))}.json"),
-                    normal.Time.UtcDateTime, "正常 · " + normal.Scope, files.Keys.ToArray()));
+                    normal.Time.UtcDateTime, T("正常 · ") + normal.Scope, files.Keys.ToArray()));
             }
         }
         catch (Exception) { /* A damaged baseline is reported by Health, not a reason to hide other backups. */ }
@@ -122,12 +122,12 @@ internal static partial class PluginTools
             var j = RescueJournal.Open(bin, paths);
             if (LastNormal(j) is not { } normal ||
                 directory != Path.Combine(bin, paths.Backups, $"normal-{normal.Time.UtcTicks:D19}-{RescueHash(JsonSerializer.SerializeToUtf8Bytes(normal))}.json"))
-                throw new IOException("请重新选择正常基准");
+                throw new IOException(T("请重新选择正常基准"));
             var currentLayout = copy?.Layout() ?? ResolveConfig(bin);
             var replacements = new List<Replacement>();
             var normalNotices = new List<string>();
             if (inRescue)
-                normalNotices.Add("提示：当前处于 [666] 救援模式，恢复个人 INI 不会破坏救援状态，改动将在解除救援后生效。");
+                normalNotices.Add(T("提示：当前处于 [666] 救援模式，恢复个人 INI 不会破坏救援状态，改动将在解除救援后生效。"));
             foreach (var (name, bytes) in NormalFiles(j, normal))
             {
                 if (only != null && only != name) continue;
@@ -135,7 +135,7 @@ internal static partial class PluginTools
                 string targetFull = Path.Combine(bin, relative);
                 if (!File.Exists(targetFull))
                 {
-                    normalNotices.Add($"提示：{name} 当前缺失，将从正常基准直接补回。");
+                    normalNotices.Add(T("提示：{0} 当前缺失，将从正常基准直接补回。", name));
                     replacements.Add(new(name, [], bytes, Missing: true, Relative: relative));
                     continue;
                 }
@@ -147,39 +147,39 @@ internal static partial class PluginTools
                 normalNotices.Count > 0 ? string.Join("\n", normalNotices) : null);
         }
         var dir = new DirectoryInfo(directory);
-        if (!dir.Exists || dir.Parent == null) throw new IOException("请选择一次备份的文件夹。");
+        if (!dir.Exists || dir.Parent == null) throw new IOException(T("请选择一次备份的文件夹。"));
         if (Names.Equals(dir.Parent.FullName, Path.Combine(bin, paths.Backups)))
             return new SaveStore(bin, copy).Preview(Path.Combine(bin, paths.Backups, dir.Name), false, only);
 
         string root = Path.Combine(bin, paths.Backups, "INI");
         if (!Names.Equals(dir.Parent.FullName, root) || !dir.Name.StartsWith("SRConfig-") ||
             dir.Name.EndsWith(".partial", StringComparison.OrdinalIgnoreCase))
-            throw new IOException("请选择 Backups\\INI 下的一次完整备份，其他来源请使用「导入配置」。");
+            throw new IOException(T("请选择 Backups\\INI 下的一次完整备份，其他来源请使用「导入配置」。"));
         string indexPath = Path.Combine(dir.FullName, "backup.json");
-        if (!File.Exists(indexPath)) throw new IOException("缺少备份清单");
+        if (!File.Exists(indexPath)) throw new IOException(T("缺少备份清单"));
         using var stream = FileAccessBoundary.OpenReadShared(indexPath);
-        if (stream.Length > 8192) throw new IOException("备份清单过大。");
+        if (stream.Length > 8192) throw new IOException(T("备份清单过大。"));
         var index = JsonSerializer.Deserialize<BackupIndex>(stream);
         var catalog = Catalog.Load();
         if (index?.Files is not { Count: > 0 } || index.EnginePath == null || index.Paths == null)
-            throw new IOException("备份清单不完整。请用「导入配置」核对兼容的值。");
+            throw new IOException(T("备份清单不完整。请用「导入配置」核对兼容的值。"));
 
         var layout = copy?.Layout() ?? ResolveConfig(bin);
         byte[] Read(string file)
         {
             using var input = FileAccessBoundary.OpenReadShared(file);
-            if (input.Length > 4194304) throw new IOException("配置超过 4 MiB " + file);
+            if (input.Length > 4194304) throw new IOException(T("配置超过 4 MiB ") + file);
             byte[] bytes = new byte[input.Length];
             input.ReadExactly(bytes);
             return bytes;
         }
-        if (only != null && !index.Files.ContainsKey(only)) throw new IOException("备份中没有所选配置。");
+        if (only != null && !index.Files.ContainsKey(only)) throw new IOException(T("备份中没有所选配置。"));
         var selectedNames = index.Files.Keys.Where(name => only == null || name == only).ToArray();
         foreach (string name in selectedNames)
         {
-            if (!catalog.Files.Values.Any(s => s.Name == name)) throw new IOException("备份文件名异常。");
+            if (!catalog.Files.Values.Any(s => s.Name == name)) throw new IOException(T("备份文件名异常。"));
             var checkBytes = Read(Path.Combine(dir.FullName, name));
-            if (Replacement.Hash(checkBytes) != index.Files[name]) throw new IOException("备份已被修改 " + name);
+            if (Replacement.Hash(checkBytes) != index.Files[name]) throw new IOException(T("备份已被修改 ") + name);
         }
 
         bool sameEngine = !string.IsNullOrEmpty(layout.Hash) && !string.IsNullOrEmpty(index.Engine) && Names.Equals(index.Engine, layout.Hash);
@@ -197,9 +197,9 @@ internal static partial class PluginTools
             {
                 var imported = PreviewIni(folder, dir.FullName, selectedNames, copy);
                 string header = !sameEngine
-                    ? "提示：该备份来自其他引擎版本或当前引擎未完全匹配，已按可用字段恢复（不兼容项已跳过并保留现有其他内容）："
-                    : "提示：当前版本字段声明与备份不完全一致，已按可用字段恢复（变更明细如下）：";
-                if (inRescue) header = "提示：当前处于 [666] 救援模式，个人 INI 改动将于解除救援后生效。\n" + header;
+                    ? T("提示：该备份来自其他引擎版本或当前引擎未完全匹配，已按可用字段恢复（不兼容项已跳过并保留现有其他内容）：")
+                    : T("提示：当前版本字段声明与备份不完全一致，已按可用字段恢复（变更明细如下）：");
+                if (inRescue) header = T("提示：当前处于 [666] 救援模式，个人 INI 改动将于解除救援后生效。\n") + header;
                 return imported.Save with { Notice = header + "\n" + imported.Details };
             }
             catch (Exception ex) when (ex is IOException or InvalidDataException)
@@ -210,11 +210,11 @@ internal static partial class PluginTools
 
         var notices = new List<string>();
         if (inRescue)
-            notices.Add("提示：当前处于 [666] 救援模式，恢复个人 INI 不会破坏救援状态，改动将于解除救援后生效。");
+            notices.Add(T("提示：当前处于 [666] 救援模式，恢复个人 INI 不会破坏救援状态，改动将于解除救援后生效。"));
         if (!sameEngine)
-            notices.Add("提示：该备份来自其他引擎版本（或当前引擎已撤回），已按文件完整内容恢复（恢复前将先备份当前现场）。");
+            notices.Add(T("提示：该备份来自其他引擎版本（或当前引擎已撤回），已按文件完整内容恢复（恢复前将先备份当前现场）。"));
         else if (!contractComplete)
-            notices.Add("提示：当前配置字段声明不完整，已按备份文件完整内容恢复。");
+            notices.Add(T("提示：当前配置字段声明不完整，已按备份文件完整内容恢复。"));
 
         var changes = new List<Replacement>();
         foreach (string name in selectedNames)
@@ -224,7 +224,7 @@ internal static partial class PluginTools
             string targetFull = Path.Combine(bin, relative);
             if (!File.Exists(targetFull))
             {
-                notices.Add($"提示：{name} 当前缺失，将从备份直接补回。");
+                notices.Add(T("提示：{0} 当前缺失，将从备份直接补回。", name));
                 changes.Add(new(name, [], data, Missing: true, Relative: relative));
                 continue;
             }
@@ -261,7 +261,7 @@ internal static partial class PluginTools
         string bin = TargetRoot(folder, copy);
         var draft = copy != null ? copy.Read() : new Draft(bin);
         if (draft.Version == null)
-            throw new IOException("无法读取目标配置目录。");
+            throw new IOException(T("无法读取目标配置目录。"));
 
         var skipped = new List<string>();
         var warnings = new List<string>();
@@ -276,13 +276,13 @@ internal static partial class PluginTools
                 string fullPath = Path.IsPathRooted(rawName) ? rawName : Path.Combine(source, rawName);
                 if (!File.Exists(fullPath))
                 {
-                    skipped.Add(rawName + " · 文件不存在");
+                    skipped.Add(rawName + T(" · 文件不存在"));
                     continue;
                 }
                 var matched = MatchSchemasForFile(fullPath, schemas);
                 if (matched.Length == 0)
                 {
-                    skipped.Add(Path.GetFileName(fullPath) + " · 未匹配到 240Hz / SR_Tweaks / SR_Coop 配置节或已知键");
+                    skipped.Add(Path.GetFileName(fullPath) + T(" · 未匹配到 240Hz / SR_Tweaks / SR_Coop 配置节或已知键"));
                     continue;
                 }
                 filesToInspect.Add((Path.GetFileName(fullPath), fullPath, matched));
@@ -326,7 +326,7 @@ internal static partial class PluginTools
                 var input = new IniSnapshot(path, schema);
                 if (input.Error != null)
                 {
-                    skipped.Add($"{displayName} ({schema.Name}) · 无法读取：{input.Error}");
+                    skipped.Add(T("{0} ({1}) · 无法读取：{2}", displayName, schema.Name, input.Error));
                     continue;
                 }
                 string tag = Names.Equals(displayName, schema.Name) ? schema.Name : $"{displayName} → {schema.Name}";
@@ -340,12 +340,12 @@ internal static partial class PluginTools
                     if (!known.TryGetValue(key, out var canonical) ||
                         !draft.Values.TryGetValue((schema.Section, canonical), out var v))
                     {
-                        skipped.Add(label + " · 未识别");
+                        skipped.Add(label + T(" · 未识别"));
                         continue;
                     }
                     if (!v.Available && !v.CanAppend)
                     {
-                        skipped.Add(label + " · " + (v.Lock ?? "不可写"));
+                        skipped.Add(label + " · " + (v.Lock ?? T("不可写")));
                         continue;
                     }
 
@@ -364,11 +364,11 @@ internal static partial class PluginTools
                     }
                     if (chosen == null || parsedVal is not decimal n)
                     {
-                        skipped.Add(label + " · 值无效或无法解析（已跳过）");
+                        skipped.Add(label + T(" · 值无效或无法解析（已跳过）"));
                         continue;
                     }
                     if (rows.Count > 1)
-                        warnings.Add($"{label} 在源文件中重复出现 {rows.Count} 次，已采用末条有效值 {n}");
+                        warnings.Add(T("{0} 在源文件中重复出现 {1} 次，已采用末条有效值 {2}", label, rows.Count, n));
                     if (v.F.RangeWarning(n) is string rw)
                         warnings.Add($"{label}={n}：{rw}");
 
@@ -378,7 +378,7 @@ internal static partial class PluginTools
         }
 
         if (seen.Count == 0)
-            throw new IOException("所选文件或文件夹中未找到可识别的插件 INI 配置（240Hz / SR_Tweaks / SR_Coop）。");
+            throw new IOException(T("所选文件或文件夹中未找到可识别的插件 INI 配置（240Hz / SR_Tweaks / SR_Coop）。"));
 
         var save = SavePlan.Create(draft);
         var changes = draft.Changes.ToArray();
@@ -386,27 +386,27 @@ internal static partial class PluginTools
         try { inRescue = ReadOverride(bin, copy); } catch { }
         var detailLines = new List<string>
         {
-            $"来源 {source}",
-            $"已识别 {string.Join("、", seen)}",
-            $"目标 {bin}"
+            T("来源 {0}", source),
+            T("已识别 {0}", string.Join("、", seen)),
+            T("目标 {0}", bin)
         };
         if (inRescue)
-            detailLines.Add("提示：当前处于 [666] 救援模式，导入仅更新个人 INI，将在解除救援后生效。");
+            detailLines.Add(T("提示：当前处于 [666] 救援模式，导入仅更新个人 INI，将在解除救援后生效。"));
         if (warnings.Count > 0)
         {
-            detailLines.Add("提示与告警：");
+            detailLines.Add(T("提示与告警："));
             detailLines.AddRange(warnings.Select(w => "  · " + w));
         }
         detailLines.AddRange(save.Files.Select(f => f.Target));
-        detailLines.Add($"变更 {changes.Length} 项，跳过 {skipped.Count} 项。保留其他内容。");
+        detailLines.Add(T("变更 {0} 项，跳过 {1} 项。保留其他内容。", changes.Length, skipped.Count));
         detailLines.Add("");
         detailLines.AddRange(changes.Select(v =>
             $"{v.Schema.Name} / {v.F.Key}    {(v.Append ? "补入" : v.Opening.ToString())} → {v.Current}" +
-            (v.OutOfRange ? "  [超推荐范围]" : "")));
+            (v.OutOfRange ? T("  [超推荐范围]") : "")));
         if (skipped.Count != 0)
         {
             detailLines.Add("");
-            detailLines.Add("跳过以下项目");
+            detailLines.Add(T("跳过以下项目"));
             detailLines.AddRange(skipped);
         }
         return new(save, string.Join("\n", detailLines), changes.Length, skipped.Count);
@@ -416,7 +416,7 @@ internal static partial class PluginTools
     {
         string root = TargetRoot(plan.Root, copy);
         var store = new SaveStore(root, copy);
-        string backup = store.Commit(plan) ?? throw new IOException("没有可写入的改动。");
+        string backup = store.Commit(plan) ?? throw new IOException(T("没有可写入的改动。"));
         report?.Invoke(store.DifferenceResult);
         return backup;
     }

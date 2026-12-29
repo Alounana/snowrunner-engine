@@ -37,32 +37,32 @@ public partial class EraWindow
         // 目标界面：正常态（绿）
         TransitionKind.StandbyToNormal => new(
             "#E605110A", "#6CE094", "#2B6A42", "#F0FFF4", "#8CE6AA",
-            "终端", "就绪", "SYSTEM ONLINE", "NORMAL MODE", "MODE SHIFT ▸ NORMAL"),
+            T("终端"), T("就绪"), "SYSTEM ONLINE", "NORMAL MODE", "MODE SHIFT ▸ NORMAL"),
 
         // 目标界面：未识别待启动态（灰）
         TransitionKind.NormalToStandby => new(
             "#E80D0F12", "#A4AAB6", "#4A4F5A", "#ECEFF4", "#A8B0BC",
-            "尚未", "识别", "PLUGIN MISSING", "STANDBY LOCKED", "MODE SHIFT ▸ STANDBY"),
+            T("尚未"), T("识别"), "PLUGIN MISSING", "STANDBY LOCKED", "MODE SHIFT ▸ STANDBY"),
 
         // 目标界面：覆盖模式（红）
         TransitionKind.NormalToOverride => new(
             "#EA180404", "#FF5454", "#7C2020", "#FFF0F0", "#FF9292",
-            "紧急", "覆盖", "EMERGENCY OVERRIDE", "DEFAULTS LOCKED", "MODE SHIFT ▸ OVERRIDE"),
+            T("紧急"), T("覆盖"), "EMERGENCY OVERRIDE", "DEFAULTS LOCKED", "MODE SHIFT ▸ OVERRIDE"),
 
         // 目标界面：未覆盖 / 正常态（绿）
         TransitionKind.OverrideToNormal => new(
             "#E605110A", "#6CE094", "#2B6A42", "#F0FFF4", "#8CE6AA",
-            "覆盖", "解除", "OVERRIDE RELEASED", "NORMAL MODE", "MODE SHIFT ▸ NORMAL"),
+            T("覆盖"), T("解除"), "OVERRIDE RELEASED", "NORMAL MODE", "MODE SHIFT ▸ NORMAL"),
 
         // 目标界面：详细界面（方案 2 · 东京晴夜柔亮蓝）
         TransitionKind.SimpleToDetailed => new(
             "#EA0D111C", "#7DCFFF", "#3B4C73", "#E6EEFF", "#CBA6F7",
-            "详细", "终端", "TOKYO BREEZE · FULL PARAMS", "ALL KEYS READY", "VIEW SHIFT ▸ DETAILED"),
+            T("详细"), T("终端"), "TOKYO BREEZE · FULL PARAMS", "ALL KEYS READY", "VIEW SHIFT ▸ DETAILED"),
 
         // 目标界面：简单界面（正常绿）
         _ => new(
             "#E605110A", "#6CE094", "#2B6A42", "#F0FFF4", "#8CE6AA",
-            "简洁", "模式", "SIMPLE VIEW", "QUICK CONTROLS", "VIEW SHIFT ▸ SIMPLE")
+            T("简洁"), T("模式"), "SIMPLE VIEW", "QUICK CONTROLS", "VIEW SHIFT ▸ SIMPLE")
     };
 
     void ApplyBannerVisual(TransitionKind kind)

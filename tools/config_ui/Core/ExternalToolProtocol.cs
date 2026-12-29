@@ -77,12 +77,12 @@ internal static class ExternalToolProtocol
     internal static string ExtractEmbeddedPowerShell(string resourceName)
     {
         using var data = Assembly.GetExecutingAssembly().GetManifestResourceStream(resourceName)
-            ?? throw new IOException("内置发行工具缺失。");
+            ?? throw new IOException(T("内置发行工具缺失。"));
         using var reader = new StreamReader(data, Encoding.UTF8);
         const string marker = "#PS_START#";
         string source = reader.ReadToEnd();
         int offset = source.IndexOf(marker, StringComparison.Ordinal);
-        if (offset < 0) throw new IOException("发行工具入口无效。");
+        if (offset < 0) throw new IOException(T("发行工具入口无效。"));
         return source[(offset + marker.Length)..].Replace(
             "$ErrorActionPreference = 'Stop'",
             "[Console]::OutputEncoding = [Text.UTF8Encoding]::new($false)\n$ErrorActionPreference = 'Stop'");
@@ -262,7 +262,7 @@ internal static class ExternalToolProtocol
 
             cancel.ThrowIfCancellationRequested();
             using var process = Process.Start(info)
-                ?? throw new IOException("无法启动 PowerShell，请检查系统组件和执行权限。");
+                ?? throw new IOException(T("无法启动 PowerShell，请检查系统组件和执行权限。"));
 
             Task<string> stdoutTask = process.StandardOutput.ReadToEndAsync();
             Task<string> stderrTask = process.StandardError.ReadToEndAsync();

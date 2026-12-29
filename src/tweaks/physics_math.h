@@ -4,10 +4,11 @@
  *
  * Licensed under the GNU General Public License v3.0 (see LICENSE).
  * Attribution & Modification Notice (GPL-3.0 §5(a)):
- *   Suspension damper/spring/zone shaping and aerodynamic road-load concepts draw
- *   from Next Gen Gameplay by andizla (https://github.com/andizla/snowrunner-dashboard,
- *   GPL-3.0-only), modified and extended for SR_Engine with independent compression/
- *   rebound curve profiles, Zener viscoelastic stepping, and multi-Hz exact ZOH math.
+ *   Suspension damper/spring/zone shaping, torque-converter ratio, and aerodynamic
+ *   road-load concepts draw from Next Gen Gameplay by andizla
+ *   (https://github.com/andizla/snowrunner-dashboard, GPL-3.0-only), modified and
+ *   extended for SR_Engine with independent compression/rebound curve profiles,
+ *   Zener viscoelastic stepping, and multi-Hz exact ZOH math.
  */
 #ifndef TWEAKS_PHYSICS_MATH_H
 #define TWEAKS_PHYSICS_MATH_H

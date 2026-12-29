@@ -30,7 +30,7 @@ sealed class SaveStore
 
     FileStream? Bind(SavePlan plan)
     {
-        if (plan.Root != root) throw new Conflict("目录不一致");
+        if (plan.Root != root) throw new Conflict(T("目录不一致"));
         var layout = Layout();
         foreach (var f in plan.Files) CheckedTarget(layout, f.Name, f.Target, f.Missing);
         if (string.IsNullOrEmpty(plan.EngineHash) || layout.State != "Current" || string.IsNullOrEmpty(layout.Hash))
@@ -57,7 +57,7 @@ sealed class SaveStore
         try
         {
             if (expected != null && Fingerprint(stream) != expected)
-                throw new Conflict("文件已变化 " + path);
+                throw new Conflict(T("文件已变化 ") + path);
             return stream;
         }
         catch { stream.Dispose(); throw; }
@@ -76,7 +76,7 @@ sealed class SaveStore
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException && ex is not Conflict)
         {
-            throw new IOException(FileAccessBoundary.FormatAccessFailure("写入配置备份/临时文件", path, ex), ex);
+            throw new IOException(FileAccessBoundary.FormatAccessFailure(T("写入配置备份/临时文件"), path, ex), ex);
         }
     }
     internal void RequireIdleLayout()
@@ -88,13 +88,13 @@ sealed class SaveStore
     {
         RequireIdleLayout();
         if (!locked && PluginTools.IsBusyLeaseHeld(archive))
-            throw new IOException("另有操作进行中，请稍后重试" + PluginTools.DescribeBusyLeaseHolders(archive) + "。");
-        if (Groups(true).Length != 0) throw new IOException("请先处理未完成保存 " + archive);
+            throw new IOException(T("另有操作进行中，请稍后重试") + PluginTools.DescribeBusyLeaseHolders(archive) + "。");
+        if (Groups(true).Length != 0) throw new IOException(T("请先处理未完成保存 ") + archive);
     }
 
     internal FileStream Enter()
     {
-        if (Path.Combine(root, PluginTools.WritableForConfig(root, copy).Backups) != archive) throw new Conflict("登记目录已变化");
+        if (Path.Combine(root, PluginTools.WritableForConfig(root, copy).Backups) != archive) throw new Conflict(T("登记目录已变化"));
         return PluginTools.AcquireBusyLease(archive);
     }
     public string[] Groups(bool pending)
@@ -112,15 +112,15 @@ sealed class SaveStore
     // A preview binds the exact bytes that can subsequently be restored.
     public SavePlan Preview(string dir, bool pending, string? only = null)
     {
-        if (pending && only != null) throw new IOException("未完成事务必须整组处理。");
-        if (!Groups(pending).Contains(dir)) throw new IOException("备份状态已变 " + dir);
+        if (pending && only != null) throw new IOException(T("未完成事务必须整组处理。"));
+        if (!Groups(pending).Contains(dir)) throw new IOException(T("备份状态已变 ") + dir);
         using var input = Pin(Path.Combine(dir, pending ? "pending.json" : "saved.json"));
-        if (input.Length > 8192) throw new IOException("备份清单过大 " + dir);
+        if (input.Length > 8192) throw new IOException(T("备份清单过大 ") + dir);
         var journal = JsonSerializer.Deserialize<Journal>(input);
         var catalog = Catalog.Load();
         if (journal?.Files is not { Length: > 0 } || !journal.WithScenes || journal.EnginePath == null ||
             string.IsNullOrEmpty(journal.Engine))
-            throw new IOException("备份版本无法识别 " + dir);
+            throw new IOException(T("备份版本无法识别 ") + dir);
         var layout = Layout();
         var notices = new List<string>();
         string boundEngineHash = journal.Engine;
@@ -135,7 +135,7 @@ sealed class SaveStore
             else
             {
                 boundEngineHash = layout.State == "Current" ? (layout.Hash ?? "") : "";
-                notices.Add("提示：当前引擎状态与未完成保存记录不同，已按配置原件继续核对恢复。");
+                notices.Add(T("提示：当前引擎状态与未完成保存记录不同，已按配置原件继续核对恢复。"));
             }
         }
         else
@@ -145,12 +145,12 @@ sealed class SaveStore
                 boundEngineHash = layout.Hash;
                 using var engine = Pin(layout.RequireEngine(layout.Hash, layout.EnginePath), layout.Hash);
                 if (!StringComparer.OrdinalIgnoreCase.Equals(layout.Hash, journal.Engine))
-                    notices.Add("提示：该自动备份来自其他引擎版本，已按当前引擎校验恢复（恢复前会先备份当前文件）。");
+                    notices.Add(T("提示：该自动备份来自其他引擎版本，已按当前引擎校验恢复（恢复前会先备份当前文件）。"));
             }
             else
             {
                 boundEngineHash = "";
-                notices.Add("提示：当前引擎已撤回或版本未完全匹配，仍允许恢复个人 INI（恢复引擎或重启后生效）。");
+                notices.Add(T("提示：当前引擎已撤回或版本未完全匹配，仍允许恢复个人 INI（恢复引擎或重启后生效）。"));
             }
         }
         var files = new List<Replacement>();
@@ -158,7 +158,7 @@ sealed class SaveStore
         bool matchedSelected = false;
         static byte[] ReadBytes(FileStream stream)
         {
-            if (stream.Length > 4194304) throw new IOException("文件过大 " + stream.Name);
+            if (stream.Length > 4194304) throw new IOException(T("文件过大 ") + stream.Name);
             stream.Position = 0;
             var data = new byte[stream.Length];
             stream.ReadExactly(data);
@@ -167,14 +167,14 @@ sealed class SaveStore
         foreach (var e in journal.Files)
         {
             if (e == null || !seen.Add(e.Name) || !catalog.Files.Values.Any(s => s.Name == e.Name) ||
-                e.Old == null || e.New == null) throw new IOException("备份清单异常 " + dir);
+                e.Old == null || e.New == null) throw new IOException(T("备份清单异常 ") + dir);
             if (only != null && e.Name != only) continue;
             matchedSelected = true;
             using var original = Pin(Path.Combine(dir, e.Name), e.Old);
             string? scene = HashAt(Scene(dir, e.Name));
             if (scene != null && scene != e.Old)
-                throw new Conflict("现场原件与成组备份不一致，请人工核对 " + dir);
-            string relative = e.Relative ?? throw new IOException("缺少登记配置位置");
+                throw new Conflict(T("现场原件与成组备份不一致，请人工核对 ") + dir);
+            string relative = e.Relative ?? throw new IOException(T("缺少登记配置位置"));
             if (pending)
             {
                 using var live = Optional(CheckedTarget(layout, e.Name, relative, scene == e.Old));
@@ -185,8 +185,8 @@ sealed class SaveStore
                 }
                 string? hash = live == null ? null : Fingerprint(live);
                 if (hash == e.Old) continue;
-                if (scene == null) throw new Conflict("缺少现场原件 " + dir);
-                if (live == null || hash != e.New) throw new Conflict("检测到外部改写，保留原状 " + Target(relative) + "\n备份 " + dir);
+                if (scene == null) throw new Conflict(T("缺少现场原件 ") + dir);
+                if (live == null || hash != e.New) throw new Conflict(T("检测到外部改写，保留原状 ") + Target(relative) + T("\n备份 ") + dir);
                 files.Add(new(e.Name, ReadBytes(live), ReadBytes(original), Relative: relative));
             }
             else
@@ -195,18 +195,18 @@ sealed class SaveStore
                 using var live = Optional(CheckedTarget(layout, e.Name, targetRelative, missing: true));
                 if (live == null)
                 {
-                    notices.Add($"提示：{e.Name} 当前缺失，将直接从该备份补回。");
+                    notices.Add(T("提示：{0} 当前缺失，将直接从该备份补回。", e.Name));
                     files.Add(new(e.Name, [], ReadBytes(original), Missing: true, Relative: targetRelative));
                     continue;
                 }
                 string hash = Fingerprint(live);
                 if (hash == e.Old) continue;
                 if (hash != e.New)
-                    notices.Add($"提示：{e.Name} 相对该次保存已有后续保存或外部改写，确认恢复时会先自动备份当前现场再覆盖。");
+                    notices.Add(T("提示：{0} 相对该次保存已有后续保存或外部改写，确认恢复时会先自动备份当前现场再覆盖。", e.Name));
                 files.Add(new(e.Name, ReadBytes(live), ReadBytes(original), Relative: targetRelative));
             }
         }
-        if (only != null && !matchedSelected) throw new IOException("备份中没有所选配置。");
+        if (only != null && !matchedSelected) throw new IOException(T("备份中没有所选配置。"));
         string? notice = notices.Count > 0 ? string.Join("\n", notices) : null;
         return new(root, boundEngineHash, files.ToArray(), boundEnginePath, notice);
     }
@@ -242,17 +242,14 @@ sealed class SaveStore
             : null;
         if (!Catalog.Load().Files.Values.Any(s => s.Name == name) || preview.Root != root ||
             preview.Ini[name].Copies.Length != 0 || layout.Ini[name].Relative != preview.Ini[name].Relative)
-            throw new Conflict("配置位置变化");
+            throw new Conflict(T("配置位置变化"));
         string target = Target(layout.Ini[name].Relative);
         GuardWritePath(target);
-        if (PluginTools.LayoutItem(target,false)) throw new Conflict("配置已经存在 " + target);
-        using var stream = typeof(SaveStore).Assembly.GetManifestResourceStream(Path.GetFileNameWithoutExtension(name)+".default.ini")
-            ?? throw new IOException("缺少内嵌默认配置");
-        using var data = new MemoryStream();
-        stream.CopyTo(data);
+        if (PluginTools.LayoutItem(target,false)) throw new Conflict(T("配置已经存在 ") + target);
+        byte[] defaultBytes = L10n.ReadDefaultIniBytes(typeof(SaveStore).Assembly, name);
         Directory.CreateDirectory(Path.GetDirectoryName(target)!);
-        if (Layout().Ini[name].Relative != preview.Ini[name].Relative) throw new Conflict("目录变化");
-        FillMissing(target,data.ToArray());
+        if (Layout().Ini[name].Relative != preview.Ini[name].Relative) throw new Conflict(T("目录变化"));
+        FillMissing(target, defaultBytes);
     }
 
     internal static byte[]? VerifiedOriginal(string dir,string relative)
@@ -301,7 +298,7 @@ sealed class SaveStore
             bool invoked = false;
             try
             {
-                if (HashAt(scene) != null) throw new Conflict("现场备份已存在 " + scene);
+                if (HashAt(scene) != null) throw new Conflict(T("现场备份已存在 ") + scene);
                 using var destination = OpenChecked(path, old, FileShare.Read | FileShare.Delete);
                 using (OpenChecked(tmp, next, FileShare.Read)) { }
                 invoked = true;
@@ -315,7 +312,7 @@ sealed class SaveStore
                 string? live = HashAt(path);
                 string? displaced = HashAt(scene);
                 if (displaced != null && displaced != old)
-                    throw new Conflict("现场原件已变化，请人工核对 " + scene);
+                    throw new Conflict(T("现场原件已变化，请人工核对 ") + scene);
                 if (invoked && live == null && (displaced == old || (uint)ex.HResult is 0x80070498 or 0x80070499))
                 {
                     using var backup = Pin(Path.Combine(dir, file.Name), undo ? next : old);
@@ -323,12 +320,12 @@ sealed class SaveStore
                     if (undo) return;
                     throw;
                 }
-                if (live != old && live != next) throw new Conflict("目标已变化 " + path);
+                if (live != old && live != next) throw new Conflict(T("目标已变化 ") + path);
                 if (live == next && displaced == old && undo) return;
                 if (live != old || displaced != null || ex is not IOException io ||
                     !Busy(io) || attempt >= Retries)
-                    throw new IOException(FileAccessBoundary.FormatAccessFailure("替换配置文件", path, ex), ex);
-                if (HashAt(tmp) != next) throw new Conflict("临时文件已变化 " + tmp);
+                    throw new IOException(FileAccessBoundary.FormatAccessFailure(T("替换配置文件"), path, ex), ex);
+                if (HashAt(tmp) != next) throw new Conflict(T("临时文件已变化 ") + tmp);
                 Wait(attempt);
                 continue;
             }
@@ -373,7 +370,7 @@ sealed class SaveStore
                 using var backup = Pin(Path.Combine(dir, f.Name), f.Old);
                 GuardWritePath(Path.GetDirectoryName(Target(f.Target))!);
                 string? live = HashAt(Target(f.Target)), scene = HashAt(Scene(dir, f.Name));
-                if (scene != null && scene != f.Old) throw new Conflict("现场原件指纹不符 " + dir);
+                if (scene != null && scene != f.Old) throw new Conflict(T("现场原件指纹不符 ") + dir);
                 if (live == f.Old) continue;
                 if (live == null && scene == f.Old && (!recovery || f.Missing))
                 {
@@ -388,10 +385,10 @@ sealed class SaveStore
                         RemoveVerified(Target(f.Target), f.New);
                         continue;
                     }
-                    throw new Conflict("外部变更，保留现场 " + dir);
+                    throw new Conflict(T("外部变更，保留现场 ") + dir);
                 }
                 if (live != f.New || f.Missing || (!recovery && scene == null))
-                    throw new Conflict("外部变更或缺少替换证据，保留现场 " + dir);
+                    throw new Conflict(T("外部变更或缺少替换证据，保留现场 ") + dir);
                 string tmp = Temp();
                 try
                 {
@@ -413,7 +410,7 @@ sealed class SaveStore
         var current = Preview(dir, true);
         if (!current.Files.Select(f => (f.Name, f.Target, f.Old, f.New, f.Missing))
                 .SequenceEqual(preview.Files.Select(f => (f.Name, f.Target, f.Old, f.New, f.Missing))))
-            throw new Conflict("恢复预览已过期 " + dir);
+            throw new Conflict(T("恢复预览已过期 ") + dir);
         Rollback(dir, current.Files.Select(f => new Replacement(f.Name, f.After, f.Before, f.Missing, f.Target)), recovery: true);
         CleanStaged(dir);
         Finish(dir, "reverted");
@@ -478,7 +475,7 @@ sealed class SaveStore
             GuardWritePath(Target(f.Target));
             if (f.Missing)
             {
-                if (HashAt(Target(f.Target)) != null) throw new Conflict("目标文件已重新出现，请重新预览 " + Target(f.Target));
+                if (HashAt(Target(f.Target)) != null) throw new Conflict(T("目标文件已重新出现，请重新预览 ") + Target(f.Target));
             }
             else
             {
@@ -487,7 +484,7 @@ sealed class SaveStore
         }
         using var guard = Enter();
         RequireIdleLayout();
-        if (Groups(true).Length != 0) throw new IOException("先重新打开目录处理未完成保存 " + archive);
+        if (Groups(true).Length != 0) throw new IOException(T("先重新打开目录处理未完成保存 ") + archive);
         string dir = Path.Combine(archive, DateTime.UtcNow.ToString("yyyyMMdd-HHmmss-fffffff") + "-" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(dir);
         var temps = new List<string>();
@@ -554,7 +551,7 @@ sealed class SaveStore
                     {
                         if (f.Missing)
                         {
-                            if (HashAt(Target(f.Target)) != null) throw new Conflict("目标文件已变化 " + Target(f.Target));
+                            if (HashAt(Target(f.Target)) != null) throw new Conflict(T("目标文件已变化 ") + Target(f.Target));
                         }
                         else
                         {
@@ -565,10 +562,10 @@ sealed class SaveStore
                 }
                 catch (Exception failure)
                 {
-                    throw new IOException($"{ex.Message}\n未能完整回退，请检查备份 {dir}\n{failure.Message}", failure);
+                    throw new IOException(T("{0}\n未能完整回退，请检查备份 {1}\n{2}", ex.Message, dir, failure.Message), failure);
                 }
             }
-            throw new IOException($"{ex.Message}\n保存未完成，备份目录 {dir}", ex);
+            throw new IOException(T("{0}\n保存未完成，备份目录 {1}", ex.Message, dir), ex);
         }
         finally
         {
@@ -577,10 +574,10 @@ sealed class SaveStore
         try
         {
             var layout = Layout();
-            DifferenceResult = PluginTools.Differences(layout,Path.Combine(archive,"仅改动-" + Path.GetFileName(dir)),
+            DifferenceResult = PluginTools.Differences(layout,Path.Combine(archive,T("仅改动-") + Path.GetFileName(dir)),
                 layout.Ini.Keys.ToArray(),plan:plan);
         }
-        catch (Exception error) { DifferenceResult = "差异未完成，请重新导出 " + error.Message; }
+        catch (Exception error) { DifferenceResult = T("差异未完成，请重新导出 ") + error.Message; }
         RotateBackups(dir);
         return dir;
     }

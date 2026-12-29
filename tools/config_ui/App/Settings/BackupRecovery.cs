@@ -10,8 +10,8 @@ public partial class EraWindow
     {
         var activeCopy = copy;
         if (await GetTargetRootAsync() is not string bin) return;
-        StartSettingsBusyVisual("正在读取备份列表…");
-        Report("正在读取备份列表…", bin);
+        StartSettingsBusyVisual(T("正在读取备份列表…"));
+        Report(T("正在读取备份列表…"), bin);
         var list = await Task.Run(() => PluginTools.ListBackups(bin, activeCopy));
         StopSettingsBusyVisual();
         RenderBackups(bin, list);
@@ -19,15 +19,15 @@ public partial class EraWindow
 
     void RenderBackups(string bin, PluginTools.BackupRow[] rows)
     {
-        Report($"恢复备份 · {rows.Length} 份 · 最新在前", "暂无备份。可先点「备份配置」保存当前 INI。");
+        Report(T("恢复备份 · {0} 份 · 最新在前", rows.Length), T("暂无备份。可先点「备份配置」保存当前 INI。"));
         if (rows.Length == 0)
         {
             ShowSettingsDecor(SettingsDecorKind.BackupEmpty, lockBanner: true);
-            SetSettingsFlavor("暂无可用备份 · 可先点左侧「备份配置」保存当前 INI");
+            SetSettingsFlavor(T("暂无可用备份 · 可先点左侧「备份配置」保存当前 INI"));
             return;
         }
-        ShowSettingsDecor(SettingsDecorKind.BackupList, $"共找到 {rows.Length} 份可用备份，按本机时间从新到旧排列。", lockBanner: true);
-        SetSettingsFlavor($"已列出 {rows.Length} 份备份 · 点「全部」或单个 INI 预览恢复", "#7CD0CC");
+        ShowSettingsDecor(SettingsDecorKind.BackupList, T("共找到 {0} 份可用备份，按本机时间从新到旧排列。", rows.Length), lockBanner: true);
+        SetSettingsFlavor(T("已列出 {0} 份备份 · 点「全部」或单个 INI 预览恢复", rows.Length), "#7CD0CC");
         Diagnosis.Visibility = SettingsReport.Visibility = CopySettingsReportBtn.Visibility = Visibility.Collapsed;
         BackupScroll.Visibility = Visibility.Visible;
         BackupScroll.ScrollToTop();
@@ -49,10 +49,10 @@ public partial class EraWindow
         string cardBorder = sb ? "#313640" : ov ? "#4E1B1B" : tokyo ? "#23304F" : "#1E3034";
         string pillBg = sb ? "#1E222A" : ov ? "#2C0E0E" : tokyo ? "#18223A" : "#101C20";
 
-        var header = Txt("┏━ ◄◄ 备份磁带库 · 按时间倒序 ━━━━━━━━━━━━━━━━━━━━━━━━━━━", hdrCol, 12);
+        var header = Txt(T("┏━ ◄◄ 备份磁带库 · 按时间倒序 ━━━━━━━━━━━━━━━━━━━━━━━━━━━"), hdrCol, 12);
         header.Margin = new Thickness(0, 2, 0, 4);
         BackupRows.Children.Add(header);
-        var intro = Txt("  点「全部」或单个文件名预览差异，确认后先备份当前文件再恢复。", subCol, 12.5, wrap: true);
+        var intro = Txt(T("  点「全部」或单个文件名预览差异，确认后先备份当前文件再恢复。"), subCol, 12.5, wrap: true);
         intro.Margin = new Thickness(0, 0, 0, 6);
         BackupRows.Children.Add(intro);
 
@@ -66,7 +66,7 @@ public partial class EraWindow
             var cardStack = new StackPanel();
             var topRow = new DockPanel { Margin = new Thickness(0, 0, 0, 5) };
 
-            var fileCount = Txt($"共 {row.Files.Length} 份 INI", countCol, 11.5);
+            var fileCount = Txt(T("共 {0} 份 INI", row.Files.Length), countCol, 11.5);
             fileCount.VerticalAlignment = VerticalAlignment.Center;
             DockPanel.SetDock(fileCount, Dock.Right);
             topRow.Children.Add(fileCount);
@@ -145,40 +145,40 @@ public partial class EraWindow
     async Task PreviewBackup(string bin, string source, string? only)
     {
         var activeCopy = copy;
-        StartSettingsBusyVisual("正在核对备份清单与文件校验…");
-        Report("正在核对备份…", source);
+        StartSettingsBusyVisual(T("正在核对备份清单与文件校验…"));
+        Report(T("正在核对备份…"), source);
         var plan = await Task.Run(() => PluginTools.PreviewRestore(bin, source, only, activeCopy));
         StopSettingsBusyVisual();
         if (plan == null)
         {
-            string rescueNote = OverrideLocked ? "▲ 当前处于 [666] 救援模式：个人 INI 改动将于解除救援后生效。\n\n" : "";
+            string rescueNote = OverrideLocked ? T("▲ 当前处于 [666] 救援模式：个人 INI 改动将于解除救援后生效。\n\n") : "";
             ShowImport(await Task.Run(() => PluginTools.PreviewIni(bin, source, only == null ? null : [only], activeCopy)),
-                rescueNote + "备份缺少校验清单，仅按导入方式合并兼容的配置值，保留当前注释和其他键。\n\n");
+                rescueNote + T("备份缺少校验清单，仅按导入方式合并兼容的配置值，保留当前注释和其他键。\n\n"));
             BackToBackups.Visibility = Visibility.Visible;
             return;
         }
-        string scopeNote = activeCopy != null ? "\n◇ 目标为独立副本，恢复仅作用于当前副本，不影响真实游戏。" : "";
+        string scopeNote = activeCopy != null ? T("\n◇ 目标为独立副本，恢复仅作用于当前副本，不影响真实游戏。") : "";
         string noticeBlock = string.IsNullOrWhiteSpace(plan.Notice) ? "" : "\n\n" + plan.Notice;
-        string details = $"备份 {source}\n目标 {bin}{scopeNote}\n\n" +
+        string details = T("备份 {0}\n目标 {1}{2}\n\n", source, bin, scopeNote) +
             string.Join("\n", plan.Files.Select(f => f.Missing
-                ? $"{f.Target}    缺失 → {f.After.Length} 字节（将从备份补回）"
-                : $"{f.Target}    {f.Before.Length} → {f.After.Length} 字节")) +
+                ? T("{0}    缺失 → {1} 字节（将从备份补回）", f.Target, f.After.Length)
+                : T("{0}    {1} → {2} 字节", f.Target, f.Before.Length, f.After.Length))) +
             noticeBlock;
         if (plan.Files.Length == 0)
         {
-            Report("所选配置与备份一致", details);
-            ShowSettingsDecor(SettingsDecorKind.ImportSame, "所选文件与这份备份内容完全一致，无需恢复。", lockBanner: true);
-            SetSettingsFlavor("当前配置与备份一致，未做任何写入", CGreen);
+            Report(T("所选配置与备份一致"), details);
+            ShowSettingsDecor(SettingsDecorKind.ImportSame, T("所选文件与这份备份内容完全一致，无需恢复。"), lockBanner: true);
+            SetSettingsFlavor(T("当前配置与备份一致，未做任何写入"), CGreen);
             BackToBackups.Visibility = Visibility.Visible;
             return;
         }
-        Report("恢复预览 · 尚未写入", details + "\n\n确认后将先自动备份当前现场再恢复以上文件，其他 INI 保持不变。");
-        ShowSettingsDecor(SettingsDecorKind.ImportPreview, $"准备恢复 {plan.Files.Length} 份配置，确认后先备份当前文件再替换。",
-            lockBanner: true, pillText: "◄◄ 恢复预览", pillColor: "#7CD0CC");
-        SetSettingsFlavor($"恢复预览就绪：将替换 {plan.Files.Length} 份 INI（尚未写入）", "#7CD0CC");
+        Report(T("恢复预览 · 尚未写入"), details + T("\n\n确认后将先自动备份当前现场再恢复以上文件，其他 INI 保持不变。"));
+        ShowSettingsDecor(SettingsDecorKind.ImportPreview, T("准备恢复 {0} 份配置，确认后先备份当前文件再替换。", plan.Files.Length),
+            lockBanner: true, pillText: T("◄◄ 恢复预览"), pillColor: "#7CD0CC");
+        SetSettingsFlavor(T("恢复预览就绪：将替换 {0} 份 INI（尚未写入）", plan.Files.Length), "#7CD0CC");
         BackToBackups.Visibility = Visibility.Visible;
         pendingSave = plan;
-        ApplyImport.Content = "◄◄ [备份当前配置并恢复] ◄◄";
+        ApplyImport.Content = T("◄◄ [备份当前配置并恢复] ◄◄");
         ApplyImport.Visibility = Visibility.Visible;
     }
 }

@@ -8,11 +8,11 @@ using System.Windows.Media;
 
 public partial class EraWindow
 {
-    (string Label, string Color) IdleInfoStateTag() => StandbyLocked ? ("未识别", "#8C929C")
-        : OverrideLocked ? ("覆盖锁", CRed)
-        : PreviewWithoutPlugin ? ("预览", "#78CECE")
-        : DetailGeekTheme ? ("● 就绪", "#73E2B8")
-        : ("就绪", "#666666");
+    (string Label, string Color) IdleInfoStateTag() => StandbyLocked ? (T("未识别"), "#8C929C")
+        : OverrideLocked ? (T("覆盖锁"), CRed)
+        : PreviewWithoutPlugin ? (T("预览"), "#78CECE")
+        : DetailGeekTheme ? (T("● 就绪"), "#73E2B8")
+        : (T("就绪"), "#666666");
 
     void SetInfo(string title, string meta, string body, string? warn = null)
     {
@@ -45,7 +45,7 @@ public partial class EraWindow
             return;
         }
 
-        InfoStateTag.Text = "输出中";
+        InfoStateTag.Text = T("输出中");
         InfoStateTag.Foreground = Ink(DetailGeekTheme ? "#73E2B8" : CGoldDim);
         string text = body ?? "";
         int i = 0;
@@ -86,11 +86,11 @@ public partial class EraWindow
         try
         {
             Clipboard.SetText(text);
-            ShowCmdEcho($"[操作记录] 已复制全部 {opLogRecords.Count} 条记录到剪贴板。", CGreen);
+            ShowCmdEcho(T("[操作记录] 已复制全部 {0} 条记录到剪贴板。", opLogRecords.Count), CGreen);
         }
         catch (System.Runtime.InteropServices.ExternalException)
         {
-            ShowCmdEcho("[操作记录] 剪贴板忙，请稍后重试或点 ⟨导出⟩ 保存为文件。", COrange);
+            ShowCmdEcho(T("[操作记录] 剪贴板忙，请稍后重试或点 ⟨导出⟩ 保存为文件。"), COrange);
         }
     }
 
@@ -98,16 +98,16 @@ public partial class EraWindow
     {
         string text = FormatOpLogsText();
         if (string.IsNullOrEmpty(text)) return;
-        if (PickFolder("选择操作记录 TXT 导出目录") is not string folder) return;
+        if (PickFolder(T("选择操作记录 TXT 导出目录")) is not string folder) return;
         try
         {
-            string path = Path.Combine(folder, $"SRConfig_操作记录_{DateTime.Now:yyyyMMdd_HHmmss}.txt");
+            string path = Path.Combine(folder, T("SRConfig_操作记录_{0:yyyyMMdd_HHmmss}.txt", DateTime.Now));
             File.WriteAllText(path, text, new System.Text.UTF8Encoding(true));
-            ShowCmdEcho($"[操作记录] 已导出 {opLogRecords.Count} 条记录至 {path}", CGreen);
+            ShowCmdEcho(T("[操作记录] 已导出 {0} 条记录至 {1}", opLogRecords.Count, path), CGreen);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            ShowCmdEcho($"[操作记录] 导出失败：{ex.Message}", CRed);
+            ShowCmdEcho(T("[操作记录] 导出失败：{0}", ex.Message), CRed);
         }
     }
 
@@ -145,7 +145,7 @@ public partial class EraWindow
 
     void LogOp(string tag, string msg, string color = CGreen, string? sub = null)
     {
-        bool alertLike = color == COrange || color == CRed || tag is "锁定" or "拦截" or "只读" or "外部变更";
+        bool alertLike = color == COrange || color == CRed || Is(tag, "锁定") || Is(tag, "拦截") || Is(tag, "只读") || Is(tag, "外部变更");
         var box = new StackPanel();
         var head = new DockPanel { Margin = new Thickness(0, 0, 0, 3) };
 

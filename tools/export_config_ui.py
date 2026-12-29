@@ -3,7 +3,7 @@ import argparse
 import hashlib
 import json
 import os
-from gen_cfg import generate_header
+from gen_cfg import build_default_ini_bytes, generate_header
 from pathlib import Path
 
 from config_ui_builds import ALTERNATIVES, STANDALONE, conflict_binaries, current_binaries, identity
@@ -60,6 +60,8 @@ def configuration(defaults=None):
         meta = validate_schema(schema)
         if defaults is not None:
             _write_if_changed(defaults / Path(path).with_suffix(".default.ini"), generate_header(schema)[1])
+            _write_if_changed(defaults / Path(path).with_suffix(".en.default.ini"),
+                              build_default_ini_bytes(schema, lang="en", repo_root=ROOT))
         fields = {}
         for f in schema["fields"] + schema["groups"]:
             key = f.get("key", f.get("ini"))
@@ -136,8 +138,76 @@ def configuration(defaults=None):
     return files, cards
 
 
+def _norm_num_key(v: float) -> str:
+    if float(v).is_integer():
+        return str(int(round(v)))
+    return f"{float(v):g}"
+
+
+def export_en(files, cards):
+    card_keys = {(c["Section"], c["Key"]) for c in cards}
+    en_cards = {}
+    sec = None
+    for row in read_rows("en/pages.txt"):
+        if row.startswith("["):
+            sec = row[1:-1]
+            continue
+        k, title = (p.strip() for p in row.split(" | ", 1))
+        if (sec, k) not in card_keys or f"{sec}/{k}" in en_cards or not title:
+            raise ValueError(f"invalid or duplicate en/pages.txt entry: {sec}/{k}")
+        en_cards[f"{sec}/{k}"] = title
+    missing_cards = {f"{s}/{k}" for s, k in card_keys} - set(en_cards)
+    if missing_cards:
+        raise ValueError(f"missing en/pages.txt entries: {sorted(missing_cards)[:5]}")
+
+    en_fields = {}
+    sec = None
+    for row in read_rows("en/rules.txt"):
+        if row.startswith("["):
+            sec = row[1:-1]
+            continue
+        k, effect = (p.strip() for p in row.split(" | ", 1))
+        if sec not in files or k not in files[sec]["Fields"] or f"{sec}/{k}" in en_fields or not effect:
+            raise ValueError(f"invalid or duplicate en/rules.txt entry: {sec}/{k}")
+        en_fields[f"{sec}/{k}"] = dict(Effect=effect, Options={})
+    all_fields = {f"{s}/{k}" for s, f in files.items() for k in f["Fields"]}
+    missing_fields = all_fields - set(en_fields)
+    if missing_fields:
+        raise ValueError(f"missing en/rules.txt entries: {sorted(missing_fields)[:5]}")
+
+    expected_choice_keys = {k for f in files.values() for k, fld in f["Fields"].items() if fld["Options"]}
+    seen_choice_keys = set()
+    for row in read_rows("en/choices.txt"):
+        key, spec, search, hint = (p.strip() for p in row.split(" | "))
+        matches = [(s, f["Fields"][key]) for s, f in files.items() if key in f["Fields"]]
+        if len(matches) != 1 or key in seen_choice_keys:
+            raise ValueError(f"invalid or duplicate en/choices.txt entry: {key}")
+        sec, fld = matches[0]
+        seen_choice_keys.add(key)
+        opts = {}
+        for part in spec.split(";"):
+            part = part.strip()
+            if not part:
+                continue
+            v_str, label = (p.strip() for p in part.split("=", 1))
+            nk = _norm_num_key(float(v_str))
+            if nk in opts or not label:
+                raise ValueError(f"invalid en/choices.txt option for {key}: {part}")
+            opts[nk] = label
+        zh_nums = {_norm_num_key(v) for v in fld["Options"].values()}
+        if set(opts) != zh_nums:
+            raise ValueError(f"en/choices.txt values mismatch for {key}: expected {sorted(zh_nums)}, got {sorted(opts)}")
+        en_fields[f"{sec}/{key}"].update(Options=opts, Search=search, Hint=hint)
+    missing_choices = expected_choice_keys - seen_choice_keys
+    if missing_choices:
+        raise ValueError(f"missing en/choices.txt entries: {sorted(missing_choices)[:5]}")
+
+    return dict(Cards=en_cards, Fields=en_fields)
+
+
 def export(release=False, defaults=None):
     files, cards = configuration(defaults)
+    export_en(files, cards)  # validate parity on every export
     result = dict(Version=4, Files=files, Cards=cards, Contract=contract(files),
                   Current=dict(Build="", Sha256=""), Blocked=conflict_binaries(ROOT),
                   Standalone={}, ProxyHash="", Alternatives={},
@@ -172,5 +242,9 @@ if __name__ == "__main__":
     if args.engine:
         data = engine_source(contract(configuration()[0]), args.engine)
     else:
-        data = json.dumps(export(args.release, dest.parent), ensure_ascii=False)
+        payload = export(args.release, dest.parent)
+        data = json.dumps(payload, ensure_ascii=False)
+        en_payload = export_en(payload["Files"], payload["Cards"])
+        _write_if_changed(dest.parent / "catalog.en.json",
+                          json.dumps(en_payload, ensure_ascii=False).encode("utf-8"))
     _write_if_changed(dest, data.encode("utf-8"))

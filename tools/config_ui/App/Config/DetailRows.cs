@@ -51,7 +51,7 @@ public partial class EraWindow
         {
             if (locked) { DenyEdit(anchor ?? outer, $"[{row.Id:00}] {row.Title}"); return; }
             if (ActiveScope != null || !TryChange(v, n)) return;
-            LogOp("详细版", $"{row.Title} · {f.Key} → {ValueText(n)}", CGold);
+            LogOp(T("详细版"), $"{row.Title} · {f.Key} → {ValueText(n)}", CGold);
             Refresh();
             ShowInfo(row, v);
         }
@@ -62,25 +62,25 @@ public partial class EraWindow
         {
             if ((current != f.Default || v.NeedsRepair) && f.CanWriteRaw(f.Default))
             {
-                var defBtn = MakeBtn(v.NeedsRepair ? "[修复默认]" : "[恢复默认]", geek ? "#FAB387" : "#A8A8A8", () => SetVal(f.Default, outer), pad: new Thickness(3, 1, 3, 1));
+                var defBtn = MakeBtn(v.NeedsRepair ? T("[修复默认]") : T("[恢复默认]"), geek ? "#FAB387" : "#A8A8A8", () => SetVal(f.Default, outer), pad: new Thickness(3, 1, 3, 1));
                 defBtn.FontSize = 12;
                 defBtn.Margin = new Thickness(0, 1, 5, 1);
-                DescribeButton(defBtn, row, v, v.NeedsRepair ? "修正并恢复默认" : "恢复默认", f.Default);
+                DescribeButton(defBtn, row, v, v.NeedsRepair ? T("修正并恢复默认") : T("恢复默认"), f.Default);
                 right.Children.Add(defBtn);
             }
             if (v.Changed && f.CanWriteRaw(v.Opening))
             {
-                var openBtn = MakeBtn("[还原原值]", geek ? "#FAD975" : "#D8B060", () => SetVal(v.Opening, outer), pad: new Thickness(3, 1, 3, 1));
+                var openBtn = MakeBtn(T("[还原原值]"), geek ? "#FAD975" : "#D8B060", () => SetVal(v.Opening, outer), pad: new Thickness(3, 1, 3, 1));
                 openBtn.FontSize = 12;
                 openBtn.Margin = new Thickness(0, 1, 5, 1);
-                DescribeButton(openBtn, row, v, "还原打开时的值", v.Opening);
+                DescribeButton(openBtn, row, v, T("还原打开时的值"), v.Opening);
                 right.Children.Add(openBtn);
             }
         }
         if (main && BranchCount(row) > 0)
         {
             bool open = DetailOpen(row);
-            var fold = MakeBtn(open ? "[收起]" : $"[更多 {BranchCount(row)}]", sb ? "#828890" : (open ? (geek ? "#FAD975" : CGold) : (geek ? "#7AA2F7" : CBlue)), () => {
+            var fold = MakeBtn(open ? T("[收起]") : T("[更多 {0}]", BranchCount(row)), sb ? "#828890" : (open ? (geek ? "#FAD975" : CGold) : (geek ? "#7AA2F7" : CBlue)), () => {
                 DismissInlineEditor(commit: true, refresh: false);
                 if (detailFiltering || selectedGroup != null)
                 {
@@ -141,7 +141,7 @@ public partial class EraWindow
             head.Children.Add(idBtn);
 
             bool effOn = locked ? LockedValue(f) == 1 : row.On;
-            var nameStack = new StackPanel { Width = 152, VerticalAlignment = VerticalAlignment.Center };
+            var nameStack = new StackPanel { Width = L10n.IsChinese ? 152 : 186, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 6, 0) };
             var titleTxt = Txt(row.Title,
                 sb ? "#8C9098" : (ov ? "#B88888" : (modHighlight ? (geek ? "#FAD975" : CGold) : (marked ? (geek ? "#FAD975" : CGold) : (effOn ? (geek ? "#E6EEFF" : "#E4E4E4") : (geek ? "#6777A3" : "#929292"))))),
                 13.5, bold: !sb && (effOn || marked || modHighlight), wrap: true);
@@ -165,7 +165,7 @@ public partial class EraWindow
             trunk.VerticalAlignment = VerticalAlignment.Top;
             head.Children.Add(trunk);
 
-            var nameStack = new StackPanel { Width = 162, VerticalAlignment = VerticalAlignment.Center };
+            var nameStack = new StackPanel { Width = L10n.IsChinese ? 162 : 196, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 6, 0) };
             var nameTxt = Txt(SimpleName(v),
                 sb ? "#82868E" : (ov ? "#A87878" : (marked || isNonDefault ? (geek ? "#FAD975" : (marked ? CGold : "#E6E6E6")) : (waiting ? (geek ? "#6777A3" : "#747474") : (geek ? "#C4D0F2" : "#B8B8B8")))),
                 12.5, bold: marked || (geek && isNonDefault), wrap: true);
@@ -206,7 +206,7 @@ public partial class EraWindow
             bOn.Margin = new Thickness(0, 1, 6, 1);
             bOn.Tag = isMainSwitch ? (object)(isOn ? 1m : v) : (isOn ? 1m : v);
             MarkChoice(bOn, isOn);
-            DescribeButton(bOn, row, v, isOn ? "当前已" + onLabel : "改为" + onLabel, 1m);
+            DescribeButton(bOn, row, v, isOn ? T("当前已") + onLabel : T("改为") + onLabel, 1m);
 
             var bOff = MakeBtn($"[{offLabel}]", !isOn ? (geek ? "#FAB387" : "#D89858") : (geek ? "#58658A" : "#5C5C5C"), () => {
                 if (!isOn) return;
@@ -217,7 +217,7 @@ public partial class EraWindow
             bOff.Margin = new Thickness(0, 1, 6, 1);
             bOff.Tag = isMainSwitch ? (object)(!isOn ? 0m : v) : (!isOn ? 0m : v);
             MarkChoice(bOff, !isOn);
-            DescribeButton(bOff, row, v, !isOn ? "当前已" + offLabel : "改为" + offLabel, 0m);
+            DescribeButton(bOff, row, v, !isOn ? T("当前已") + offLabel : T("改为") + offLabel, 0m);
 
             var pair = new StackPanel { Orientation = Orientation.Horizontal, MinWidth = geek ? 168 : 0 };
             pair.Children.Add(bOn);
@@ -227,16 +227,16 @@ public partial class EraWindow
 
         if (!locked && v.CanAppend && !v.Append && f.CanWrite(f.Default))
         {
-            bodyWrap.Children.Add(MakeBtn("[补入默认值]", CGold, () => {
+            bodyWrap.Children.Add(MakeBtn(T("[补入默认值]"), CGold, () => {
                 if (ConfigLocked || ActiveScope != null) return;
                 draft.Set(v, f.Default, true);
-                LogOp("补入", $"{v.Source} · {f.Key} → {ValueText(f.Default)}", CGold);
+                LogOp(T("补入"), $"{v.Source} · {f.Key} → {ValueText(f.Default)}", CGold);
                 Refresh();
             }));
         }
         else if (locked || !(v.Available || v.Append))
         {
-            var lockBtn = MakeBtn($"[{ValueText(current)} · {(sb ? "待启动" : ForcedOff(f) ? "改动 · 强制关闭" : ov ? "锁定" : "只读")}]",
+            var lockBtn = MakeBtn($"[{ValueText(current)} · {(sb ? T("待启动") : ForcedOff(f) ? T("改动 · 强制关闭") : ov ? T("锁定") : T("只读"))}]",
                 sb ? "#828890" : (ov ? "#C87878" : COrange),
                 () => { if (locked) DenyEdit(outer, $"[{row.Id:00}] {row.Title}"); },
                 sb ? "#1C1F24" : (ov ? "#2A0C0C" : "Transparent"),
@@ -265,8 +265,9 @@ public partial class EraWindow
         }
         else if (f.Unit == "枚举" || f.Allowed.Length > 0)
         {
-            foreach (var (name, n) in f.Options)
+            foreach (var (zhName, n) in f.Options)
             {
+                string name = f.OptionLabel(n, zhName);
                 bool hit = n == current;
                 var optBtn = MakeBtn($"[{name}]", hit ? (geek ? "#FAD975" : CGold) : (geek ? "#6777A3" : "#6E6E6E"), () => SetVal(n, outer),
                     hit ? (geek ? "#221D12" : CGoldBg) : "Transparent", new Thickness(3, 1, 3, 1));
@@ -286,7 +287,7 @@ public partial class EraWindow
             edit.Tag = v;
             edit.FontSize = 12.5;
             if (geek) edit.FontWeight = FontWeights.Bold;
-            DescribeButton(edit, row, v, "精确输入", current);
+            DescribeButton(edit, row, v, T("精确输入"), current);
             edit.Click += (_, _) => { if (CanInvoke(edit)) EditNumber(row, v, edit); };
 
             if (geek)
@@ -311,7 +312,7 @@ public partial class EraWindow
         // Compact inline default & delta tags（原键已移至左侧中文下方占 1/3 高度，右区更清爽）
         if (!main && f.Kind != "bool")
         {
-            bodyWrap.Children.Add(Txt((geek ? "" : "  ") + $"默认 {ValueText(f.Default)}",
+            bodyWrap.Children.Add(Txt((geek ? "" : "  ") + T("默认 {0}", ValueText(f.Default)),
                 geek ? (isNonDefault ? "#8FA0CC" : "#6777A3") : (isNonDefault ? "#A4A4A4" : "#666666"), 11.5));
             if (geek && isNonDefault && f.Allowed.Length == 0)
             {
@@ -332,19 +333,19 @@ public partial class EraWindow
         if (modHighlight)
             hintWrap.Children.Add(Txt("  · " + SpecialModHighlightBadge, geek ? "#FAD975" : CGold, 11.5, bold: true));
         if (StandardRescue.Terrain(f.Key))
-            hintWrap.Children.Add(Txt(ov ? "  · 救援模式已暂停" : LocalGateBlocked ? "  · 监测已关闭" : "  · 联机可能影响存档",
+            hintWrap.Children.Add(Txt(ov ? T("  · 救援模式已暂停") : LocalGateBlocked ? T("  · 监测已关闭") : T("  · 联机可能影响存档"),
                 LocalGateBlocked ? COrange : (geek ? "#CBA6F7" : "#78A8B0"), 11.5));
         if (waiting)
-            hintWrap.Children.Add(Txt("  · 本组关闭 · 待启用", geek ? "#FAB387" : "#B88848", 11.5));
-        else if (v.Append) hintWrap.Children.Add(Txt("  · 待补入", CGold, 11.5));
+            hintWrap.Children.Add(Txt(T("  · 本组关闭 · 待启用"), geek ? "#FAB387" : "#B88848", 11.5));
+        else if (v.Append) hintWrap.Children.Add(Txt(T("  · 待补入"), CGold, 11.5));
         else if (!locked && v.Lock != null)
-            hintWrap.Children.Add(Txt($"  · 只读：{v.Lock}", geek ? "#FAB387" : COrange, 11.5));
+            hintWrap.Children.Add(Txt(T("  · 只读：{0}", v.Lock), geek ? "#FAB387" : COrange, 11.5));
         else if (!locked && v.OutOfRange)
-            hintWrap.Children.Add(Txt("  · ⚠ 超出推荐范围", geek ? "#FAB387" : COrange, 11.5));
+            hintWrap.Children.Add(Txt(T("  · ⚠ 超出推荐范围"), geek ? "#FAB387" : COrange, 11.5));
         else if (!locked && v.Warning != null)
             hintWrap.Children.Add(Txt($"  · ⚠ {v.Warning}", geek ? "#FAB387" : COrange, 11.5, wrap: true));
         if (ov && ForcedOff(f))
-            hintWrap.Children.Add(Txt("  · 救援临时暂停（可改个人 INI）", "#E89888", 11.5));
+            hintWrap.Children.Add(Txt(T("  · 救援临时暂停（可改个人 INI）"), "#E89888", 11.5));
         if (PossibleConflictInline(v) is { } conflict)
             hintWrap.Children.Add(Txt("  · " + conflict, geek ? "#E8C060" : "#C8A85A", 11.5, wrap: true));
 
@@ -364,8 +365,8 @@ public partial class EraWindow
         {
             string trunkChar = main ? "  │  " : (isLast ? "     " : "  │  ");
             string trunkCol = sb ? "#3E424A" : (ov ? "#522020" : (geek ? "#3B4C73" : "#4A4A4A"));
-            string state = locked ? (sb ? "未识别" : "救援锁定") : (v.Lock ?? (waiting ? "待启用" : ""));
-            string metaHead = $"{v.Schema.Section} · 键 {f.Key} · 当前 {ValueText(current)} · 默认 {ValueText(f.Default)} · 范围 {LimitsText(f)} · ";
+            string state = locked ? (sb ? T("未识别") : T("救援锁定")) : (v.Lock ?? (waiting ? T("待启用") : ""));
+            string metaHead = T("{0} · 键 {1} · 当前 {2} · 默认 {3} · 范围 {4} · ", v.Schema.Section, f.Key, ValueText(current), ValueText(f.Default), LimitsText(f));
 
             void AddDetailSubElement(UIElement content)
             {
@@ -385,7 +386,7 @@ public partial class EraWindow
             if (state != "") metaTb.Inlines.Add(new System.Windows.Documents.Run($" · {state}") { Foreground = Ink(geek ? "#FAB387" : COrange) });
             AddDetailSubElement(metaTb);
 
-            string desc = f.Hint ?? f.Effect;
+            string desc = f.DisplayHint ?? f.DisplayEffect;
             if (!string.IsNullOrWhiteSpace(desc))
                 AddDetailSubElement(Txt(desc, geek ? "#8FA0CC" : "#A0A0A0", 12, wrap: true));
         }

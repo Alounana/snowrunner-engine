@@ -51,17 +51,17 @@ public partial class EraWindow
         lastNotice = null;
         followMonitor = true;
         incident = null;
-        reading = new("等待检测", "待确认", "");
-        captureStatus = "启动游戏后可在这里抓拍黑匣子快照，或立即重载配置（等同游戏内 Ctrl+F9）。";
+        reading = new(T("等待检测"), T("待确认"), "");
+        captureStatus = T("启动游戏后可在这里抓拍黑匣子快照，或立即重载配置（等同游戏内 Ctrl+F9）。");
         if (!EditingCopy)
-            RecordMonitor("监测", !monitorStarted && Environment.GetCommandLineArgs().Contains("--standby")
-                ? "待机模式 · 后台监测未启动" : "等待检测游戏与插件状态", CBlue);
+            RecordMonitor(T("监测"), !monitorStarted && Environment.GetCommandLineArgs().Contains("--standby")
+                ? T("待机模式 · 后台监测未启动") : T("等待检测游戏与插件状态"), CBlue);
         syncMonitorHistoryMeta?.Invoke();
     }
 
     // Elapsed seconds change every poll during a stall. Keep the latest duration on the same row.
     static string StableNotice(PluginTools.Observation value) => value.Stalled
-        ? Regex.Replace(value.Notice, @"^窗口已连续 \d+ 秒", "窗口持续") : value.Notice;
+        ? Regex.Replace(value.Notice, T(@"^窗口已连续 \d+ 秒"), T("窗口持续")) : value.Notice;
 
     void ObserveChange(PluginTools.Observation next) => ObserveChange(reading, next);
 
@@ -75,11 +75,11 @@ public partial class EraWindow
             lastNotice.Text = next.Notice;
             return;
         }
-        string tag = next.Alert ? "退出提醒" : next.Stalled ? "响应异常" :
-            next.Game == "已退出" ? "游戏退出" : prior.Stalled && next.Game == "运行中" ? "恢复响应" : "状态";
-        string color = next.Alert ? CRed : next.Stalled || next.Game == "无法确认" ? COrange :
+        string tag = next.Alert ? T("退出提醒") : next.Stalled ? T("响应异常") :
+            Is(next.Game, "已退出") ? T("游戏退出") : prior.Stalled && Is(next.Game, "运行中") ? T("恢复响应") : T("状态");
+        string color = next.Alert ? CRed : next.Stalled || Is(next.Game, "无法确认") ? COrange :
             next.Running ? CGreen : CBlue;
-        lastNotice = RecordMonitor(tag, $"游戏 · {next.Game}    插件 · {next.Engine}", color, next.Notice);
+        lastNotice = RecordMonitor(tag, T("游戏 · {0}    插件 · {1}", next.Game, next.Engine), color, next.Notice);
     }
 
     void StyleMonitorEntry(MonitorEntryChrome c, MagiMode mode)
@@ -124,11 +124,11 @@ public partial class EraWindow
         try
         {
             Clipboard.SetText(text);
-            RecordMonitor("复制", $"已复制全部 {monitorLogRecords.Count} 条运行记录到剪贴板", CGreen);
+            RecordMonitor(T("复制"), T("已复制全部 {0} 条运行记录到剪贴板", monitorLogRecords.Count), CGreen);
         }
         catch (System.Runtime.InteropServices.ExternalException)
         {
-            RecordMonitor("提示", "剪贴板忙，可点 ⟨导出⟩ 保存为文本文件", COrange);
+            RecordMonitor(T("提示"), T("剪贴板忙，可点 ⟨导出⟩ 保存为文本文件"), COrange);
         }
     }
 
@@ -136,22 +136,22 @@ public partial class EraWindow
     {
         string text = FormatMonitorLogsText();
         if (string.IsNullOrEmpty(text)) return;
-        if (PickFolder("选择运行监测记录 TXT 导出目录") is not string folder) return;
+        if (PickFolder(T("选择运行监测记录 TXT 导出目录")) is not string folder) return;
         try
         {
-            string path = System.IO.Path.Combine(folder, $"SRConfig_运行记录_{DateTime.Now:yyyyMMdd_HHmmss}.txt");
+            string path = System.IO.Path.Combine(folder, T("SRConfig_运行记录_{0:yyyyMMdd_HHmmss}.txt", DateTime.Now));
             System.IO.File.WriteAllText(path, text, new System.Text.UTF8Encoding(true));
-            RecordMonitor("导出", $"已导出 {monitorLogRecords.Count} 条运行记录", CGreen, path);
+            RecordMonitor(T("导出"), T("已导出 {0} 条运行记录", monitorLogRecords.Count), CGreen, path);
         }
         catch (Exception ex) when (ex is System.IO.IOException or UnauthorizedAccessException)
         {
-            RecordMonitor("导出失败", ex.Message, CRed);
+            RecordMonitor(T("导出失败"), ex.Message, CRed);
         }
     }
 
     TextBlock? RecordMonitor(string tag, string summary, string color, string? detail = null)
     {
-        bool alertLike = color == COrange || color == CRed || tag is "响应异常" or "退出提醒";
+        bool alertLike = color == COrange || color == CRed || Is(tag, "响应异常") || Is(tag, "退出提醒");
         var stack = new StackPanel();
 
         var top = new DockPanel { Margin = new Thickness(0, 0, 0, 4) };
@@ -176,14 +176,14 @@ public partial class EraWindow
         body.LineHeight = 20;
         const string splitMark = "    插件 · ";
         int splitIdx = summary.IndexOf(splitMark, StringComparison.Ordinal);
-        if (summary.StartsWith("游戏 · ", StringComparison.Ordinal) && splitIdx > 0)
+        if (summary.StartsWith(T("游戏 · "), StringComparison.Ordinal) && splitIdx > 0)
         {
             string gameVal = summary[5..splitIdx];
             string engVal = summary[(splitIdx + splitMark.Length)..];
-            body.Inlines.Add(new Run("游戏 ") { Foreground = Ink("#7E8E98"), FontSize = 12 });
+            body.Inlines.Add(new Run(T("游戏 ")) { Foreground = Ink("#7E8E98"), FontSize = 12 });
             body.Inlines.Add(new Run(gameVal) { FontWeight = FontWeights.SemiBold });
             body.Inlines.Add(new Run("   │   ") { Foreground = Ink("#46525C"), FontSize = 12 });
-            body.Inlines.Add(new Run("插件 ") { Foreground = Ink("#7E8E98"), FontSize = 12 });
+            body.Inlines.Add(new Run(T("插件 ")) { Foreground = Ink("#7E8E98"), FontSize = 12 });
             body.Inlines.Add(new Run(engVal) { FontWeight = FontWeights.SemiBold });
         }
         else

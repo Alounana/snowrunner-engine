@@ -15,11 +15,11 @@ internal static partial class PluginTools
     static EngineContract InstalledContract(string bin, PluginLayout layout)
     {
         var path = Path.Combine(bin,layout.Engine!);
-        return EngineContract.Read(path,Digest(path)) ?? throw new IOException("无法核对当前引擎构建");
+        return EngineContract.Read(path,Digest(path)) ?? throw new IOException(T("无法核对当前引擎构建"));
     }
 
     static string InstalledBuild(string bin, PluginLayout layout) =>
-        InstalledContract(bin, layout).Build ?? throw new IOException("无法核对当前引擎构建");
+        InstalledContract(bin, layout).Build ?? throw new IOException(T("无法核对当前引擎构建"));
 
     internal static string LastAttempt(string bin, PluginLayout layout)
     {
@@ -65,14 +65,14 @@ internal static partial class PluginTools
                     if (i == 0 && kind == "start") { started = true; if (!string.IsNullOrEmpty(rowBuild)) observedBuild = rowBuild; }
                     if (kind == "engine_path") bound = true;
                     if (kind is "initialized" or "skipped")
-                        states[detail] = kind == "initialized" ? "已初始化" : value switch { 0=>"初始化失败或未提交", 2=>"配置关闭或已有静态补丁", _=>"未提交，状态码 " + value };
-                    if (started && bound && kind == "abort") return $"本局 {session} 初始化中止 · {detail}";
+                        states[detail] = kind == "initialized" ? T("已初始化") : value switch { 0=>T("初始化失败或未提交"), 2=>T("配置关闭或已有静态补丁"), _=>T("未提交，状态码 ") + value };
+                    if (started && bound && kind == "abort") return T("本局 {0} 初始化中止 · {1}", session, detail);
                     if (started && bound && kind == "ready" && states.Count == value)
                     {
                         string diff = !string.IsNullOrEmpty(build) && !string.IsNullOrEmpty(observedBuild) && !Names.Equals(build, observedBuild)
-                            ? $"（与磁盘 {build} 不同）" : "";
-                        return $"引擎已响应 · {session} · {observedBuild}{diff} · {layout.Engine}\n" +
-                            string.Join("\n",states.Select(p=>p.Key+" · "+p.Value)) + "\n初始化记录不能证明玩法效果。";
+                            ? T("（与磁盘 {0} 不同）", build) : "";
+                        return T("引擎已响应 · {0} · {1}{2} · {3}\n", session, observedBuild, diff, layout.Engine) +
+                            string.Join("\n",states.Select(p=>p.Key+" · "+p.Value)) + T("\n初始化记录不能证明玩法效果。");
                     }
                 }
             }
@@ -107,7 +107,7 @@ internal static partial class PluginTools
                     Regex.IsMatch(detail,@"^\d{6}_MANUAL_F12(?:_\d+)?\.log\z")) {
                     string file = Path.Combine(dir,detail);
                     if (!before.Contains(file) && LayoutItem(file,false) && new FileInfo(file).Length>0)
-                        return $"发现本局手动快照 #{id}  {detail}";
+                        return T("发现本局手动快照 #{0}  {1}", id, detail);
                 }
             } catch (JsonException) when (i > 0 && reader.Peek() == -1) {
                 break;
@@ -167,7 +167,7 @@ internal static partial class PluginTools
     static string SafeReport(string bin, string text)
     {
         text = text.Replace(bin,"<Bin>",StringComparison.OrdinalIgnoreCase);
-        return Regex.Replace(text,@"(?:[A-Za-z]:[\\/]|\\\\)[^\r\n]*","<本机路径>");
+        return Regex.Replace(text,@"(?:[A-Za-z]:[\\/]|\\\\)[^\r\n]*",T("<本机路径>"));
     }
 
     static string WriteReport(string bin,string home,string kind,string detail,Round? round=null)
@@ -179,7 +179,7 @@ internal static partial class PluginTools
         var bytes = JsonSerializer.SerializeToUtf8Bytes(new {
             format=1, operation=kind, time=DateTimeOffset.Now, detail=SafeReport(bin,detail), round
         });
-        if (bytes.Length > 65536) throw new IOException("报告过长，请缩短描述");
+        if (bytes.Length > 65536) throw new IOException(T("报告过长，请缩短描述"));
         Persist(Path.Combine(dir,name),bytes);
         return name;
     }
@@ -190,28 +190,28 @@ internal static partial class PluginTools
         string text = SafeReport(bin,result.Summary+"\n"+result.Detail);
         try {
             var layout = ResolveLayout(bin, copy);
-            if (layout.Status.StartsWith("卸载")) return result;
+            if (layout.Status.StartsWith(T("卸载"))) return result;
             string name = WriteReport(bin,layout.Data,"environment",text);
-            return result with { Detail=result.Detail+"\n已保存到 Diagnostics\\"+name };
+            return result with { Detail=result.Detail+T("\n已保存到 Diagnostics\\")+name };
         } catch (Exception) {
-            return result with { Detail=result.Detail+"\n未能自动保存到 Diagnostics，可点「导出诊断记录」另存 TXT。以下为反馈摘要\n"+text };
+            return result with { Detail=result.Detail+T("\n未能自动保存到 Diagnostics，可点「导出诊断记录」另存 TXT。以下为反馈摘要\n")+text };
         }
     }
 
     internal static string CompareRounds(IEnumerable<Round> source)
     {
-        var lines = new List<string> { "场景 / 配置 / 身份 | 启用组合 | 复现/尝试 | 局次 | 对照条件 | 人工结论" };
+        var lines = new List<string> { T("场景 / 配置 / 身份 | 启用组合 | 复现/尝试 | 局次 | 对照条件 | 人工结论") };
         Round? first = null;
         foreach (var r in source) {
             first ??= r;
             var flags = new List<string>();
-            if (r.HostLost || first.HostLost) flags.Add("共享宿主失效，对照无效");
+            if (r.HostLost || first.HostLost) flags.Add(T("共享宿主失效，对照无效"));
             if (r.Scene != first.Scene || r.Config != first.Config || r.Role != first.Role || r.Action != first.Action)
-                flags.Add("场景、配置、身份或操作有变化");
+                flags.Add(T("场景、配置、身份或操作有变化"));
             if (r.Attempts <= 0 || new[]{r.Session,r.Scene,r.Config,r.Combination,r.Role}.Any(string.IsNullOrWhiteSpace))
-                flags.Add("证据不足");
+                flags.Add(T("证据不足"));
             lines.Add($"{r.Scene} / {r.Config} / {r.Role} | {r.Combination} | {r.Reproduced}/{r.Attempts} | {r.Session} | " +
-                (flags.Count == 0 ? "待人工复核" : string.Join("，",flags)) + " | " + r.Conclusion);
+                (flags.Count == 0 ? T("待人工复核") : string.Join("，",flags)) + " | " + r.Conclusion);
         }
         return string.Join("\n",lines);
     }
@@ -219,12 +219,12 @@ internal static partial class PluginTools
     internal static string RecordRound(string bin,Round round,ConfigCopy? copy=null)
     {
         if (round.Attempts < 0 || round.Reproduced < 0 || round.Reproduced > round.Attempts)
-            throw new IOException("复现次数必须在 0 和尝试次数之间。");
+            throw new IOException(T("复现次数必须在 0 和尝试次数之间。"));
         var layout = ResolveLayout(bin, copy);
-        if (layout.Status.StartsWith("卸载")) throw new IOException(layout.Status);
+        if (layout.Status.StartsWith(T("卸载"))) throw new IOException(layout.Status);
         if (round.Session.Length > 0 && round.Session != LastAttempt(bin,layout))
-            throw new IOException("观测局次发生变化，请重新核对。");
-        string name = WriteReport(bin,layout.Data,"round","玩家填写，未自动归因",round);
+            throw new IOException(T("观测局次发生变化，请重新核对。"));
+        string name = WriteReport(bin,layout.Data,"round",T("玩家填写，未自动归因"),round);
         var rounds = new List<Round>();
         string dir = Path.Combine(bin,layout.Diagnostics);
         foreach (var path in Directory.EnumerateFiles(dir,"round-*.json").OrderDescending().Take(20).Reverse()) {
@@ -234,6 +234,6 @@ internal static partial class PluginTools
                 if (doc.RootElement.GetProperty("round").Deserialize<Round>() is Round r) rounds.Add(r);
             } catch (Exception) { continue; }
         }
-        return "已记录 " + name + "，最近 20 轮按首行比较。打包前请检查隐私。\n" + CompareRounds(rounds);
+        return T("已记录 ") + name + T("，最近 20 轮按首行比较。打包前请检查隐私。\n") + CompareRounds(rounds);
     }
 }

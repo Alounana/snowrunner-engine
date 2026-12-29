@@ -146,8 +146,8 @@ internal sealed class WorkspaceController : IDisposable
             }
 
             string reason = bins.Length == 0
-                ? "未自动找到 SnowRunner 游戏目录"
-                : $"检测到 {bins.Length} 个游戏目录，请到设置终端快捷切换";
+                ? T("未自动找到 SnowRunner 游戏目录")
+                : T("检测到 {0} 个游戏目录，请到设置终端快捷切换", bins.Length);
             Session.SetPluginDetectedState(false, reason);
             return new StartupDetectOutcome(true, false, null, reason);
         }
@@ -160,7 +160,7 @@ internal sealed class WorkspaceController : IDisposable
             if (Coordinator.IsCurrent(startEpoch) && !Session.EditingCopy &&
                 !Coordinator.IsWriteActive(WriteOperationKind.SettingsMaintenance) && Session.GameBin == null)
             {
-                string reason = string.IsNullOrWhiteSpace(ex.Message) ? "检测插件目录时发生异常" : ex.Message;
+                string reason = string.IsNullOrWhiteSpace(ex.Message) ? T("检测插件目录时发生异常") : ex.Message;
                 Session.SetPluginDetectedState(false, reason);
                 return new StartupDetectOutcome(true, false, null, reason);
             }
@@ -174,7 +174,7 @@ internal sealed class WorkspaceController : IDisposable
             return new LiveLoadOutcome(LiveLoadStatus.Skipped);
         try
         {
-            if (bin == null) throw new IOException("请指定游戏目录。");
+            if (bin == null) throw new IOException(T("请指定游戏目录。"));
             var next = Host.OpenLiveDraft(bin);
             RescueView? rescue = null;
             Dictionary<(string, string), decimal>? trial = null;
@@ -204,7 +204,7 @@ internal sealed class WorkspaceController : IDisposable
         long capturedEpoch = Coordinator.Epoch;
         try
         {
-            if (bin == null) throw new IOException("请指定游戏目录。");
+            if (bin == null) throw new IOException(T("请指定游戏目录。"));
             var (next, rescue, trial) = await Task.Run(() =>
             {
                 var d = Host.OpenLiveDraft(bin);
@@ -249,18 +249,18 @@ internal sealed class WorkspaceController : IDisposable
         Dictionary<(string, string), decimal>? trial)
     {
         if (next.Version == null)
-            throw new IOException("未能读取目标目录配置布局，请在设置终端检查目录或安装状态。");
+            throw new IOException(T("未能读取目标目录配置布局，请在设置终端检查目录或安装状态。"));
 
         if (next.Version.Layout.State == "Withdrawn")
         {
             Session.BindDraft(next);
-            Session.EngineNotice = next.Version.VersionNotice ?? "当前引擎已撤回：仍可编辑并保存个人 INI，恢复引擎后生效。";
+            Session.EngineNotice = next.Version.VersionNotice ?? T("当前引擎已撤回：仍可编辑并保存个人 INI，恢复引擎后生效。");
             Session.SetPluginDetectedState(true);
             return new LiveLoadOutcome(
                 LiveLoadStatus.Withdrawn,
                 Bin: bin,
                 Draft: next,
-                Message: "引擎已撤回（仍可编辑并保存个人 INI，可在设置页恢复引擎）",
+                Message: T("引擎已撤回（仍可编辑并保存个人 INI，可在设置页恢复引擎）"),
                 LayoutDescription: next.Version.Layout.Description,
                 LockedCount: next.Values.Values.Count(v => !v.Available));
         }
@@ -268,7 +268,7 @@ internal sealed class WorkspaceController : IDisposable
         if (next.Version.EngineState != "Current" || next.Version.Layout.State != "Current")
         {
             Session.BindDraft(next);
-            Session.EngineNotice = next.Version.VersionNotice ?? "未识别完全匹配的引擎版本：仍可编辑并保存个人 INI，保存后请核对兼容性。";
+            Session.EngineNotice = next.Version.VersionNotice ?? T("未识别完全匹配的引擎版本：仍可编辑并保存个人 INI，保存后请核对兼容性。");
             Session.SetPluginDetectedState(true);
             return new LiveLoadOutcome(
                 LiveLoadStatus.Loaded,
@@ -329,7 +329,7 @@ internal sealed class WorkspaceController : IDisposable
         }
         catch (Exception ex)
         {
-            info = "现场核对失败 · " + ex.Message;
+            info = T("现场核对失败 · ") + ex.Message;
         }
 
         if (!sceneValid || !view.Release)
@@ -476,17 +476,17 @@ internal sealed class WorkspaceController : IDisposable
             Session.TestCautious = !Session.TestCautious;
             Session.NotifyChanged();
             string msg = Session.TestCautious
-                ? "保守功能配置 → 开启（仅保留基础物理与常用辅助，当场生效）"
-                : "保守功能配置 → 关闭（恢复标准救援，当场生效）";
+                ? T("保守功能配置 → 开启（仅保留基础物理与常用辅助，当场生效）")
+                : T("保守功能配置 → 关闭（恢复标准救援，当场生效）");
             return new RescueToggleOutcome(true, false, true, Session.TestCautious, msg);
         }
 
         if (!Session.Live || Session.Draft.Version == null || Session.RescueState == null)
-            return new RescueToggleOutcome(false, false, false, false, "", BlockReason: "当前未接入可用目录，无法写入救援策略。");
+            return new RescueToggleOutcome(false, false, false, false, "", BlockReason: T("当前未接入可用目录，无法写入救援策略。"));
         if (Session.RescueState.Conflict != "")
             return new RescueToggleOutcome(false, false, false, false, "", BlockReason: Session.RescueState.Report);
         if (Session.RescueState.Interrupted)
-            return new RescueToggleOutcome(false, false, false, false, "", BlockReason: "上次救援切换被中断，请先打开 [666] 续办。");
+            return new RescueToggleOutcome(false, false, false, false, "", BlockReason: T("上次救援切换被中断，请先打开 [666] 续办。"));
 
         if (!Coordinator.TryBeginWrite(WriteOperationKind.RescueCautiousSwitch, out var lease) || lease == null)
             return new RescueToggleOutcome(false, false, false, false, "");
@@ -507,13 +507,13 @@ internal sealed class WorkspaceController : IDisposable
                     var current = Host.InspectRescue(bin, activeCopy);
                     var p = activeCopy != null ? GamePhase.BeforeLaunch : Host.GetRescuePhase(seen);
                     if (current.Conflict != "") return (current, p, current.Report, (PluginTools.LiveRescueSyncResult?)null);
-                    if (current.Interrupted) return (current, p, "上次救援切换被中断，请先打开 [666] 续办。", (PluginTools.LiveRescueSyncResult?)null);
+                    if (current.Interrupted) return (current, p, T("上次救援切换被中断，请先打开 [666] 续办。"), (PluginTools.LiveRescueSyncResult?)null);
                     if (!current.Allows(RescueAction.Release, p))
-                        return (current, p, "当前救援阶段不支持切换模式，请打开 [666] 核对。", (PluginTools.LiveRescueSyncResult?)null);
+                        return (current, p, T("当前救援阶段不支持切换模式，请打开 [666] 核对。"), (PluginTools.LiveRescueSyncResult?)null);
                     var opts = Host.PreviewModes(bin, current, out string msg, activeCopy);
                     var choice = opts.FirstOrDefault(x => x.Policy == targetPolicy);
                     if (choice == null)
-                        return (current, p, string.IsNullOrWhiteSpace(msg) ? "当前状态暂不支持切换该模式。" : msg, (PluginTools.LiveRescueSyncResult?)null);
+                        return (current, p, string.IsNullOrWhiteSpace(msg) ? T("当前状态暂不支持切换该模式。") : msg, (PluginTools.LiveRescueSyncResult?)null);
                     Host.SwitchMode(bin, current.Token, choice, activeCopy, allowRunning: true);
                     var updated = Host.InspectRescue(bin, activeCopy);
                     var syncRes = Host.TrySyncLiveRescue(bin, activeCopy);
@@ -538,14 +538,14 @@ internal sealed class WorkspaceController : IDisposable
 
                 bool activeNow = Session.CautiousActive(AllowInMemoryFallback);
                 var notes = new List<string>();
-                if (activeCopy != null) notes.Add("仅作用于当前副本，不影响真实游戏");
+                if (activeCopy != null) notes.Add(T("仅作用于当前副本，不影响真实游戏"));
                 else if (sync is { Attempted: true, Note.Length: > 0 }) notes.Add(sync.Note);
-                else notes.Add("当场生效");
-                if (Session.Draft.Changes.Any()) notes.Add($"已保留 {Session.Draft.Changes.Count()} 项未保存草稿");
+                else notes.Add(T("当场生效"));
+                if (Session.Draft.Changes.Any()) notes.Add(T("已保留 {0} 项未保存草稿", Session.Draft.Changes.Count()));
                 string suffix = "（" + string.Join("；", notes) + "）";
                 string doneMsg = (activeNow
-                    ? "保守功能配置 → 开启 · 仅保留基础物理与常用辅助"
-                    : "保守功能配置 → 关闭 · 恢复标准救援") + suffix;
+                    ? T("保守功能配置 → 开启 · 仅保留基础物理与常用辅助")
+                    : T("保守功能配置 → 关闭 · 恢复标准救援")) + suffix;
                 return new RescueToggleOutcome(true, false, false, activeNow, doneMsg, Sync: sync);
             }
             catch (Exception ex)
@@ -574,17 +574,17 @@ internal sealed class WorkspaceController : IDisposable
             Session.NotifyChanged();
             bool nowOff = (next & bitMask) != 0;
             string msg = forceDisable == false
-                ? $"已恢复全部临时关闭（{label}，当场生效）"
-                : $"{label} → {(nowOff ? "关闭" : "开启")}（当场生效）";
+                ? T("已恢复全部临时关闭（{0}，当场生效）", label)
+                : T("{0} → {1}（当场生效）", label, (nowOff ? T("关闭") : T("开启")));
             return new RescueToggleOutcome(true, false, true, nowOff, msg);
         }
 
         if (!Session.Live || Session.Draft.Version == null || Session.RescueState == null)
-            return new RescueToggleOutcome(false, false, false, false, "", BlockReason: "当前未接入可用目录，无法写入救援策略。");
+            return new RescueToggleOutcome(false, false, false, false, "", BlockReason: T("当前未接入可用目录，无法写入救援策略。"));
         if (Session.RescueState.Conflict != "")
             return new RescueToggleOutcome(false, false, false, false, "", BlockReason: Session.RescueState.Report);
         if (Session.RescueState.Interrupted)
-            return new RescueToggleOutcome(false, false, false, false, "", BlockReason: "上次救援切换被中断，请先打开 [666] 续办。");
+            return new RescueToggleOutcome(false, false, false, false, "", BlockReason: T("上次救援切换被中断，请先打开 [666] 续办。"));
 
         if (!Coordinator.TryBeginWrite(WriteOperationKind.RescueDisableMaskSwitch, out var lease) || lease == null)
             return new RescueToggleOutcome(false, false, false, false, "");
@@ -601,9 +601,9 @@ internal sealed class WorkspaceController : IDisposable
                 {
                     var current = Host.InspectRescue(bin, activeCopy);
                     if (current.Conflict != "") return (current, 0u, current.Report, (PluginTools.LiveRescueSyncResult?)null);
-                    if (current.Interrupted) return (current, 0u, "上次救援切换被中断，请先打开 [666] 续办。", (PluginTools.LiveRescueSyncResult?)null);
+                    if (current.Interrupted) return (current, 0u, T("上次救援切换被中断，请先打开 [666] 续办。"), (PluginTools.LiveRescueSyncResult?)null);
                     if (current.Last?.Case is not { } item || !current.Release)
-                        return (current, 0u, "当前救援阶段不支持更新临时停用，请打开 [666] 核对。", (PluginTools.LiveRescueSyncResult?)null);
+                        return (current, 0u, T("当前救援阶段不支持更新临时停用，请打开 [666] 核对。"), (PluginTools.LiveRescueSyncResult?)null);
                     uint target = NextMask(item.DisableMask);
                     if (target == item.DisableMask) return (current, target, "", (PluginTools.LiveRescueSyncResult?)null);
                     var updated = Host.SetDisableMask(bin, current.Token, target, activeCopy);
@@ -628,13 +628,13 @@ internal sealed class WorkspaceController : IDisposable
 
                 bool nowOff = (nextMask & bitMask) != 0;
                 string scope = activeCopy != null
-                    ? "（仅作用于当前副本）"
+                    ? T("（仅作用于当前副本）")
                     : sync is { Attempted: true, Note.Length: > 0 }
-                        ? $"（{sync.Note}，不改动个人配置）"
-                        : "（当场生效，不改动个人配置）";
+                        ? T("（{0}，不改动个人配置）", sync.Note)
+                        : T("（当场生效，不改动个人配置）");
                 string doneMsg = (forceDisable == false
-                    ? $"已恢复全部临时关闭 · {label}"
-                    : $"{label} → {(nowOff ? "关闭" : "开启")}") + scope;
+                    ? T("已恢复全部临时关闭 · {0}", label)
+                    : $"{label} → {(nowOff ? T("关闭") : T("开启"))}") + scope;
                 return new RescueToggleOutcome(true, false, false, nowOff, doneMsg, Sync: sync);
             }
             catch (Exception ex)
@@ -651,7 +651,7 @@ internal sealed class WorkspaceController : IDisposable
             return new LiveCommandOutcome(false, false, false, "");
 
         string? target = Session.GameBin;
-        Session.CaptureStatus = "正在通知游戏当场重载配置…";
+        Session.CaptureStatus = T("正在通知游戏当场重载配置…");
         using (lease!)
         {
             string outcome;
@@ -665,14 +665,14 @@ internal sealed class WorkspaceController : IDisposable
             }
             catch (Exception ex)
             {
-                outcome = "未能发送重载请求。" + ex.Message;
+                outcome = T("未能发送重载请求。") + ex.Message;
             }
 
             if (!lease.IsCurrent || target != Session.GameBin)
                 return new LiveCommandOutcome(true, true, false, outcome);
 
             Session.CaptureStatus = outcome;
-            bool ok = outcome.StartsWith("已确认") || outcome.StartsWith("已触发");
+            bool ok = outcome.StartsWith(T("已确认")) || outcome.StartsWith(T("已触发"));
             Session.NotifyChanged();
             return new LiveCommandOutcome(true, false, ok, outcome);
         }
@@ -684,7 +684,7 @@ internal sealed class WorkspaceController : IDisposable
             return new LiveCommandOutcome(false, false, false, "");
 
         string? target = Session.GameBin;
-        Session.CaptureStatus = "正在请求游戏导出快照 [▓▓░░░░░░░░]…";
+        Session.CaptureStatus = T("正在请求游戏导出快照 [▓▓░░░░░░░░]…");
         using (lease!)
         {
             string outcome;
@@ -698,14 +698,14 @@ internal sealed class WorkspaceController : IDisposable
             }
             catch (Exception ex)
             {
-                outcome = "未能确认抓拍结果。" + ex.Message;
+                outcome = T("未能确认抓拍结果。") + ex.Message;
             }
 
             if (!lease.IsCurrent || target != Session.GameBin)
                 return new LiveCommandOutcome(true, true, false, outcome);
 
             Session.CaptureStatus = outcome;
-            bool ok = outcome.StartsWith("发现");
+            bool ok = outcome.StartsWith(T("发现"));
             Session.NotifyChanged();
             return new LiveCommandOutcome(true, false, ok, outcome);
         }
@@ -741,11 +741,11 @@ internal sealed class WorkspaceController : IDisposable
                 if (!Session.EditingCopy && bin != null && Session.Live && view != null && Session.Draft.Version?.DirectoryPath == bin)
                 {
                     string status = !next.Running
-                        ? (next.Game == "已退出" ? "游戏已退出" : "待核实")
+                        ? (Is(next.Game, "已退出") ? T("游戏已退出") : T("待核实"))
                         : next.LiveSnapshot != null
                             ? Host.CurrentRescue(bin, view, next.Session, next.LiveSnapshot)
                             : (sameSession && Session.VerifiedToken == view.Token &&
-                               Session.VerifiedStatus is not ("待核实" or "游戏未运行" or "游戏已退出")
+                               !(Is(Session.VerifiedStatus, "待核实") || Is(Session.VerifiedStatus, "游戏未运行") || Is(Session.VerifiedStatus, "游戏已退出"))
                                 ? Session.VerifiedStatus
                                 : await Task.Run(() => Host.CurrentRescue(bin, view, next.Session), Coordinator.ShutdownToken));
 
@@ -774,7 +774,7 @@ internal sealed class WorkspaceController : IDisposable
 
                 var prior = Session.Reading;
                 Session.VerifiedToken = null;
-                var fallback = new PluginTools.Observation("无法确认", "待确认", "本次观测失败，正在重试。");
+                var fallback = new PluginTools.Observation(T("无法确认"), T("待确认"), T("本次观测失败，正在重试。"));
                 Session.Reading = fallback;
                 Session.NotifyChanged();
                 return new MonitorPollOutcome(true, false, false, prior, fallback, Failed: true);

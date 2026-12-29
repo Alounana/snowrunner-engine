@@ -36,7 +36,7 @@ internal static partial class PluginTools
                 }
             } catch (Exception e) when (e is JsonException or InvalidOperationException or KeyNotFoundException) { }
         }
-        throw new IOException("未找到局次、构建与路径匹配的日志");
+        throw new IOException(T("未找到局次、构建与路径匹配的日志"));
     }
 
     static void ReuseIncident(RescueJournal j, Scene s, List<Proof> files, Dictionary<string,Proof> reuse)
@@ -45,16 +45,16 @@ internal static partial class PluginTools
             var item=InspectIncident(path);
             if (!item.Registered) continue;
             using var stream=FileAccessBoundary.OpenReadShared(path);
-            if (FileIdentity(stream)!=(item.Id,item.Hash)) throw new IOException("自动现场已变化");
+            if (FileIdentity(stream)!=(item.Id,item.Hash)) throw new IOException(T("自动现场已变化"));
             stream.Position=0;
             using var zip=new ZipArchive(stream,ZipArchiveMode.Read);
             long left=256L*1024*1024;
             foreach (var entry in zip.Entries) {
-                if (entry.Length>16*1024*1024 || (left-=entry.Length)<0) throw new IOException("自动现场超限");
+                if (entry.Length>16*1024*1024 || (left-=entry.Length)<0) throw new IOException(T("自动现场超限"));
                 using var input=entry.Open();
                 byte[] data=new byte[entry.Length];
                 input.ReadExactly(data);
-                if (input.ReadByte()!=-1) throw new IOException("现场长度不符");
+                if (input.ReadByte()!=-1) throw new IOException(T("现场长度不符"));
                 reuse[entry.FullName]=new(entry.FullName,RescueHash(data),data.Length,item.Hash);
             }
             string name=Path.GetFileName(path);
@@ -67,11 +67,11 @@ internal static partial class PluginTools
     {
         var j=RescueJournal.Open(bin,Writable(bin));
         var view=j.Inspect();
-        if (view.Conflict!="") throw new IOException("救援记录待核对，请保留现场");
+        if (view.Conflict!="") throw new IOException(T("救援记录待核对，请保留现场"));
         string session=IncidentName.Match(Path.GetFileName(item.Path)).Groups[1].Value;
         if (PendingScene(j,view.Token)?.Session==session || view.Locked &&
             PendingScene(j,view.Last!.Case.Source)?.Session==session)
-            throw new IOException("本局现场受活动救援保护，请先导出或结束救援。");
+            throw new IOException(T("本局现场受活动救援保护，请先导出或结束救援。"));
     }
 
     internal static void EndPreservation(string folder, string token, Guid expectedId, ConfigCopy? copy = null)
@@ -80,11 +80,11 @@ internal static partial class PluginTools
         using var lease=new SaveStore(bin, copy).Enter();
         var j=RescueJournal.Open(bin,Writable(bin, copy));
         var view=j.Inspect();
-        if (view.Locked || view.Token!=token) throw new IOException("救援进度已变化");
+        if (view.Locked || view.Token!=token) throw new IOException(T("救援进度已变化"));
         string path=ScenePath(j,token);
         var identity=FileIdentity(path);
-        var s=PendingScene(j,token) ?? throw new IOException("未找到待确认现场");
-        if (s.Id!=expectedId) throw new IOException("现场已变化");
+        var s=PendingScene(j,token) ?? throw new IOException(T("未找到待确认现场"));
+        if (s.Id!=expectedId) throw new IOException(T("现场已变化"));
         string dest=Path.Combine(bin,j.Paths.Diagnostics,$"closed-{s.Id:N}.json");
         MoveChecked(new(path,dest,identity.Id,identity.Hash),false);
     }
@@ -93,7 +93,7 @@ internal static partial class PluginTools
     {
         string bin=TargetRoot(folder, copy);
         var j=RescueJournal.Open(bin,Writable(bin, copy));
-        if (j.Inspect().Token!=token) throw new IOException("救援进度已变化");
+        if (j.Inspect().Token!=token) throw new IOException(T("救援进度已变化"));
         var s=PendingScene(j,token);
         return WriteReport(bin,j.Paths.Data,"gaps",$"{s?.Id:N} · {s?.Session}\n"+detail);
     }
@@ -116,12 +116,12 @@ internal static partial class PluginTools
         id=s?.Id ?? Guid.Empty;
         ready=proof?.Ready==true;
         if (s==null) return "";
-        string summary=proof?.Summary ?? "保全中断，请重试";
+        string summary=proof?.Summary ?? T("保全中断，请重试");
         if (view.Locked && view.Last!.Case.DetailUntil>0) {
             var end=DateTime.FromFileTimeUtc(view.Last.Case.DetailUntil);
             string used=Path.Combine(bin,j.Paths.Runtime,$"detail-{view.Last.Case.Attempt:N}.used");
-            summary+="\n增强记录 · "+(LayoutItem(used,false) ? "已消费，实际生效待核实" :
-                DateTime.UtcNow>=end ? "已到期" : $"已申请，到 {end.ToLocalTime():MM-dd HH:mm} 失效");
+            summary+=T("\n增强记录 · ")+(LayoutItem(used,false) ? T("已消费，实际生效待核实") :
+                DateTime.UtcNow>=end ? T("已到期") : T("已申请，到 {0:MM-dd HH:mm} 失效", end.ToLocalTime()));
         }
         return summary;
     }

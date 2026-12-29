@@ -19,6 +19,7 @@
 
   <ItemGroup>
     <Page Include="../App/EraWindow.xaml" Link="App/EraWindow.xaml" />
+    <Resource Include="$(SRConfigRoot)Assets/sr_engine.ico" Link="Assets/sr_engine.ico" />
     <Compile Include="../App/**/*.cs" Exclude="../App/Entry.cs;../App/bin/**;../App/obj/**" LinkBase="App" />
   </ItemGroup>
 </Project>

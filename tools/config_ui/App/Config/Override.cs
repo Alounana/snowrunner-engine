@@ -77,7 +77,7 @@ public partial class EraWindow
             RedRailL.Foreground = RedRailR.Foreground = frameBrush;
         RedSep1.Foreground = RedSep2.Foreground = RedSep3.Foreground = sepBrush;
         RedModalTitle.Foreground = RedTopTag.Foreground = Ink(titleCol);
-        RedTopTag.Text = sb ? " ⟦ 待启动 ⟧ " : release ? " ⟦ 解除救援 ⟧ " : " ⟦ 666 救援 ⟧ ";
+        RedTopTag.Text = sb ? T(" ⟦ 待启动 ⟧ ") : release ? T(" ⟦ 解除救援 ⟧ ") : T(" ⟦ 666 救援 ⟧ ");
         RedModalLead.Foreground = Ink(leadCol);
         RedKaomojiBox.Background = Ink(boxBg);
         RedKaomojiBox.BorderBrush = Ink(sb ? "#5A606E" : tokyo ? (release ? "#45B8A8" : "#D95384") : (release ? "#388A58" : "#B83030"));

@@ -34,7 +34,7 @@ static class ConfigRoundTrip
 
             foreach (var v in draft.Values.Values)
             {
-                Check(v.Available == (v.Rows.Length == 1) && v.CanAppend == (v.Rows.Length == 0), v.F.Key);
+                Check(v.Available && v.Rows.Length <= 1 && v.CanAppend == (v.Rows.Length == 0), v.F.Key);
                 draft.Set(v, Alternate(v), v.CanAppend);
             }
             Check(draft.Changes.Count() == draft.Values.Count, "edits");

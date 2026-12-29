@@ -11,13 +11,13 @@ internal static partial class PluginTools
         foreach (string part in relative.Split('\\'))
         {
             if (!Regex.IsMatch(part, @"^[\p{L}\p{N}_-][\p{L}\p{N}_. -]*\z") ||
-                Regex.IsMatch(part, @"[. ]\z|backup|备份|^(SR_Logs|SR_Plugin)$|^(con|prn|aux|nul|com\d|lpt\d)(\.|$)", RegexOptions.IgnoreCase))
-                throw new IOException("请选择 Bin 内现有托管子目录，不能选备份、日志或特殊路径 " + relative);
+                Regex.IsMatch(part, T(@"[. ]\z|backup|备份|^(SR_Logs|SR_Plugin)$|^(con|prn|aux|nul|com\d|lpt\d)(\.|$)"), RegexOptions.IgnoreCase))
+                throw new IOException(T("请选择 Bin 内现有托管子目录，不能选备份、日志或特殊路径 ") + relative);
             dir = Path.Combine(dir, part);
             NoLink(dir);
-            if (!Directory.Exists(dir)) throw new IOException("目录不存在 " + dir);
+            if (!Directory.Exists(dir)) throw new IOException(T("目录不存在 ") + dir);
         }
-        if (dir.Length + 16 >= 260) throw new IOException("托管路径过长 " + dir);
+        if (dir.Length + 16 >= 260) throw new IOException(T("托管路径过长 ") + dir);
     }
 
 
@@ -45,9 +45,9 @@ internal static partial class PluginTools
         public bool MayShareProxy => !Names.Equals(PathName, EngineName) &&
             (!InRoot || IsAsi || IsEngine || IsLegacy || Names.Equals(Name, PowerProxy) || Names.Equals(Name, SpotterBackup));
 
-        public string? BlockReason => Blocked != null ? $"加载冲突 · {Blocked}，保留原件" : IsEngine ? Known == null ? "引擎候选身份未知"
-            : IsProxy || IsLegacy ? "引擎与入口或独立模块身份冲突" : null
-            : Standalone != null ? $"已识别独立模块 {Standalone}" : IsLegacy ? "旧独立模块候选" : null;
+        public string? BlockReason => Blocked != null ? T("加载冲突 · {0}，保留原件", Blocked) : IsEngine ? Known == null ? T("引擎候选身份未知")
+            : IsProxy || IsLegacy ? T("引擎与入口或独立模块身份冲突") : null
+            : Standalone != null ? T("已识别独立模块 {0}", Standalone) : IsLegacy ? T("旧独立模块候选") : null;
     }
 
     static bool IsRootPluginOrLoaderCandidate(string path, string name)
@@ -121,7 +121,7 @@ internal static partial class PluginTools
                 string relative=Path.GetRelativePath(bin,path);
                 string normalized=Path.ChangeExtension(Path.GetFileName(path),".asi");
                 bool required=Names.Equals(normalized,EngineName) || Legacy.Contains(normalized,Names);
-                if (required && !LayoutItem(path,false)) throw new IOException("候选已变化，请重新检查 "+path);
+                if (required && !LayoutItem(path,false)) throw new IOException(T("候选已变化，请重新检查 ")+path);
                 bool declared=false;
                 try {
                     if ((File.GetAttributes(path) & FileAttributes.Directory)!=0) continue;
@@ -213,12 +213,12 @@ internal static partial class PluginTools
                 using var first=System.Text.Json.JsonDocument.Parse(reader.ReadLine() ?? "");
                 string? build=first.RootElement.GetProperty("build").GetString();
                 if (!string.IsNullOrWhiteSpace(build) &&
-                    Response(bin,layout,session,build).StartsWith("引擎已响应 · ",StringComparison.Ordinal))
+                    Response(bin,layout,session,build).StartsWith(T("引擎已响应 · "),StringComparison.Ordinal))
                     return build+" · "+layout.Engine+" · "+session;
             }
         } catch (Exception e) when (e is IOException or UnauthorizedAccessException or System.Text.Json.JsonException
             or InvalidOperationException or KeyNotFoundException or FormatException or OverflowException) { }
-        return "尚未验证";
+        return T("尚未验证");
     }
 
     internal static string Inspect(string folder)

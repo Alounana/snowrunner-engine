@@ -4,6 +4,7 @@ using System.Windows.Controls;
 using System.Windows.Documents;
 using System.Windows.Input;
 using System.Windows.Media;
+using System.Windows.Media.Imaging;
 
 /// <summary>
 /// 轻量独立暗色 ERA 交接结果窗（专供 --finish-uninstall / --finish-update 子进程使用，
@@ -113,7 +114,7 @@ public sealed class EraHandoffWindow : Window
 
     public static Grid BuildContent(string message, string caption, Action onClose, out Button copyBtn, out TextBlock copyNote)
     {
-        bool warn = caption.Contains("未完成") || caption.Contains("失败") || caption.Contains("错误") || caption.Contains("核对");
+        bool warn = caption.Contains(T("未完成")) || caption.Contains(T("失败")) || caption.Contains(T("错误")) || caption.Contains(T("核对"));
         string frameHex = warn ? "#B84040" : "#3E8A58";
         string titleHex = warn ? "#F08080" : "#7AD896";
         string cardHex = warn ? "#140606" : "#07110C";
@@ -121,7 +122,7 @@ public sealed class EraHandoffWindow : Window
         string boxBdHex = warn ? "#5C2424" : "#26543A";
         string sepHex = warn ? "#4A1C1C" : "#1E462C";
         string lead = warn ? "▲" : "✦";
-        string seal = warn ? "⟦ 请核对 ⟧" : "⟦ 已完成 ⟧";
+        string seal = warn ? T("⟦ 请核对 ⟧") : T("⟦ 已完成 ⟧");
 
         var font = new FontFamily("Sarasa Mono SC, 等距更纱黑体 SC, SimHei, Consolas, NSimSun");
         var frameBrush = BrushOf(frameHex);
@@ -196,7 +197,7 @@ public sealed class EraHandoffWindow : Window
         var okBtn = new Button
         {
             Style = primaryBtnStyle,
-            Content = "⟦ 0 确定关闭 ⟧",
+            Content = T("⟦ 0 确定关闭 ⟧"),
             Background = BrushOf(warn ? "#3A1414" : "#142E1B"),
             Foreground = BrushOf(warn ? "#FFD780" : "#88E098"),
             FontWeight = FontWeights.Bold,
@@ -210,7 +211,7 @@ public sealed class EraHandoffWindow : Window
 
         var localCopyNote = new TextBlock
         {
-            Text = "快捷键：[Enter / Esc] 关闭",
+            Text = T("快捷键：[Enter / Esc] 关闭"),
             Foreground = BrushOf("#8A9490"),
             FontSize = 12,
             VerticalAlignment = VerticalAlignment.Center,
@@ -221,7 +222,7 @@ public sealed class EraHandoffWindow : Window
         var localCopyBtn = new Button
         {
             Style = secondaryBtnStyle,
-            Content = "⟦ 复制结果 ⟧",
+            Content = T("⟦ 复制结果 ⟧"),
             Background = BrushOf(warn ? "#221010" : "#14221C"),
             Foreground = BrushOf(warn ? "#E8C8C8" : "#C8E0D4"),
             FontFamily = font,
@@ -233,12 +234,12 @@ public sealed class EraHandoffWindow : Window
             try
             {
                 Clipboard.SetText(message);
-                localCopyNote.Text = "✦ 已复制到剪贴板";
+                localCopyNote.Text = T("✦ 已复制到剪贴板");
                 localCopyNote.Foreground = BrushOf("#7AD896");
             }
             catch (ExternalException)
             {
-                localCopyNote.Text = "剪贴板忙，可在上方框内 Ctrl+C 手动复制";
+                localCopyNote.Text = T("剪贴板忙，可在上方框内 Ctrl+C 手动复制");
                 localCopyNote.Foreground = BrushOf("#F0A040");
             }
         };
@@ -291,6 +292,8 @@ public sealed class EraHandoffWindow : Window
     public EraHandoffWindow(string message, string caption)
     {
         Title = caption;
+        Icon = BitmapFrame.Create(new Uri(
+            $"pack://application:,,,/{typeof(EraHandoffWindow).Assembly.GetName().Name};component/Assets/sr_engine.ico"));
         WindowStyle = WindowStyle.None;
         ResizeMode = ResizeMode.CanResizeWithGrip;
         WindowStartupLocation = WindowStartupLocation.CenterScreen;

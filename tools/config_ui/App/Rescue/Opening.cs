@@ -17,18 +17,18 @@ public partial class EraWindow
         RedAdvisoryHost.Children.Clear();
         RedMode.ItemsSource = null;
         RedSection2Note.Text = RedSection2Title.Text = RedPolicyNote.Text = "";
-        RedModalLead.Text = "正在核对救援记录与现场…";
+        RedModalLead.Text = T("正在核对救援记录与现场…");
         exitToken = normalCandidate = null;
         needScene = false;
         try
         {
-            var page = await RescueWork("核对救援记录与现场", false,
+            var page = await RescueWork(T("核对救援记录与现场"), false,
                 ct => Task.Run(() => workspace.ReadRescuePageSync(bin, seen, previous, ct, activeCopy), ct));
             if (generation != scenePage || stopped) return;
             if (draft != source || rescueState != previous || copy != activeCopy || StandbyLocked ||
                 coordinator.HasActiveWrite)
             {
-                RedModalLead.Text = "目录或配置已变化，请返回后重新打开救援。";
+                RedModalLead.Text = T("目录或配置已变化，请返回后重新打开救援。");
                 return;
             }
             if (page.View != previous)
@@ -44,7 +44,7 @@ public partial class EraWindow
         {
             if (generation != scenePage || stopped) return;
             RedConfirmBtn.Visibility = RedModes.Visibility = Visibility.Collapsed;
-            RedModalLead.Text = ex is OperationCanceledException ? "已取消读取，请返回后重新打开救援。" : "救援核对失败 · " + ex.Message;
+            RedModalLead.Text = ex is OperationCanceledException ? T("已取消读取，请返回后重新打开救援。") : T("救援核对失败 · ") + ex.Message;
         }
     }
 

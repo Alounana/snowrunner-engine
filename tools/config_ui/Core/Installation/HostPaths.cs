@@ -7,7 +7,7 @@ internal static partial class PluginTools
     {
         var homes = PluginFolders.Where(dir=>dir=="" || LayoutItem(Path.Combine(bin,dir),true))
             .Select(dir=>Path.Combine(dir,PluginLayout.Home)).Where(dir=>LayoutItem(Path.Combine(bin,dir),true)).ToArray();
-        if (homes.Length>1) throw new IOException("数据目录重复，请保留原件并核对 " + string.Join("、",homes));
+        if (homes.Length>1) throw new IOException(T("数据目录重复，请保留原件并核对 ") + string.Join("、",homes));
         return homes.SingleOrDefault();
     }
 
@@ -19,7 +19,7 @@ internal static partial class PluginTools
             .Where(dir => LayoutItem(Path.Combine(bin, dir), true))
             .ToArray();
         if (homes.Length <= 1) return homes.SingleOrDefault();
-        warning = "检测到多个插件数据目录：" + string.Join("、", homes) + "，已优先按含活动引擎或配置的目录继续，请核对清理多余旧目录。";
+        warning = T("检测到多个插件数据目录：") + string.Join("、", homes) + T("，已优先按含活动引擎或配置的目录继续，请核对清理多余旧目录。");
         return homes.FirstOrDefault(h => File.Exists(Path.Combine(bin, h, EngineName)) || File.Exists(Path.Combine(bin, h, "SR_Engine.dll")))
             ?? homes.FirstOrDefault(h => Directory.Exists(Path.Combine(bin, h, "Config")))
             ?? homes[0];
@@ -29,8 +29,8 @@ internal static partial class PluginTools
         PluginFolders.Contains(parent,Names) ? Path.Combine(parent,PluginLayout.Home) : PluginLayout.Home;
 
     static IOException ManualHost(string path) => new IOException(
-        $"请手动管理宿主位置 {path}。退出游戏，备份到游戏外，停用时移出引擎，恢复或更新时只放回一份正式引擎。" +
-        "保留原 SR_Plugin 和第三方宿主。若事务中断，请先移出额外副本，再重新预演恢复。");
+        T("请手动管理宿主位置 {0}。退出游戏，备份到游戏外，停用时移出引擎，恢复或更新时只放回一份正式引擎。", path) +
+        T("保留原 SR_Plugin 和第三方宿主。若事务中断，请先移出额外副本，再重新预演恢复。"));
 
     // Only original slots have a reversible program transaction. Configuration follows ResolveLayout.
     static void CheckProgramLocation(string home,IEnumerable<PluginFile> files,string? expected=null)
@@ -47,9 +47,9 @@ internal static partial class PluginTools
     }
 
     static readonly HashSet<string> ReservedRoles = new(StringComparer.OrdinalIgnoreCase) {
-        "bak","backup","backups",".cache","log","temp","tmp","withdraw","撤回","_backups","cache","logs",
+        "bak","backup","backups",".cache","log","temp","tmp","withdraw",T("撤回"),"_backups","cache","logs",
         "SR_Logs","rescue","recovery","stage","staging","pending","withdrawn","removed","disabled",
-        "rollback","备份","缓存","日志","救援","暂存","已撤回",PluginLayout.Home
+        "rollback",T("备份"),T("缓存"),T("日志"),T("救援"),T("暂存"),T("已撤回"),PluginLayout.Home
     };
 
     static bool Staged(string name) => Path.GetExtension(name).ToLowerInvariant() is ".pending" or ".tmp" or ".new" or ".part";
@@ -58,19 +58,19 @@ internal static partial class PluginTools
     static void VerifyHostRoute(string bin,string engine,string home)
     {
         string parent=Path.GetDirectoryName(engine) ?? "";
-        if (Path.Combine(bin,engine).Length>=260) throw new IOException("引擎路径过长，请缩短目录 "+engine);
+        if (Path.Combine(bin,engine).Length>=260) throw new IOException(T("引擎路径过长，请缩短目录 ")+engine);
         if (Names.Equals(parent,home) || PluginFolders.Contains(parent,Names)) return;
         string child=Path.GetFileName(parent);
         bool update=Names.Equals(parent.Split('\\')[0],"update");
         if (ReservedRoles.Contains(child) || Temporary(child) || update && Staged(child))
-            throw new IOException("备份、暂存或保留位置不能启用，请核对宿主正式目录 "+engine);
+            throw new IOException(T("备份、暂存或保留位置不能启用，请核对宿主正式目录 ")+engine);
         if (!update) return;
         foreach (string folder in new[]{"update",parent}.Distinct(Names))
             foreach (string path in Directory.EnumerateFileSystemEntries(Path.Combine(bin,folder))) {
                 string name=Path.GetFileName(path);
                 if (Temporary(name) || name.ToLowerInvariant() is "update.pending" or "install.pending" or "removal.pending" ||
                     name.StartsWith("SR_Engine.",StringComparison.OrdinalIgnoreCase) && Staged(name))
-                    throw new IOException($"更新未完成，请核对 {path} 和 {engine}");
+                    throw new IOException(T("更新未完成，请核对 {0} 和 {1}", path, engine));
             }
     }
 
@@ -83,7 +83,7 @@ internal static partial class PluginTools
             if (name.EndsWith(".pending",StringComparison.Ordinal) ||
                 name is "sr_engine.asi" or "sr_engine.dll" or "240hz.ini" or "sr_tweaks.ini" or "sr_coop.ini"
                     or "sr_engine.disabled" or "sr_defaults.v2" or "sr_switch.v2" or "removed.json" or "layout.json" or "installed.json")
-                throw new IOException("非标准数据位置疑似有个人配置或运行记录，请保留并核对 "+path);
+                throw new IOException(T("非标准数据位置疑似有个人配置或运行记录，请保留并核对 ")+path);
             if (root && name is "config" or "runtime") CheckAdjacent(path,false);
         }
     }

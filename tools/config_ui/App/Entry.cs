@@ -84,6 +84,7 @@ static class Entry
     [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
     static void RunWindow(string[] args)
     {
+        L10n.InitializeFromUserPreference();
         if (args is ["--finish-uninstall",var folderPath,var snapshot,var parentId] && int.TryParse(parentId,out int previousId)) {
             try {
                 GameProcessLocator.WaitForParentExit(previousId);

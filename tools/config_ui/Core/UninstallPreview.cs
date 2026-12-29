@@ -15,7 +15,7 @@ internal static partial class PluginTools
         var state=doc.RootElement.Deserialize<RemovalState>();
         if (state==null || state.Id==Guid.Empty || state.Items is not {Length: >=1 and <=4} ||
             state.Items.Select(i=>i.Target).Distinct(Names).Count()!=state.Items.Length)
-            throw new IOException("卸载记录异常 "+marker);
+            throw new IOException(T("卸载记录异常 ")+marker);
         return state;
     }
 
@@ -27,7 +27,7 @@ internal static partial class PluginTools
         string bin=Path.TrimEndingDirectorySeparator(Bin(folder));
         if (UpdateHome(bin) is not string home) {
             CheckProgramLocation(HomeForEngine(bin),ScanPlugins(bin,dedicated:true));
-            throw new IOException("无登记安装。可选择停用已识别的引擎。");
+            throw new IOException(T("无登记安装。可选择停用已识别的引擎。"));
         }
         string At(string path)=>Path.Combine(bin,path);
         string Local(string name)=>Path.Combine(home,name);
@@ -36,7 +36,7 @@ internal static partial class PluginTools
         string pending=Path.Combine(runtime,"removal.pending"), done=Path.Combine(runtime,"removed.json");
         bool interrupted=LayoutItem(pending,false), complete=LayoutItem(done,false);
         if (interrupted && complete || recover!=(interrupted || complete))
-            throw new IOException("请核对卸载状态，已卸载或中断时用 RecoverUninstall "+runtime);
+            throw new IOException(T("请核对卸载状态，已卸载或中断时用 RecoverUninstall ")+runtime);
         string marker=complete?done:pending;
         var records=new[]{"layout.json","installed.json"}.Select(n=>Path.Combine(runtime,n))
             .Where(p=>LayoutItem(p,false)).ToArray();
@@ -45,38 +45,38 @@ internal static partial class PluginTools
         string vault=Path.Combine(Directory.GetParent(bin)!.FullName,".SR-Recovery-"+id.ToString("N"));
         if (recover && (!LayoutItem(vault,true) ||
             FileIdentity(Path.Combine(vault,"manifest.json")).Hash!=FileIdentity(marker).Hash))
-            throw new IOException("隔离清单异常 "+vault);
+            throw new IOException(T("隔离清单异常 ")+vault);
         if (records.Length==0 && recover) records=[Path.Combine(vault,"layout.json")];
-        if (records.Length==0) throw new IOException("无管理记录，不能移除程序。可明确选择停用已识别的引擎。");
+        if (records.Length==0) throw new IOException(T("无管理记录，不能移除程序。可明确选择停用已识别的引擎。"));
         string proof=FileIdentity(records[0]).Hash;
-        if (records.Any(p=>FileIdentity(p).Hash!=proof)) throw new IOException("管理记录冲突 "+runtime);
+        if (records.Any(p=>FileIdentity(p).Hash!=proof)) throw new IOException(T("管理记录冲突 ")+runtime);
         using var doc=ReadInstallation(records[0],out var raw,true);
-        if (Sum(raw)!=proof) throw new IOException("安装记录已变化 "+runtime);
+        if (Sum(raw)!=proof) throw new IOException(T("安装记录已变化 ")+runtime);
         var r=doc.RootElement;
         string Field(string key)=>r.GetProperty(key).GetString() ?? throw new IOException(key);
         if (Field("state")!="complete" || r.GetProperty("layout_version").GetInt32()!=2)
-            throw new IOException("安装未完成 "+runtime);
+            throw new IOException(T("安装未完成 ")+runtime);
         string engine=Field("engine_path"),entry=Field("proxy_entry"),origin=Field("loader_origin");
         CheckRoute(home,engine,Field("mode"),origin,entry,Field("loader_version"));
         var rows=r.GetProperty("files").EnumerateArray().ToDictionary(
             row=>row.GetProperty("rel_dest").GetString()!,Names);
         string park=Local(@"Runtime\SR_Engine.disabled");
         bool active=LayoutItem(At(engine),false), parked=LayoutItem(At(park),false);
-        if (active && parked) throw new IOException("停用和活动引擎并存");
+        if (active && parked) throw new IOException(T("停用和活动引擎并存"));
         var state=prior??new RemovalState(id,proof,active,removeEntry,[],false);
         if (recover && (state.Proof!=proof ||
             state.Active && parked || !state.Active && active))
-            throw new IOException("隔离区、引擎或登记已变化 "+vault);
+            throw new IOException(T("隔离区、引擎或登记已变化 ")+vault);
         var lines=new List<string>{
             $"[PREVIEW] {bin} · {origin} · {(active?"active":parked?"withdrawn":"缺失")} · {proof}",
-            $"[KEEP] {home} · 保留个人配置、日志、备份、诊断、反馈和未登记文件"
+            T("[KEEP] {0} · 保留个人配置、日志、备份、诊断、反馈和未登记文件", home)
         };
         if (recover) {
-            lines.Add($"恢复{(interrupted?"中断前":"卸载前")}状态 · {FileIdentity(marker)}");
+            lines.Add(T("恢复{0}状态 · {1}", (interrupted?"中断前":"卸载前"), FileIdentity(marker)));
             if (state.Active) {
                 CheckLaunchPath(At(home));
                 if (LayoutItem(At("SR_Hosted.v2"),false)!=(Field("mode")=="hosted"))
-                    throw new IOException("托管标记变化，请核对 SR_Hosted.v2");
+                    throw new IOException(T("托管标记变化，请核对 SR_Hosted.v2"));
                 lines.Add(GameNotice(bin));
             }
         }
@@ -86,9 +86,9 @@ internal static partial class PluginTools
             var identity=FileIdentity(At(candidate));
             RejectDuplicate(At(candidate),candidate,identity.Hash);
             shared=true;
-            lines.Add($"[KEEP] {candidate} · 共享关系不明 · {identity}");
+            lines.Add(T("[KEEP] {0} · 共享关系不明 · {1}", candidate, identity));
         }
-        if (removeEntry && (shared || origin=="existing")) throw new IOException("禁止移出共享或外部入口");
+        if (removeEntry && (shared || origin=="existing")) throw new IOException(T("禁止移出共享或外部入口"));
         var moves=new List<Relocation>();
         var items=new List<RemovedItem>();
         void Item(string relative,string target,string role,bool keep=false)
@@ -99,9 +99,9 @@ internal static partial class PluginTools
             var now=ProgramStamp(live);
             var isolated=recover?ProgramStamp(stored):null;
             if (recover && (moves.Count>=state.Items.Length || state.Items[moves.Count]!=saved || (now==null)==(isolated==null) ||
-                !Names.Equals((now??isolated)!.Hash, saved!.Original.Hash))) throw new IOException("恢复目标占用、缺失或原件变化 "+live);
+                !Names.Equals((now??isolated)!.Hash, saved!.Original.Hash))) throw new IOException(T("恢复目标占用、缺失或原件变化 ")+live);
             var stamp=now??isolated;
-            if (stamp==null) { lines.Add("[SKIP] 已缺失 "+target); return; }
+            if (stamp==null) { lines.Add(T("[SKIP] 已缺失 ")+target); return; }
             string path=isolated!=null?stored:live;
             bool known=rows.TryGetValue(relative,out var row) &&
                 !row.EnumerateObject().GroupBy(p=>p.Name,Names).Any(g=>g.Count()>1) &&
@@ -114,24 +114,24 @@ internal static partial class PluginTools
             bool idMigrated = known && (role=="bundled" || IsProxyPayload(role)) && row.ValueKind==JsonValueKind.Object &&
                 (!row.TryGetProperty("file_id",out var idField) || idField.GetString()!=stamp.Id);
             if (keep || !known) {
-                if (recover) throw new IOException("无法确认隔离原件 "+target);
+                if (recover) throw new IOException(T("无法确认隔离原件 ")+target);
                 partial|=!known;
                 lines.Add($"[KEEP] {target} · {(known?"默认保留入口":"已改写或来源不明，保留原件")} · {stamp}");
                 return;
             }
             items.Add(new(target,stamp));
             moves.Add(new(live,stored,stamp.Id,stamp.Hash));
-            string note = idMigrated ? " · 文件身份已迁移，已按内容哈希核对" : "";
+            string note = idMigrated ? T(" · 文件身份已迁移，已按内容哈希核对") : "";
             lines.Add($"[{(recover?isolated==null?"原位":"恢复":"WOULD-MOVE")}] {target}{note} · {stamp}");
         }
         Item(engine,state.Active?engine:park,EngineName);
         Item(Local("SRConfig.exe"),Local("SRConfig.exe"),"SRConfig.exe");
         Item(Local("README.txt"),Local("README.txt"),"README.txt");
         if (origin!="existing") Item(entry,entry,origin=="own"?ProxyPayload(entry):"bundled",!state.Entry);
-        if (recover && (items.Count!=state.Items.Length || state.Entry!=items.Any(i=>i.Target==entry))) throw new IOException("未知恢复项 "+marker);
+        if (recover && (items.Count!=state.Items.Length || state.Entry!=items.Any(i=>i.Target==entry))) throw new IOException(T("未知恢复项 ")+marker);
         if (!recover) state=state with {Items=items.ToArray(),Partial=partial,Entry=items.Any(i=>i.Target==entry)};
-        lines.Add(origin=="existing"?"[EXISTING] 外部宿主保留":shared?"[SHARED] 共享入口保留":"[CONFIRM] 专用入口需另行确认");
-        if (moves.Count==0) lines.Add("无可操作文件");
+        lines.Add(origin=="existing"?T("[EXISTING] 外部宿主保留"):shared?T("[SHARED] 共享入口保留"):T("[CONFIRM] 专用入口需另行确认"));
+        if (moves.Count==0) lines.Add(T("无可操作文件"));
         string report=string.Join("\n",lines);
         string token=Sum(Encoding.UTF8.GetBytes(report+"\n"+removeEntry));
         return new(report+"\n[SNAPSHOT] "+token,token,bin,marker,vault,state,moves,home,engine,entry);

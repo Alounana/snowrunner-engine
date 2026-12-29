@@ -23,21 +23,21 @@ internal static partial class PluginTools
     static Incident InspectIncident(string file)
     {
         var m=IncidentName.Match(Path.GetFileName(file));
-        if(!m.Success) throw new IOException("现场名称无效");
+        if(!m.Success) throw new IOException(T("现场名称无效"));
         NoLink(file);
         using var input=FileAccessBoundary.OpenReadShared(file);
         CheckSingle(input);
-        if(input.Length>256L*1024*1024) throw new IOException("现场包过大，请手动检查");
+        if(input.Length>256L*1024*1024) throw new IOException(T("现场包过大，请手动检查"));
         var identity=FileIdentity(input);
         input.Position=0;
         using var zip=new ZipArchive(input,ZipArchiveMode.Read);
-        var entry=zip.GetEntry("SESSION.txt")??throw new IOException("缺少现场摘要");
-        if(entry.Length>65536) throw new IOException("摘要过大");
+        var entry=zip.GetEntry("SESSION.txt")??throw new IOException(T("缺少现场摘要"));
+        if(entry.Length>65536) throw new IOException(T("摘要过大"));
         using var reader=new StreamReader(entry.Open());
         char[] buffer=new char[65537];
         string summary=new(buffer,0,reader.ReadBlock(buffer));
         if(summary.Length>65536 || !summary.StartsWith(m.Groups[1].Value+"\n",StringComparison.Ordinal))
-            throw new IOException("现场局次不符");
+            throw new IOException(T("现场局次不符"));
         DateTime created=File.GetCreationTimeUtc(file);
         bool registered=false, migrated=false;
         if(LayoutItem(file+".seal",false)) {
@@ -76,7 +76,7 @@ internal static partial class PluginTools
         var l=ResolveLayout(bin, copy);
         string dir=Path.Combine(bin,l.Diagnostics);
         if(!Names.Equals(dir,Path.GetDirectoryName(item.Path)) || !IncidentName.IsMatch(Path.GetFileName(item.Path)))
-            throw new IOException("登记目录已变化");
+            throw new IOException(T("登记目录已变化"));
         using var lease=release ? new SaveStore(bin, copy).Enter() : null;
         if (release && copy == null) RequireFreeIncident(bin,item);
         var pins=new List<SafeFileHandle>();
@@ -87,19 +87,19 @@ internal static partial class PluginTools
             using var handle=CreateFileW(item.Path,release?0x80010000u:0x80000000u,0,IntPtr.Zero,3,0x00200000,IntPtr.Zero);
             if(handle.IsInvalid) {
                 int err = Marshal.GetLastWin32Error();
-                throw new IOException("现场正被占用或已移动 · " + FileAccessBoundary.FormatWin32AccessFailure("独占现场包", item.Path, err));
+                throw new IOException(T("现场正被占用或已移动 · ") + FileAccessBoundary.FormatWin32AccessFailure(T("独占现场包"), item.Path, err));
             }
             using var input=new FileStream(handle,FileAccess.Read);
-            if(!Names.Equals(FileIdentity(input).Hash, item.Hash)) throw new IOException("现场内容已变化，请刷新");
+            if(!Names.Equals(FileIdentity(input).Hash, item.Hash)) throw new IOException(T("现场内容已变化，请刷新"));
             if(release) {
-                if(!SetFileInformationByHandle(handle,4,[1],1)) throw new IOException("无法释放现场");
+                if(!SetFileInformationByHandle(handle,4,[1],1)) throw new IOException(T("无法释放现场"));
                 try {
                     string sealPath = item.Path + ".seal";
                     if (LayoutItem(sealPath, false)) { NoLink(sealPath); File.Delete(sealPath); }
                 } catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
                 return item.Registered
-                    ? "已释放现场，保留退出报告和导出的反馈包。"
-                    : "已按内容核对并释放未登记/密封失效的现场，保留退出报告和导出的反馈包。";
+                    ? T("已释放现场，保留退出报告和导出的反馈包。")
+                    : T("已按内容核对并释放未登记/密封失效的现场，保留退出报告和导出的反馈包。");
             }
             string dest=Path.Combine(bin,l.Feedback);
             if (!LayoutItem(dest,true)) Directory.CreateDirectory(dest);
@@ -110,7 +110,7 @@ internal static partial class PluginTools
             input.CopyTo(output);
             output.Flush(true);
             output.Position=0;
-            if(FileIdentity(output).Hash!=item.Hash) throw new IOException("导出回读不符");
+            if(FileIdentity(output).Hash!=item.Hash) throw new IOException(T("导出回读不符"));
             return path;
         } finally {foreach(var pin in pins) pin.Dispose();}
     }
@@ -133,13 +133,13 @@ internal static partial class PluginTools
         var key=schema.Fields["IncidentDays"];
         if(ini.Error!=null || !ini.Entries.TryGetValue(key.Key,out var entries) || entries.Count!=1 ||
            entries[0].Parse(key,false)!=days || entries[0].Parse(key,true)!=days)
-            return "现场期限与已保存设置不一致，已保留。";
+            return T("现场期限与已保存设置不一致，已保留。");
         var (items,skipped)=Incidents(bin);
         int count=0;
         foreach(var item in items.Where(i=>Expired(i,days,DateTime.UtcNow))) {
             try {ManageIncident(bin,item,true);count++;}
             catch {skipped++;}
         }
-        return count+skipped==0?"":$"到期现场已释放 {count} 份，未能核实或释放 {skipped} 份。";
+        return count+skipped==0?"":T("到期现场已释放 {0} 份，未能核实或释放 {1} 份。", count, skipped);
     }
 }

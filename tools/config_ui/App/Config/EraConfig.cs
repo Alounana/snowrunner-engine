@@ -6,8 +6,24 @@ using System.Windows.Media;
 
 public partial class EraWindow
 {
-    sealed record Row(int Id, string Title, Value Switch, Value? Quick, Value[] Values)
+    sealed record Row(int Id, Card Card, Value Switch, Value? Quick, Value[] Values)
     {
+        public string Title
+        {
+            get
+            {
+                string prefix = Card.Section switch
+                {
+                    "SR_Tweaks" => T("驾驶"),
+                    "SR_Coop" => T("联机"),
+                    _ => T("物理")
+                };
+                string cardTitle = Card.DisplayTitle;
+                return Switch.F.Page == ModulePage && Card.Key != "Enabled"
+                    ? prefix + " · " + cardTitle
+                    : cardTitle;
+            }
+        }
         public int Page => Switch.F.Page;
         public bool On => Switch.Current == 1;
         public int ExtraCount => Values.Length - (Quick == null ? 1 : 2);
@@ -15,12 +31,12 @@ public partial class EraWindow
         public bool HasOptions { get; } = Values.Any(v => v.F.Options.Count > 0);
         public bool Changed => Values.Any(v => v.Changed);
         public IEnumerable<Value> Extra => Values.Where(v => v != Switch && v != Quick);
-        public string Search { get; } = Title + " " + Switch.Schema.Section + " " +
-            string.Join(" ", Values.Select(v => $"{SimpleName(v)} {v.F.Key} {v.F.Search} {v.F.Hint} {v.F.Effect} {string.Join(" ", v.F.Options.Keys)}"));
+        public string Search { get; } = Card.Title + " " + Card.EnglishTitle + " " + Switch.Schema.Section + " " +
+            string.Join(" ", Values.Select(v => $"{SimpleName(v)} {v.F.Key} {v.F.Search} {v.F.EnglishSearch} {v.F.Hint} {v.F.EnglishHint} {v.F.Effect} {v.F.EnglishEffect} {string.Join(" ", v.F.AllOptionLabels())}"));
         public SearchDocument SearchDoc { get; } = ConfigSearch.BuildDocument(
-            new[] { Title, Switch.Schema.Section, Switch.Schema.Name }
-                .Concat(Values.SelectMany(v => new[] { SimpleName(v), v.F.Key }.Concat(v.F.Options.Keys))),
-            Values.SelectMany(v => new[] { v.F.Search, v.F.Hint, v.F.Effect }));
+            new[] { Card.Title, Card.EnglishTitle, Switch.Schema.Section, Switch.Schema.Name }
+                .Concat(Values.SelectMany(v => new[] { SimpleName(v), v.F.Key }.Concat(v.F.AllOptionLabels()))),
+            Values.SelectMany(v => new[] { v.F.Search, v.F.EnglishSearch, v.F.Hint, v.F.EnglishHint, v.F.Effect, v.F.EnglishEffect }));
     }
 
     readonly List<Row> rows = [];
@@ -31,8 +47,8 @@ public partial class EraWindow
     bool quickOnly;
 
     static bool IsSpecialModHighlight(Field f) => f.Key == "MudThrustDirFix";
-    const string SpecialModHighlightBadge = "★ 魔改/软胎防泥地倒溜摇摆";
-    const string SpecialModHighlightNote = "★ 重点说明：遇到魔改宽胎或高摩擦软胎在泥地起步原地摇摆、倒溜、手刹刹不住时，开启此项即可解决。";
+    static string SpecialModHighlightBadge => T("★ 魔改/软胎防泥地倒溜摇摆");
+    static string SpecialModHighlightNote => T("★ 重点说明：遇到魔改宽胎或高摩擦软胎在泥地起步原地摇摆、倒溜、手刹刹不住时，开启此项即可解决。");
 
     // Numbers are commands, independent of schema order and the active view.
     static readonly Dictionary<int, (string Section, string Key)> shortcuts = new()
@@ -56,7 +72,7 @@ public partial class EraWindow
         {
             var setting = draft.Values[key];
             if (id is not (>= 1 and <= 9 or 13) || setting.F.Options.Count == 0)
-                throw new InvalidOperationException($"快捷编号或档位无效 {id} · {key}");
+                throw new InvalidOperationException(T("快捷编号或档位无效 {0} · {1}", id, key));
             quick.Add((key.Section, setting.F.Owner), (id, setting));
         }
         int next = 200;
@@ -68,13 +84,11 @@ public partial class EraWindow
             foreach (var v in values) fieldSections[v.F] = card.Section;
             quick.Remove((card.Section, card.Key), out var shortcut);
             if (shortcut.Setting != null && !values.Contains(shortcut.Setting))
-                throw new InvalidOperationException($"快捷参数归属不符 {shortcut.Id}");
-            string title = card.Section switch { "SR_Tweaks" => "驾驶", "SR_Coop" => "联机", _ => "物理" };
-            title = values[0].F.Page == ModulePage && card.Key != "Enabled" ? title + " · " + card.Title : card.Title;
+                throw new InvalidOperationException(T("快捷参数归属不符 {0}", shortcut.Id));
             if (shortcut.Id == 0 && next == 240) next++; // Reserve "240" for searching 240Hz physics settings.
-            rows.Add(new(shortcut.Id == 0 ? next++ : shortcut.Id, title, values[0], shortcut.Setting, values));
+            rows.Add(new(shortcut.Id == 0 ? next++ : shortcut.Id, card, values[0], shortcut.Setting, values));
         }
-        if (quick.Count != 0) throw new InvalidOperationException("快捷参数缺少所属分组");
+        if (quick.Count != 0) throw new InvalidOperationException(T("快捷参数缺少所属分组"));
         rows.Sort((a, b) => a.Page == b.Page ? a.Id.CompareTo(b.Id) : a.Page.CompareTo(b.Page));
     }
 
@@ -89,10 +103,10 @@ public partial class EraWindow
         }
         activeRow = row;
         if (!Flip(row.Switch)) return;
-        LogOp("开关", $"[{row.Id:00}] {row.Title} → {(row.On ? "开" : "关")}", row.On ? CGreen : COrange,
-            row.Switch.F.SaveWarning.Length > 0 ? row.Switch.F.SaveWarning :
+        LogOp(T("开关"), $"[{row.Id:00}] {row.Title} → {(row.On ? TC("bool", "开") : TC("bool", "关"))}", row.On ? CGreen : COrange,
+            row.Switch.F.DisplaySaveWarning.Length > 0 ? row.Switch.F.DisplaySaveWarning :
             row.Switch.F.Key == "CoopDiag" || row.Switch == draft.Values[("SR_Coop", "Enabled")]
-                ? "联机监测关闭时，两项地形辅助不可用。" : null);
+                ? T("联机监测关闭时，两项地形辅助不可用。") : null);
     }
 
     void SetQuick(Row row, decimal n, FrameworkElement? anchor = null)
@@ -106,7 +120,7 @@ public partial class EraWindow
         var v = row.Quick!;
         decimal prev = v.Current;
         if (!TryChange(v, n)) return;
-        string note = !row.On ? "（本组当前关闭，开启后生效）" : "";
+        string note = !row.On ? T("（本组当前关闭，开启后生效）") : "";
         LogOp("档位", $"[{row.Id:00}] {row.Title} → {v.F.Label(n)}{note}", !row.On ? COrange : CGold);
         if (anchor != null && prev != n) ShowRowToast(anchor, $"{NumberText(prev)} → {NumberText(n)}", CGold);
     }
@@ -126,8 +140,8 @@ public partial class EraWindow
         btn.VerticalAlignment = VerticalAlignment.Center;
         btn.Tag = $"sel:{row.Id}";
         btn.ToolTip = picked
-            ? $"已勾选 [{row.Id:00}] {row.Title}（点击取消；Shift+点击可连选区间）"
-            : $"勾选 [{row.Id:00}] {row.Title} 加入批量操作（支持跨分类多选与 Shift 连选）";
+            ? T("已勾选 [{0:00}] {1}（点击取消；Shift+点击可连选区间）", row.Id, row.Title)
+            : T("勾选 [{0:00}] {1} 加入批量操作（支持跨分类多选与 Shift 连选）", row.Id, row.Title);
         return btn;
     }
 
@@ -189,12 +203,12 @@ public partial class EraWindow
             ClearBulkPausedForEdit(plan.Select(x => x.Item1));
         int changed = draft.SetMany(plan);
         if (coopTurnedOff && changed > 0) TriggerSpCascade();
-        string verb = turnOn ? "批量打开" : "批量关闭";
-        string msg = $"{verb} {targets.Length} 组 · 变更 {changed} 项" +
-            (already > 0 ? $"，已是{(turnOn ? "开" : "关")} {already} 项" : "") +
-            (skipped > 0 ? $"，跳过只读 {skipped} 项" : "");
-        LogOp("批量", msg, changed > 0 ? (turnOn ? CGreen : COrange) : CGray,
-            changed > 0 ? "按 Ctrl+Z / [901] 可一步整批撤销" : null);
+        string verb = turnOn ? T("批量打开") : T("批量关闭");
+        string msg = T("{0} {1} 组 · 变更 {2} 项", verb, targets.Length, changed) +
+            (already > 0 ? T("，已是{0} {1} 项", (turnOn ? TC("bool", "开") : TC("bool", "关")), already) : "") +
+            (skipped > 0 ? T("，跳过只读 {0} 项", skipped) : "");
+        LogOp(T("批量"), msg, changed > 0 ? (turnOn ? CGreen : COrange) : CGray,
+            changed > 0 ? T("按 Ctrl+Z / [901] 可一步整批撤销") : null);
         ShowCmdEcho(msg, changed > 0 ? (turnOn ? CGreen : COrange) : CGray);
         lastView = null;
         Refresh();
@@ -219,8 +233,8 @@ public partial class EraWindow
         int inView = currentVisibleRowIds.Count(selectedRowIds.Contains);
         int other = selectedRowIds.Count - inView;
         string summary = other > 0
-            ? $"☑ 已选 {selectedRowIds.Count} 组（含其他分类 {other} 组）"
-            : $"☑ 已选 {selectedRowIds.Count} 组";
+            ? T("☑ 已选 {0} 组（含其他分类 {1} 组）", selectedRowIds.Count, other)
+            : T("☑ 已选 {0} 组", selectedRowIds.Count);
         var lbl = Txt(summary, geek ? "#FAD975" : CGold, 12, true);
         lbl.Margin = new Thickness(0, 0, 8, 0);
         BatchBar.Children.Add(lbl);
@@ -236,11 +250,11 @@ public partial class EraWindow
 
         if (visibleRows.Count > 0)
         {
-            AddBatchBtn($"[全选当前 {visibleRows.Count}]", geek ? "#7DCFFF" : CBlue, "Transparent", () => {
+            AddBatchBtn(T("[全选当前 {0}]", visibleRows.Count), geek ? "#7DCFFF" : CBlue, "Transparent", () => {
                 foreach (var r in visibleRows) selectedRowIds.Add(r.Id);
                 lastView = null; Refresh();
             }, "batch-all");
-            AddBatchBtn("[反选当前]", geek ? "#C4D0F2" : CText, "Transparent", () => {
+            AddBatchBtn(T("[反选当前]"), geek ? "#C4D0F2" : CText, "Transparent", () => {
                 foreach (var r in visibleRows)
                 {
                     if (!selectedRowIds.Add(r.Id)) selectedRowIds.Remove(r.Id);
@@ -248,15 +262,15 @@ public partial class EraWindow
                 lastView = null; Refresh();
             }, "batch-invert");
         }
-        AddBatchBtn("[清空选择]", geek ? "#8FA0CC" : "#9E9E9E", "Transparent", () => {
+        AddBatchBtn(T("[清空选择]"), geek ? "#8FA0CC" : "#9E9E9E", "Transparent", () => {
             selectedRowIds.Clear();
             lastSelectedRowId = null;
             lastView = null;
             Refresh();
         }, "batch-clear");
-        AddBatchBtn("[批量打开]", geek ? "#73E2B8" : CGreen, geek ? "#122B29" : "#102418",
+        AddBatchBtn(T("[批量打开]"), geek ? "#73E2B8" : CGreen, geek ? "#122B29" : "#102418",
             () => BatchSetSelectedRows(true), "batch-on");
-        AddBatchBtn("[批量关闭]", geek ? "#FAB387" : COrange, geek ? "#2B1E1A" : "#261808",
+        AddBatchBtn(T("[批量关闭]"), geek ? "#FAB387" : COrange, geek ? "#2B1E1A" : "#261808",
             () => BatchSetSelectedRows(false), "batch-off");
     }
 
@@ -344,8 +358,8 @@ public partial class EraWindow
         var visible = switchFilter == SwitchStateFilter.All
             ? scopeRows
             : scopeRows.Where(MatchesSwitchFilter).ToList();
-        SummaryBadge.Text = StandbyLocked ? $"{visible.Count} 组 · ○ 待启动"
-            : OverrideLocked ? $"{visible.Count} 组 · ▣ 已锁定" : $"{visible.Count} 组";
+        SummaryBadge.Text = StandbyLocked ? T("{0} 组 · ○ 待启动", visible.Count)
+            : OverrideLocked ? T("{0} 组 · ▣ 已锁定", visible.Count) : T("{0} 组", visible.Count);
         PrepareFolds(query, visible);
         FilterBar.Children.Clear();
         void Chip(string title, bool on, Action click, string? tag = null, string? activeFg = null, string? activeBg = null)
@@ -357,26 +371,26 @@ public partial class EraWindow
             b.Tag = tag;
             FilterBar.Children.Add(b);
         }
-        Chip("全部", !onlyChanged && !quickOnly && !conflictOnly && switchFilter == SwitchStateFilter.All && !searching && navIndex == 1 && selectedGroup == null, () => {
+        Chip(T("全部"), !onlyChanged && !quickOnly && !conflictOnly && switchFilter == SwitchStateFilter.All && !searching && navIndex == 1 && selectedGroup == null, () => {
             navIndex = 1; selectedGroup = null; ClearCommonFilters(); ClearCmd();
         }, "all");
-        Chip("快捷调节", quickOnly, () => { quickOnly = !quickOnly; Refresh(); }, "quick");
-        Chip($"已开启 {onCount}", switchFilter == SwitchStateFilter.EnabledOnly, () => {
+        Chip(T("快捷调节"), quickOnly, () => { quickOnly = !quickOnly; Refresh(); }, "quick");
+        Chip(T("已开启 {0}", onCount), switchFilter == SwitchStateFilter.EnabledOnly, () => {
             switchFilter = switchFilter == SwitchStateFilter.EnabledOnly ? SwitchStateFilter.All : SwitchStateFilter.EnabledOnly;
             Refresh();
         }, "state-on", CGreen, "#102418");
-        Chip($"已关闭 {offCount}", switchFilter == SwitchStateFilter.DisabledOnly, () => {
+        Chip(T("已关闭 {0}", offCount), switchFilter == SwitchStateFilter.DisabledOnly, () => {
             switchFilter = switchFilter == SwitchStateFilter.DisabledOnly ? SwitchStateFilter.All : SwitchStateFilter.DisabledOnly;
             Refresh();
         }, "state-off", COrange, "#261808");
-        Chip($"改动 {draft.Values.Values.Count(DirectoryChanged)}", onlyChanged, () => { onlyChanged = !onlyChanged; Refresh(); }, "changed");
-        Chip("可能冲突", conflictOnly, () => { conflictOnly = !conflictOnly; Refresh(); }, "conflict");
+        Chip(T("改动 {0}", draft.Values.Values.Count(DirectoryChanged)), onlyChanged, () => { onlyChanged = !onlyChanged; Refresh(); }, "changed");
+        Chip(T("可能冲突"), conflictOnly, () => { conflictOnly = !conflictOnly; Refresh(); }, "conflict");
         var foldable = visible.Where(r => r.ExtraCount > 0).ToArray();
         bool all = foldable.Length > 0 && foldable.All(r => expanded.Contains(r.Id));
-        if (selectedGroup != null) Chip("返回分类", true, ReturnToCategory, "back");
+        if (selectedGroup != null) Chip(T("返回分类"), true, ReturnToCategory, "back");
         if (foldable.Length > 0)
         {
-            Chip(all ? "收起参数" : "全部展开", false, () => {
+            Chip(all ? T("收起参数") : T("全部展开"), false, () => {
                 foreach (var r in foldable) { if (all) expanded.Remove(r.Id); else expanded.Add(r.Id); }
                 Refresh();
             }, "fold");
@@ -384,11 +398,11 @@ public partial class EraWindow
         if (!ConfigLocked && visible.Count > 0)
         {
             bool allSel = visible.All(r => selectedRowIds.Contains(r.Id));
-            Chip(allSel ? "取消当前" : "全选当前", allSel, () => ToggleSelectAllVisible(visible), "select-all");
+            Chip(allSel ? T("取消当前") : T("全选当前"), allSel, () => ToggleSelectAllVisible(visible), "select-all");
         }
         if (quickOnly || onlyChanged || conflictOnly || switchFilter != SwitchStateFilter.All || searching || selectedGroup != null)
         {
-            var clearBtn = MakeBtn("[×清空筛选]", CGreen, () => {
+            var clearBtn = MakeBtn(T("[×清空筛选]"), CGreen, () => {
                 selectedGroup = null;
                 ClearCommonFilters();
                 ClearCmd(false);
@@ -398,7 +412,7 @@ public partial class EraWindow
             clearBtn.FontSize = 12.5;
             clearBtn.Margin = new Thickness(4, 0, 0, 0);
             clearBtn.Tag = "clear";
-            clearBtn.ToolTip = "一键清空当前筛选、搜索与单项聚焦";
+            clearBtn.ToolTip = T("一键清空当前筛选、搜索与单项聚焦");
             FilterBar.Children.Add(clearBtn);
         }
         RenderBatchBar(visible);
@@ -411,7 +425,7 @@ public partial class EraWindow
         StageContent.Children.Clear();
         if (visible.Count == 0)
         {
-            StageContent.Children.Add(Txt("(´・ω・`) 没有匹配项。按 Esc 清空，或点 ⟨全部⟩。", CText));
+            StageContent.Children.Add(Txt(T("(´・ω・`) 没有匹配项。按 Esc 清空，或点 ⟨全部⟩。"), CText));
             return;
         }
         int revealIdx = 0;
@@ -421,7 +435,7 @@ public partial class EraWindow
         {
             var hdr = SectionBar($"{configPageNames[group.Key + 1]}  /  {group.Count()}",
                 StandbyLocked ? "#90949C" : "#BBBBBB", 6, StandbyLocked ? "#3E424A" : "#3A3A3A",
-                StandbyLocked ? "⟦○ 未识别 · 待启动⟧" : (OverrideLocked ? "⟦▣ 默认覆盖⟧" : null));
+                StandbyLocked ? T("⟦○ 未识别 · 待启动⟧") : (OverrideLocked ? T("⟦▣ 默认覆盖⟧") : null));
             if (!searching && StageContent.Children.Count < immediate) AnimateReveal(hdr, revealIdx++);
             StageContent.Children.Add(hdr);
             foreach (var r in group)

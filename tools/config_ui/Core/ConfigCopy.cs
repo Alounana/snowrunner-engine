@@ -16,7 +16,7 @@ sealed class ConfigCopy
     {
         identity ??= (path, id, receipt);
         if (identity.Value != (path, id, receipt))
-            throw new IOException("副本引擎或登记凭据已变化，请重新打开。");
+            throw new IOException(T("副本引擎或登记凭据已变化，请重新打开。"));
     }
 
     internal ConfigLayout Layout() => PluginTools.DedicatedConfig(Root, PluginTools.Writable(Root, this));
@@ -39,7 +39,7 @@ sealed class ConfigCopy
     internal string Save(SavePlan plan)
     {
         var store = Store();
-        string backup = store.Commit(plan) ?? throw new IOException("没有可写入的改动。");
+        string backup = store.Commit(plan) ?? throw new IOException(T("没有可写入的改动。"));
         return backup + "\n" + store.DifferenceResult;
     }
 }

@@ -1,0 +1,113 @@
+# Key | English Title (paired 1:1 with tools/config_ui/catalog/pages.txt)
+[240Hz]
+Enabled | Physics Module
+Log | Logging
+HotReload | Hot Reload
+Hotkeys | Hotkeys
+Drive | Launch & Hill Climb
+Engine | Engine Physics Fix
+Launch | Launch & Shift Cushion
+Handbrake | Handbrake Fix
+Brake | Brake Fix
+Core | Physics Core
+CameraSmooth | Camera Smoothing
+CameraFirstPersonSmooth | First-Person Smoothing
+CameraFollowSmooth | Follow Camera Smoothing
+Suspension | Base Suspension Fix
+ContactFriction | Contact Friction
+ContactRecovery | Contact Recovery
+WheelImpulse | Wheel Impulse
+BodyDigFix | Anti-Body-Dig Fix
+WheelSubstance | Tire Medium Fix
+WheelWaterFix | Tire Water Fix
+WheelMudFix | Tire Mud Fix
+Water | Body Water Drag & Buoyancy
+Mud | Body Mud Drag & Support
+IceTerrainRestore | Ice & Terrain Restore
+IceLoadAssist | Ice Load Assist
+IceGroundAssist | Ice Ground Assist
+Breakable | Breakable Objects Fix
+BreakableImpulseFix | Breakable Toughness
+PlantDamageFix | Foliage Damage Fix
+Winch | Winch & Crane Master
+WinchReelControl | Reel Speed Control
+WinchStrengthFix | Winch & Crane Strength
+Hydraulic | Hydraulic Force
+[SR_Tweaks]
+Enabled | Driving & Off-Road Module
+Log | Logging
+HotReload | Hot Reload
+Hotkeys | Hotkeys
+EngineBrake | Engine Braking
+AutoAWD | Auto AWD
+Fuel | Fuel Consumption
+SmartAutoShift | Smart Auto-Shift
+ArticulatedSteer | Articulated Steering
+AutoDownshiftFix | Auto-Downshift Fix
+AutoSingleStepUp | Single-Step Upshift
+TireRadiusFix | Tire Radius Compensation
+RealDiffLock | Real Diff Lock
+LowGearTorque | Low-Gear Torque
+HighGearAutoDownshift | High-Gear Auto-Downshift
+RealAWD | Real AWD Distribution
+TorqueConverter | Torque Converter
+LowRangeCap | Low-Range Speed Cap
+AllGearGovernor | All-Gear Governor
+CornerSlip | Cornering Slip
+AirSteer | Mid-Air Steering
+CameraSpringArm | Camera Spring Arm
+CockpitSpeedShiftFix | Cockpit Speed-Shift Fix
+PhysicsSleepDelay | Physics Sleep Delay
+PhysicsWakeRadius | Physics Wake Radius
+TerrainContactSmooth | Terrain Contact Smoothing
+SuspDynamic | Dynamic Suspension
+TerrainFlow | Bump Roll-Over Assist
+ChassisSkid | Chassis Skid Protection
+ChassisPushFix | Chassis Push Fix
+SmallFallenTreePass | Small Fallen Tree Pass
+DirtSlopeYaw | Dirt-Slope Yaw Hold
+DirtSlopeSide | Dirt-Slope Side Hold
+DirtSlopeRollback | Dirt-Slope Rollback Hold
+DirtSlopeLift | Dirt-Slope Nose Lift
+DirtSlopeCarry | Dirt-Slope Momentum Carry
+WheelSoftClamp | Wheel Impulse Clamp
+TireProgressive | Progressive Tire Support
+SeamPseudoWeld | Seam Smoothing
+StaticSurfaceFix | Static Surface Fix
+AsphaltSupport | Asphalt Support
+HighwayFrictionFix | Highway Friction Fix
+TerrainToiFilter | Terrain TOI Filter
+WaterPaddle | Water Paddling
+SoilRutLimit | Shallow Soil Ruts
+RutYield | Rut-Exit Assist
+ScoutFloat | Scout Auto-Float
+WheelDigFpsFix | Wheel Dig FPS Fix
+WaterEntryFix | Water Entry Cushion
+MudEntryFix | Mud Entry Cushion
+MudRequireTerrainContact | Mud Ground-Contact Check
+Damage | Collision Damage
+WaterDamage | Water Engine Damage
+ImpactReshape | Impact Cushioning
+DebrisImpactFix | Debris Impact Fix
+TiltEngineStall | Tilt Engine Stall
+CraneLift | Loaded Crane Lift
+QuickWinchSmart | Smart Quick-Winch
+TowAssist | Towed-Truck Throttle Assist
+SaddleAssist | Semi-Trailer Saddle Assist
+TowSnapTolerance | Winch Snap Tolerance
+TowSteerTrail | Towed-Truck Trail Steer
+TrailerAutoDetachFix | Trailer Auto-Detach Fix
+RecoverKeepCargo | Recover Keeps Packed Cargo
+RecoverKeepUnpackedCargo | Recover Keeps Unpacked Cargo
+TiltCargoUnpack | Tilt Cargo Unpack Angle
+MudThrustDirFix | Mud Thrust Direction Fix
+SteerControl | Standard Steering
+RoadLoad | Aerodynamic Drag
+[SR_Coop]
+Enabled | Co-op Module
+Log | Logging
+HotReload | Hot Reload
+Hotkeys | Hotkeys
+CoopNetFix | Co-op Netcode Fix
+CoopSyncFix | Co-op Sync Fix
+CoopDiag | Co-op Diagnostics

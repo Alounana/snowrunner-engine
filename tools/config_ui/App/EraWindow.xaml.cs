@@ -15,7 +15,7 @@ public partial class EraWindow : Window
     IWorkspaceHost host => workspace.Host;
 
     Draft draft { get => session.Draft; set => session.Draft = value; }
-    readonly string[] configPageNames = WorkspaceSession.ConfigPageNames;
+    string[] configPageNames => WorkspaceSession.ConfigPageNames;
     enum ConfigLockMode { None, Standby, Override }
 
     bool forceDefaultOverride { get => session.ForceDefaultOverride; set => session.ForceDefaultOverride = value; }
@@ -85,7 +85,7 @@ public partial class EraWindow : Window
         Width = Math.Min(Width, SystemParameters.WorkArea.Width);
         Height = Math.Min(Height, SystemParameters.WorkArea.Height - 8);
         RestoreWindowPlacement();
-        FontInfo.Text = "◆ 字体: " + DetectActiveFont();
+        FontInfo.Text = T("◆ 字体: ") + DetectActiveFont();
         var doubleRail = string.Join("\n", Enumerable.Repeat("║", 90));
         var singleRail = string.Join("\n", Enumerable.Repeat("│", 90));
         var longDouble = new string('═', 360);
@@ -111,9 +111,9 @@ public partial class EraWindow : Window
         InitTheater();
         InitSettings();
 
-        ScaleReset.Click += (_, _) => { SetScale(1.0); LogOp("缩放", "界面缩放恢复为 100%", CBlue); };
-        ScaleDown.Click += (_, _) => { SetScale(scale - 0.1); LogOp("缩放", $"界面缩放调整为 {(int)Math.Round(scale * 100)}%", CBlue); };
-        ScaleUp.Click += (_, _) => { SetScale(scale + 0.1); LogOp("缩放", $"界面缩放调整为 {(int)Math.Round(scale * 100)}%", CBlue); };
+        ScaleReset.Click += (_, _) => { SetScale(1.0); LogOp(T("缩放"), T("界面缩放恢复为 100%"), CBlue); };
+        ScaleDown.Click += (_, _) => { SetScale(scale - 0.1); LogOp(T("缩放"), T("界面缩放调整为 {0}%", (int)Math.Round(scale * 100)), CBlue); };
+        ScaleUp.Click += (_, _) => { SetScale(scale + 0.1); LogOp(T("缩放"), T("界面缩放调整为 {0}%", (int)Math.Round(scale * 100)), CBlue); };
         BannerRestoreBtn.PreviewMouseDown += (_, _) => rescueOpenedByMouse = true;
         BannerRestoreBtn.Click += (_, _) => {
             if (ActiveScope != null) return;
@@ -292,6 +292,7 @@ public partial class EraWindow : Window
         MonitorSwitch.Click += (_, _) => SetMonitorPage(!Monitoring);
         MonitorBack.Click += (_, _) => SetMonitorPage(false);
         InitTerminalNav();
+        InitLanguageControls();
         MonitorBannerBtn.PreviewMouseDown += (_, _) => rescueOpenedByMouse = true;
         MonitorBannerBtn.Click += (_, _) => {
             if (!Monitoring || ActiveScope != null) return;
@@ -321,9 +322,9 @@ public partial class EraWindow : Window
         if (Environment.GetCommandLineArgs().Contains("--standby"))
         {
             pluginDetected = false;
-            pluginMissingReason = "当前以 --standby 未识别预览模式启动";
+            pluginMissingReason = T("当前以 --standby 未识别预览模式启动");
         }
-        LogOp("就绪", "ERA 已启动 · 识别引擎后可用 [903] 保存", CGreen, "输入 000 回主界面 · 100~111 配置 · 666 紧急救援");
+        LogOp(T("就绪"), T("ERA 已启动 · 识别引擎后可用 [903] 保存"), CGreen, T("输入 000 回主界面 · 100~111 配置 · 666 紧急救援"));
         Refresh();
         Closing += (_, e) => {
             if (e.Cancel) return;

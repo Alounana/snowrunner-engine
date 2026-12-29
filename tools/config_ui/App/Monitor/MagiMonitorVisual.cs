@@ -11,28 +11,28 @@ public partial class EraWindow
 
     internal static MagiState ClassifyMonitorState(PluginTools.Observation obs)
     {
-        if (obs.Alert || obs.Engine == "初始化中止") return MagiState.Crash;
+        if (obs.Alert || Is(obs.Engine, "初始化中止")) return MagiState.Crash;
         if (!obs.Running)
-            return obs.Game == "无法确认" || obs.Engine == "未观测到进程" ? MagiState.EngineLost : MagiState.Offline;
+            return Is(obs.Game, "无法确认") || Is(obs.Engine, "未观测到进程") ? MagiState.EngineLost : MagiState.Offline;
         if (obs.Stalled)
             return obs.Pulse ? MagiState.Stalled : MagiState.BothStalled;
-        if (obs.Game == "可能正在加载") return MagiState.Loading;
-        if (obs.Game is "等待窗口" or "等待响应") return MagiState.Handshake;
-        if (obs.Game == "运行中")
-            return obs.Pulse ? MagiState.Normal : obs.Engine == "响应待确认" ? MagiState.Handshake : MagiState.EngineLost;
+        if (Is(obs.Game, "可能正在加载")) return MagiState.Loading;
+        if (Is(obs.Game, "等待窗口") || Is(obs.Game, "等待响应")) return MagiState.Handshake;
+        if (Is(obs.Game, "运行中"))
+            return obs.Pulse ? MagiState.Normal : Is(obs.Engine, "响应待确认") ? MagiState.Handshake : MagiState.EngineLost;
         return MagiState.Handshake;
     }
 
     internal static string OverrideLinkLabel(MagiState state) => state switch
     {
-        MagiState.Offline => "救援模式中 · 护盾就位",
-        MagiState.Handshake => "救援模式中 · 正在同步",
-        MagiState.Normal => "救援模式中 · 护盾已展开",
-        MagiState.Loading => "救援模式中 · 高负载读图",
-        MagiState.Stalled => "窗口阻塞 · 游戏防护中断",
-        MagiState.BothStalled => "双端无响应 · 仅耦合维持",
-        MagiState.EngineLost => "插件失联 · 插件防护中断",
-        _ => "连接中止 · 请核对现场记录"
+        MagiState.Offline => T("救援模式中 · 护盾就位"),
+        MagiState.Handshake => T("救援模式中 · 正在同步"),
+        MagiState.Normal => T("救援模式中 · 护盾已展开"),
+        MagiState.Loading => T("救援模式中 · 高负载读图"),
+        MagiState.Stalled => T("窗口阻塞 · 游戏防护中断"),
+        MagiState.BothStalled => T("双端无响应 · 仅耦合维持"),
+        MagiState.EngineLost => T("插件失联 · 插件防护中断"),
+        _ => T("连接中止 · 请核对现场记录")
     };
 
     internal static (string LinkLabel, string GameColor, string EngColor, string LinkColor) DescribeMonitorState(
@@ -41,16 +41,16 @@ public partial class EraWindow
         if (mode == MagiMode.Standby)
         {
             if (state == MagiState.Offline)
-                return ("监测待机 · 等待游戏", "#8E96A4", "#8E96A4", "#7C8492");
+                return (T("监测待机 · 等待游戏"), "#8E96A4", "#8E96A4", "#7C8492");
             return state switch
             {
-                MagiState.Crash => ("检测到异常退出（未定位配套插件）", "#FF5C5C", "#8E96A4", "#FF5C5C"),
-                MagiState.Normal => ("游戏运行中 · 实时遥测有效", "#70D088", "#68C8E8", "#70D088"),
-                MagiState.Loading => ("游戏加载中 · 实时遥测有效", "#68D8D8", "#70D088", "#68D8D8"),
-                MagiState.Stalled => ("窗口阻塞 · 持续监测中", "#F0A048", "#8E96A4", "#F0A048"),
-                MagiState.BothStalled => ("窗口与通道均无响应", "#E87424", "#E87424", "#FFD760"),
-                MagiState.EngineLost => ("游戏运行中 · 插件未接入", "#70D088", "#F0A048", "#F0A048"),
-                _ => ("正在观测游戏进程", "#74B8F0", "#8E96A4", "#74B8F0")
+                MagiState.Crash => (T("检测到异常退出（未定位配套插件）"), "#FF5C5C", "#8E96A4", "#FF5C5C"),
+                MagiState.Normal => (T("游戏运行中 · 实时遥测有效"), "#70D088", "#68C8E8", "#70D088"),
+                MagiState.Loading => (T("游戏加载中 · 实时遥测有效"), "#68D8D8", "#70D088", "#68D8D8"),
+                MagiState.Stalled => (T("窗口阻塞 · 持续监测中"), "#F0A048", "#8E96A4", "#F0A048"),
+                MagiState.BothStalled => (T("窗口与通道均无响应"), "#E87424", "#E87424", "#FFD760"),
+                MagiState.EngineLost => (T("游戏运行中 · 插件未接入"), "#70D088", "#F0A048", "#F0A048"),
+                _ => (T("正在观测游戏进程"), "#74B8F0", "#8E96A4", "#74B8F0")
             };
         }
         if (mode == MagiMode.Override)
@@ -71,14 +71,14 @@ public partial class EraWindow
         bool tokyo = mode == MagiMode.Detailed;
         return state switch
         {
-            MagiState.Offline => ("待机值守 · 监听进程", tokyo ? "#7989B0" : "#80888C", tokyo ? "#7989B0" : "#80888C", tokyo ? "#7989B0" : "#80888C"),
-            MagiState.Handshake => ("正在建立双向握手", tokyo ? "#7AA2F7" : "#74B8F0", tokyo ? "#7AA2F7" : "#74B8F0", tokyo ? "#7AA2F7" : "#74B8F0"),
-            MagiState.Normal => ("严密咬合 · 双端同步", tokyo ? "#73E2B8" : "#70D088", tokyo ? "#7DCFFF" : "#68C8E8", tokyo ? "#73E2B8" : "#70D088"),
-            MagiState.Loading => ("读图高负载 · 插件存活", tokyo ? "#7DCFFF" : "#68D8D8", tokyo ? "#73E2B8" : "#70D088", tokyo ? "#7DCFFF" : "#68D8D8"),
-            MagiState.Stalled => ("窗口阻塞 · 插件仍存活", tokyo ? "#FAB387" : "#F0A048", tokyo ? "#73E2B8" : "#70D088", tokyo ? "#FAB387" : "#F0A048"),
-            MagiState.BothStalled => ("双端高压龟裂 · 持续重连", tokyo ? "#F08246" : "#E87424", tokyo ? "#F08246" : "#E87424", tokyo ? "#FAD975" : "#FFD760"),
-            MagiState.EngineLost => ("仅游戏运行 · 插件失联", tokyo ? "#73E2B8" : "#70D088", tokyo ? "#FAB387" : "#F0A048", tokyo ? "#FAB387" : "#F0A048"),
-            _ => ("装甲爆裂 · 请核对现场记录", tokyo ? "#F38BA8" : "#FF5C5C", tokyo ? "#F38BA8" : "#FF5C5C", tokyo ? "#FF4D73" : "#FF5C5C")
+            MagiState.Offline => (T("待机值守 · 监听进程"), tokyo ? "#7989B0" : "#80888C", tokyo ? "#7989B0" : "#80888C", tokyo ? "#7989B0" : "#80888C"),
+            MagiState.Handshake => (T("正在建立双向握手"), tokyo ? "#7AA2F7" : "#74B8F0", tokyo ? "#7AA2F7" : "#74B8F0", tokyo ? "#7AA2F7" : "#74B8F0"),
+            MagiState.Normal => (T("严密咬合 · 双端同步"), tokyo ? "#73E2B8" : "#70D088", tokyo ? "#7DCFFF" : "#68C8E8", tokyo ? "#73E2B8" : "#70D088"),
+            MagiState.Loading => (T("读图高负载 · 插件存活"), tokyo ? "#7DCFFF" : "#68D8D8", tokyo ? "#73E2B8" : "#70D088", tokyo ? "#7DCFFF" : "#68D8D8"),
+            MagiState.Stalled => (T("窗口阻塞 · 插件仍存活"), tokyo ? "#FAB387" : "#F0A048", tokyo ? "#73E2B8" : "#70D088", tokyo ? "#FAB387" : "#F0A048"),
+            MagiState.BothStalled => (T("双端高压龟裂 · 持续重连"), tokyo ? "#F08246" : "#E87424", tokyo ? "#F08246" : "#E87424", tokyo ? "#FAD975" : "#FFD760"),
+            MagiState.EngineLost => (T("仅游戏运行 · 插件失联"), tokyo ? "#73E2B8" : "#70D088", tokyo ? "#FAB387" : "#F0A048", tokyo ? "#FAB387" : "#F0A048"),
+            _ => (T("装甲爆裂 · 请核对现场记录"), tokyo ? "#F38BA8" : "#FF5C5C", tokyo ? "#F38BA8" : "#FF5C5C", tokyo ? "#FF4D73" : "#FF5C5C")
         };
     }
 
@@ -102,7 +102,7 @@ public partial class EraWindow
         MagiMode mode = MagiMode.Simple;
         MagiPerf perf = MagiPerf.Full;
         MagiState state = MagiState.Offline;
-        string gameSub = "等待检测", engSub = "待确认", linkSub = "待机值守 · 监听进程";
+        string gameSub = T("等待检测"), engSub = T("待确认"), linkSub = T("待机值守 · 监听进程");
 
         public MagiState CurrentState => state;
         public MagiMode CurrentMode => mode;
@@ -198,12 +198,12 @@ public partial class EraWindow
             perf = perfMode;
             bool isStandby = mode == MagiMode.Standby;
             bool isOverride = mode == MagiMode.Override;
-            bool hasRealSignal = obs.Running || obs.Alert || obs.Game is not ("等待检测" or "未定位");
+            bool hasRealSignal = obs.Running || obs.Alert || !(Is(obs.Game, "等待检测") || Is(obs.Game, "未定位"));
             var effNext = isStandby && !hasRealSignal ? MagiState.Offline : next;
 
-            gameSub = isStandby && !hasRealSignal ? "未识别" : obs.Game;
-            engSub = isStandby && !hasRealSignal ? "插件缺失" : obs.Engine;
-            linkSub = isStandby && !hasRealSignal ? "监测休眠 · 等待定位插件" : DescribeMonitorState(next, mode).LinkLabel;
+            gameSub = isStandby && !hasRealSignal ? T("未识别") : obs.Game;
+            engSub = isStandby && !hasRealSignal ? T("插件缺失") : obs.Engine;
+            linkSub = isStandby && !hasRealSignal ? T("监测休眠 · 等待定位插件") : DescribeMonitorState(next, mode).LinkLabel;
 
             var pal = MagiPalette.For(mode);
             var (gLv, eLv, lLv) = LevelsFor(effNext);

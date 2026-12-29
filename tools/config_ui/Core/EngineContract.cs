@@ -26,7 +26,7 @@ record EngineContract(int Format, int Interface, Dictionary<string, Dictionary<s
         foreach (string name in names)
             if (!Files.TryGetValue(name, out var fields) || fields.Keys.Any(k => !Supports(actual, name, k)) ||
                 actual!.Files[name].Count != fields.Count)
-                throw new IOException(name + " 缺少完整匹配的字段声明，整份恢复已暂停。");
+                throw new IOException(name + T(" 缺少完整匹配的字段声明，整份恢复已暂停。"));
     }
 
     // A damaged or newer declaration still signals a possible second engine.

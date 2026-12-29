@@ -5,5 +5,9 @@
     <AssemblyName>SRConfig</AssemblyName>
     <UseWPF>true</UseWPF>
     <ApplicationHighDpiMode>PerMonitorV2</ApplicationHighDpiMode>
+    <ApplicationIcon>$(SRConfigRoot)Assets/sr_engine.ico</ApplicationIcon>
   </PropertyGroup>
+  <ItemGroup>
+    <Resource Include="$(SRConfigRoot)Assets/sr_engine.ico" Link="Assets/sr_engine.ico" />
+  </ItemGroup>
 </Project>

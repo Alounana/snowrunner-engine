@@ -9,9 +9,9 @@ public partial class EraWindow
     FrameworkElement BuildDetailColumnLegend()
     {
         var grid = new Grid { Margin = new Thickness(6, 0, 6, 2) };
-        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(ConfigLocked ? 198 : 226) });
-        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(80) });
-        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(88) });
+        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(L10n.IsChinese ? (ConfigLocked ? 198 : 226) : (ConfigLocked ? 228 : 254)) });
+        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(L10n.IsChinese ? 80 : 66) });
+        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(L10n.IsChinese ? 88 : 96) });
         grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
         grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
 
@@ -19,15 +19,16 @@ public partial class EraWindow
         {
             var tb = Txt(text, "#6777A3", 11);
             tb.HorizontalAlignment = align;
-            tb.Margin = pad ?? new Thickness(0, 2, 0, 3);
+            tb.TextTrimming = TextTrimming.CharacterEllipsis;
+            tb.Margin = pad ?? new Thickness(0, 2, 4, 3);
             Grid.SetColumn(tb, col);
             grid.Children.Add(tb);
         }
-        AddCol(0, "编号 / 功能与原键");
-        AddCol(1, "当前值", HorizontalAlignment.Left, new Thickness(4, 2, 0, 3));
-        AddCol(2, "刻度 · 基准");
-        AddCol(3, "默认值 / 生效时机");
-        AddCol(4, "操作", HorizontalAlignment.Right, new Thickness(8, 2, 18, 3));
+        AddCol(0, T("编号 / 功能与原键"));
+        AddCol(1, T("当前值"), HorizontalAlignment.Left, new Thickness(4, 2, 0, 3));
+        AddCol(2, T("刻度 · 基准"));
+        AddCol(3, T("默认值 / 生效时机"));
+        AddCol(4, T("操作"), HorizontalAlignment.Right, new Thickness(8, 2, 18, 3));
 
         var host = new Border
         {

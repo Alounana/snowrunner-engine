@@ -61,11 +61,11 @@ public partial class EraWindow
     {
         if (StandbyLocked)
             return (pluginDetected && previewStandby
-                ? "当前正预览未识别待启动态 · 点顶部横幅或底栏「恢复正常态」退出 · Esc 返回配置终端"
-                : "未检测到配套插件 · 请先选择游戏目录或安装插件 · Esc 返回配置终端", "#8A909C");
+                ? T("当前正预览未识别待启动态 · 点顶部横幅或底栏「恢复正常态」退出 · Esc 返回配置终端")
+                : T("未检测到配套插件 · 请先选择游戏目录或安装插件 · Esc 返回配置终端"), "#8A909C");
         if (OverrideLocked)
-            return ("救援模式进行中 · 可更新兼容程序，卸载/导入/恢复已拦截 · 在顶部「666 救援」确认结束", "#C48A8A");
-        return ("选好右侧模式后点击左侧操作按钮执行 · 按 Esc 返回配置终端", detailed ? "#8FA0CC" : "#8A8A8A");
+            return (T("救援模式进行中 · 可更新兼容程序，卸载/导入/恢复已拦截 · 在顶部「666 救援」确认结束"), "#C48A8A");
+        return (T("选好右侧模式后点击左侧操作按钮执行 · 按 Esc 返回配置终端"), detailed ? "#8FA0CC" : "#8A8A8A");
     }
 
     void ShowSettingsDecor(SettingsDecorKind kind, string? customLine = null, bool lockBanner = false, string? pillText = null, string? pillColor = null)
@@ -86,296 +86,296 @@ public partial class EraWindow
                 if (sb)
                 {
                     bool previewing = pluginDetected && previewStandby;
-                    BuildArtBox("╔═ ○ SNOWRUNNER 设置终端 · 未识别待命 ", "═", "╗", "║ ", " ║", "╚", "╝",
+                    BuildArtBox(T("╔═ ○ SNOWRUNNER 设置终端 · 未识别待命 "), "═", "╗", "║ ", " ║", "╚", "╝",
                         "#4A4E56", "#D0D4DC", "#121418",
                         "   ___     \n _|___|_   \n[__SR___]= \n  O   O    ", "#7E8490",
-                        previewing ? "(´・ω・`) 当前为未识别待启动态预览，左侧操作仍按实机目录可用"
-                            : "(´・ω・`) 未检测到配套插件，请先定位游戏目录或安装插件", "#D4D8E0",
-                        previewing ? "░▒▓ 点顶部横幅或底栏「恢复正常态」即可退出预览 ▓▒░"
-                            : "░▒▓ 点上方「选择目录」或左侧「安装插件」· 也可点底栏「预览前端」 ▓▒░", "#8C929E",
+                        previewing ? T("(´・ω・`) 当前为未识别待启动态预览，左侧操作仍按实机目录可用")
+                            : T("(´・ω・`) 未检测到配套插件，请先定位游戏目录或安装插件"), "#D4D8E0",
+                        previewing ? T("░▒▓ 点顶部横幅或底栏「恢复正常态」即可退出预览 ▓▒░")
+                            : T("░▒▓ 点上方「选择目录」或左侧「安装插件」· 也可点底栏「预览前端」 ▓▒░"), "#8C929E",
                         "⟦ STANDBY ⟧", "#9CA2AC");
-                    SetSettingsPill(pillText ?? (previewing ? "○ 未识别预览" : "○ 未识别"), pillColor ?? "#9CA2AC");
+                    SetSettingsPill(pillText ?? (previewing ? T("○ 未识别预览") : T("○ 未识别")), pillColor ?? "#9CA2AC");
                 }
                 else if (ov)
                 {
-                    BuildArtBox("╔═ ▲ SNOWRUNNER 设置终端 · 覆盖锁定 ", "═", "╗", "║ ", " ║", "╚", "╝",
+                    BuildArtBox(T("╔═ ▲ SNOWRUNNER 设置终端 · 覆盖锁定 "), "═", "╗", "║ ", " ║", "╚", "╝",
                         "#8E2C2C", "#FF7878", "#180606",
                         "   ___     \n _|___|_   \n[__SR___]= \n  O   O    ", "#C85050",
-                        "▲ 救援模式进行中：可更新兼容程序，已拦截卸载与配置导入/恢复", "#F5C4C4",
-                        "░▒▓ 导出配置、备份配置、环境诊断与打包日志仍可使用 · 按 [666] 确认解除 ▓▒░", "#C48888",
+                        T("▲ 救援模式进行中：可更新兼容程序，已拦截卸载与配置导入/恢复"), "#F5C4C4",
+                        T("░▒▓ 导出配置、备份配置、环境诊断与打包日志仍可使用 · 按 [666] 确认解除 ▓▒░"), "#C48888",
                         "⟦ OVERRIDE ⟧", "#FF6B6B");
-                    SetSettingsPill(pillText ?? "▲ 覆盖锁", pillColor ?? "#FF6B6B");
+                    SetSettingsPill(pillText ?? T("▲ 覆盖锁"), pillColor ?? "#FF6B6B");
                 }
                 else
                 {
-                    BuildArtBox("╔═ ✦ SNOWRUNNER 设置终端 · 整备台 ", "═", "╗", "║ ", " ║", "╚", "╝",
+                    BuildArtBox(T("╔═ ✦ SNOWRUNNER 设置终端 · 整备台 "), "═", "╗", "║ ", " ║", "╚", "╝",
                         tokyo ? "#3B4C73" : "#585028", tokyo ? "#7DCFFF" : "#FFD700", tokyo ? "#111726" : "#090804",
                         "   ___     \n _|___|_   \n[__SR___]= \n  O   O    ", tokyo ? "#7AA2F7" : "#B89A48",
-                        "(｀・ω・´)ゞ 准备好了，选好左侧操作即可开始", tokyo ? "#E6EEFF" : "#E0D6B0",
-                        "░▒▓ 引擎安装 · 配置备份与导入 · 本地日志打包 ▓▒░", tokyo ? "#8FA0CC" : "#8AA88E",
+                        T("(｀・ω・´)ゞ 准备好了，选好左侧操作即可开始"), tokyo ? "#E6EEFF" : "#E0D6B0",
+                        T("░▒▓ 引擎安装 · 配置备份与导入 · 本地日志打包 ▓▒░"), tokyo ? "#8FA0CC" : "#8AA88E",
                         "⟦ READY ⟧", tokyo ? "#73E2B8" : "#70C070");
-                    SetSettingsPill(pillText ?? "⟦ 待命 ⟧", pillColor ?? (tokyo ? "#73E2B8" : CGreen));
+                    SetSettingsPill(pillText ?? T("⟦ 待命 ⟧"), pillColor ?? (tokyo ? "#73E2B8" : CGreen));
                 }
                 break;
             }
 
             case SettingsDecorKind.InstallDone:
-                BuildArtBox("╔═ ★ 感谢安装 · THANK YOU ", "═", "╗", "║ ", " ║", "╚", "╝",
+                BuildArtBox(T("╔═ ★ 感谢安装 · THANK YOU "), "═", "╗", "║ ", " ║", "╚", "╝",
                     "#388450", "#8EF0A4", "#06160C",
                     "  ✦  ✧  \n ░▒▓█▓▒░ \n  ✧  ✦  ", "#70D88A",
-                    "ヽ(✿ﾟ▽ﾟ)ノ 感谢安装！组件已就位，请重启游戏核对加载", "#C8F8D4",
-                    customLine ?? "祝游玩顺利 · 随时可切回配置终端微调参数", "#82B892",
+                    T("ヽ(✿ﾟ▽ﾟ)ノ 感谢安装！组件已就位，请重启游戏核对加载"), "#C8F8D4",
+                    customLine ?? T("祝游玩顺利 · 随时可切回配置终端微调参数"), "#82B892",
                     "◢ INSTALLED ◣", "#7EE096");
-                SetSettingsPill(pillText ?? "◢ 已安装 ◣", pillColor ?? CGreen);
+                SetSettingsPill(pillText ?? T("◢ 已安装 ◣"), pillColor ?? CGreen);
                 break;
 
             case SettingsDecorKind.InstallCancel:
-                BuildSimpleBox("┌─ 已取消安装 · CANCELLED ", "─", "┐", "│ ", " │", "└", "┘",
+                BuildSimpleBox(T("┌─ 已取消安装 · CANCELLED "), "─", "┐", "│ ", " │", "└", "┘",
                     "#585858", "#C8C8C8", "#0A0A0A",
-                    "(´・ω・`) 试加载已结束，未安装引擎或新增入口", "#D0D0D0",
-                    customLine ?? "核对好发行包来源后，随时可以再点「安装插件」。", "#8A8A8A",
+                    T("(´・ω・`) 试加载已结束，未安装引擎或新增入口"), "#D0D0D0",
+                    customLine ?? T("核对好发行包来源后，随时可以再点「安装插件」。"), "#8A8A8A",
                     "[ PREVIEW ONLY ]", "#8E8E8E");
-                SetSettingsPill(pillText ?? "⟦ 已取消 ⟧", pillColor ?? "#9A9A9A");
+                SetSettingsPill(pillText ?? T("⟦ 已取消 ⟧"), pillColor ?? "#9A9A9A");
                 break;
 
             case SettingsDecorKind.RemoveDone:
-                BuildArtBox("╭─ 安详离开 · REST IN BACKUP ", "─", "╮", "│ ", " │", "╰", "╯",
+                BuildArtBox(T("╭─ 安详离开 · REST IN BACKUP "), "─", "╮", "│ ", " │", "╰", "╯",
                     "#685878", "#D0B8E8", "#0D0A12",
                     "      )      \n     (_)     \n  ╔═══╗  \n  ╚═══╝  ", "#B8A0D0",
-                    "(っ˘ω˘ς) 插件已安全移出游戏目录，安详离开", "#DFD2EE",
-                    customLine ?? "个人 INI、存档与日志均已保留，原文件存放在 Backups。", "#9A8EB0",
+                    T("(っ˘ω˘ς) 插件已安全移出游戏目录，安详离开"), "#DFD2EE",
+                    customLine ?? T("个人 INI、存档与日志均已保留，原文件存放在 Backups。"), "#9A8EB0",
                     "◇ BACKED UP ◇", "#B8A0D0");
-                SetSettingsPill(pillText ?? "◇ 已移出 ◇", pillColor ?? "#C4A8E0");
+                SetSettingsPill(pillText ?? T("◇ 已移出 ◇"), pillColor ?? "#C4A8E0");
                 break;
 
             case SettingsDecorKind.RemoveCancel:
-                BuildSimpleBox("╭─ 已取消删除 · KEPT ", "─", "╮", "│ ", " │", "╰", "╯",
+                BuildSimpleBox(T("╭─ 已取消删除 · KEPT "), "─", "╮", "│ ", " │", "╰", "╯",
                     "#3E7258", "#8AD8A8", "#07120C",
-                    "(´∀`) 插件继续保留在游戏目录中，未做任何改动", "#C8EED6",
-                    customLine ?? "如需排查兼容性，可先点「环境诊断」查看清单。", "#7FA890",
+                    T("(´∀`) 插件继续保留在游戏目录中，未做任何改动"), "#C8EED6",
+                    customLine ?? T("如需排查兼容性，可先点「环境诊断」查看清单。"), "#7FA890",
                     "⟦ KEPT ⟧", "#7AC898");
-                SetSettingsPill(pillText ?? "⟦ 已保留 ⟧", pillColor ?? CGreen);
+                SetSettingsPill(pillText ?? T("⟦ 已保留 ⟧"), pillColor ?? CGreen);
                 break;
 
             case SettingsDecorKind.CompatClean:
-                BuildArtBox("╭─ ◇ 兼容性检查 · RADAR CLEAR ", "─", "╮", "│ ", " │", "╰", "╯",
+                BuildArtBox(T("╭─ ◇ 兼容性检查 · RADAR CLEAR "), "─", "╮", "│ ", " │", "╰", "╯",
                     "#387878", "#84E0E0", "#061416",
                     "  .─.  \n◄((●))►\n  '─'  ", "#70C8C8",
-                    "( •̀ ω •́ )✧ 检查完成，未发现重复模块或明显冲突", "#C8F0F0",
-                    customLine ?? "文件层检查通过；实际联机与运行表现仍以游戏实测为准。", "#7EA8A8",
+                    T("( •̀ ω •́ )✧ 检查完成，未发现重复模块或明显冲突"), "#C8F0F0",
+                    customLine ?? T("文件层检查通过；实际联机与运行表现仍以游戏实测为准。"), "#7EA8A8",
                     "◢ CLEAR ◣", "#78D8D8");
-                SetSettingsPill(pillText ?? "◢ 文件已查 ◣", pillColor ?? "#78D8D8");
+                SetSettingsPill(pillText ?? T("◢ 文件已查 ◣"), pillColor ?? "#78D8D8");
                 break;
 
             case SettingsDecorKind.CompatWarn:
-                BuildArtBox("╞═ ▲ 兼容性提醒 · RADAR PING ", "═", "╡", "│ ", " │", "╘", "╛",
+                BuildArtBox(T("╞═ ▲ 兼容性提醒 · RADAR PING "), "═", "╡", "│ ", " │", "╘", "╛",
                     "#9A6B28", "#FFC468", "#161006",
                     "  .─.  \n◄((!))►\n  '─'  ", "#FFA840",
-                    "(・_・;) 检测到需要核对的文件或运行状态", "#F0D4A8",
-                    customLine ?? "请对照下方扫描报告逐项核对，确认文件来源和实际加载位置。", "#B89868",
+                    T("(・_・;) 检测到需要核对的文件或运行状态"), "#F0D4A8",
+                    customLine ?? T("请对照下方扫描报告逐项核对，确认文件来源和实际加载位置。"), "#B89868",
                     "▲ REVIEW ▲", "#FFA840");
-                SetSettingsPill(pillText ?? "▲ 请核对 ▲", pillColor ?? COrange);
+                SetSettingsPill(pillText ?? T("▲ 请核对 ▲"), pillColor ?? COrange);
                 break;
 
             case SettingsDecorKind.DownloadPortal:
-                BuildSimpleBox("╔═ ↗ 前往下载 · GITHUB RELEASES ", "═", "╗", "║ ", " ║", "╚", "╝",
+                BuildSimpleBox(T("╔═ ↗ 前往下载 · GITHUB RELEASES "), "═", "╗", "║ ", " ║", "╚", "╝",
                     "#3E6498", "#94C2F8", "#070E18",
-                    "» » »  (ﾉ◕ヮ◕)ﾉ*:･ﾟ✧ 已用默认浏览器打开项目 Releases 页面", "#CCE0FA",
-                    customLine ?? "下载并解压发行包后，回到这里点「安装插件」即可。", "#84A2C8",
+                    T("» » »  (ﾉ◕ヮ◕)ﾉ*:･ﾟ✧ 已用默认浏览器打开项目 Releases 页面"), "#CCE0FA",
+                    customLine ?? T("下载并解压发行包后，回到这里点「安装插件」即可。"), "#84A2C8",
                     "↗ EXTERNAL", "#88B8EE");
-                SetSettingsPill(pillText ?? "↗ 已打开网页", pillColor ?? CBlue);
+                SetSettingsPill(pillText ?? T("↗ 已打开网页"), pillColor ?? CBlue);
                 break;
 
             case SettingsDecorKind.ImportPreview:
-                BuildSimpleBox("╞═ ▚▚ 导入预览 · INI MERGE ▞▞ ", "┄", "╡", "│ ", " │", "╰", "╯",
+                BuildSimpleBox(T("╞═ ▚▚ 导入预览 · INI MERGE ▞▞ "), "┄", "╡", "│ ", " │", "╰", "╯",
                     "#7E6E30", "#FFD700", "#110E05",
-                    "请核对下方待写入的配置差异与跳过项，目前尚未修改游戏文件", "#E8DCB0",
-                    customLine ?? "确认无误后点击底栏「备份并导入游戏」执行写入。", "#A89B70",
+                    T("请核对下方待写入的配置差异与跳过项，目前尚未修改游戏文件"), "#E8DCB0",
+                    customLine ?? T("确认无误后点击底栏「备份并导入游戏」执行写入。"), "#A89B70",
                     "⟦ PREVIEW ⟧", "#FFD700");
-                SetSettingsPill(pillText ?? "⟦ 待确认 ⟧", pillColor ?? CGold);
+                SetSettingsPill(pillText ?? T("⟦ 待确认 ⟧"), pillColor ?? CGold);
                 break;
 
             case SettingsDecorKind.ImportSame:
-                BuildSimpleBox("┌─ ◇ 无需改动 · UP TO DATE ◇ ", "─", "┐", "│ ", " │", "└", "┘",
+                BuildSimpleBox(T("┌─ ◇ 无需改动 · UP TO DATE ◇ "), "─", "┐", "│ ", " │", "└", "┘",
                     "#487858", "#8AD8A0", "#07120A",
-                    "ヽ(✿ﾟ▽ﾟ)ノ 所选内容与游戏现有配置一致，不需要写入", "#CBEAD4",
-                    customLine ?? "未触碰任何磁盘文件，也没有生成多余备份。", "#84A890",
+                    T("ヽ(✿ﾟ▽ﾟ)ノ 所选内容与游戏现有配置一致，不需要写入"), "#CBEAD4",
+                    customLine ?? T("未触碰任何磁盘文件，也没有生成多余备份。"), "#84A890",
                     "⟦ SAME ⟧", "#78C88E");
-                SetSettingsPill(pillText ?? "⟦ 无差异 ⟧", pillColor ?? CGreen);
+                SetSettingsPill(pillText ?? T("⟦ 无差异 ⟧"), pillColor ?? CGreen);
                 break;
 
             case SettingsDecorKind.ImportDone:
-                BuildSimpleBox("┏━▣══ 配置已导入 · IMPORTED ══▣", "━", "┓", "┃ ", " ┃", "┗", "┛",
+                BuildSimpleBox(T("┏━▣══ 配置已导入 · IMPORTED ══▣"), "━", "┓", "┃ ", " ┃", "┗", "┛",
                     "#3A8252", "#8EE6A4", "#06150B",
-                    "▪▫■ (•̀ᴗ•́)و 兼容配置已写入游戏，原文件已提前备份 ■▫▪", "#CEF4D8",
-                    customLine ?? "配置终端已重读，进游戏前请核对设置。", "#80B490",
+                    T("▪▫■ (•̀ᴗ•́)و 兼容配置已写入游戏，原文件已提前备份 ■▫▪"), "#CEF4D8",
+                    customLine ?? T("配置终端已重读，进游戏前请核对设置。"), "#80B490",
                     "◢ APPLIED ◣", "#7CE096");
-                SetSettingsPill(pillText ?? "◢ 已导入 ◣", pillColor ?? CGreen);
+                SetSettingsPill(pillText ?? T("◢ 已导入 ◣"), pillColor ?? CGreen);
                 break;
 
             case SettingsDecorKind.ExportDone:
-                BuildSimpleBox("┌─ ❖ 配置已导出 · EXPORTED ❖ ", "─", "┐", "│ ", " │", "└", "┘",
+                BuildSimpleBox(T("┌─ ❖ 配置已导出 · EXPORTED ❖ "), "─", "┐", "│ ", " │", "└", "┘",
                     "#44749C", "#94C8F4", "#071018",
-                    "(｀・ω・´) 已按原字节复制并校验，副本已存到指定目录", "#CCE4FA",
-                    customLine ?? "导出目录可留作备份，也可分享后通过「导入配置」合入。", "#84A8C8",
+                    T("(｀・ω・´) 已按原字节复制并校验，副本已存到指定目录"), "#CCE4FA",
+                    customLine ?? T("导出目录可留作备份，也可分享后通过「导入配置」合入。"), "#84A8C8",
                     "╡ COPY OK ╞", "#88C0EE");
-                SetSettingsPill(pillText ?? "❖ 已导出 ❖", pillColor ?? CBlue);
+                SetSettingsPill(pillText ?? T("❖ 已导出 ❖"), pillColor ?? CBlue);
                 break;
 
             case SettingsDecorKind.BackupDone:
-                BuildSimpleBox("┏━ ▣ 备份已保存 · SNAPSHOT VAULT ", "━", "┓", "┃ ", " ┃", "┗", "┛",
+                BuildSimpleBox(T("┏━ ▣ 备份已保存 · SNAPSHOT VAULT "), "━", "┓", "┃ ", " ┃", "┗", "┛",
                     "#8A742E", "#F0D470", "#141005",
-                    "[■■■■■■] (￣▽￣)ゞ 已安全存入 Backups\\INI，随时可恢复", "#F4E4A8",
-                    customLine ?? "附带校验清单 backup.json，支持整组或单份精准恢复。", "#B8A670",
+                    T("[■■■■■■] (￣▽￣)ゞ 已安全存入 Backups\\INI，随时可恢复"), "#F4E4A8",
+                    customLine ?? T("附带校验清单 backup.json，支持整组或单份精准恢复。"), "#B8A670",
                     "▣ SEALED", "#E8C860");
-                SetSettingsPill(pillText ?? "▣ 已备份 ▣", pillColor ?? CGold);
+                SetSettingsPill(pillText ?? T("▣ 已备份 ▣"), pillColor ?? CGold);
                 break;
 
             case SettingsDecorKind.BackupList:
-                BuildSimpleBox("╞═ ◄◄ 备份列表 · [◎══◎] · TIME REWIND ", "─", "╡", "│ ", " │", "╰", "╯",
+                BuildSimpleBox(T("╞═ ◄◄ 备份列表 · [◎══◎] · TIME REWIND "), "─", "╡", "│ ", " │", "╰", "╯",
                     "#3C7E82", "#84DCDC", "#061315",
-                    "按本机时间从新到旧排列 · 点「全部」或单个文件名预览恢复", "#CBEFEF",
-                    customLine ?? "整组备份也可只挑其中一份 INI 单独恢复，其余文件保持原样。", "#7EA8AA",
+                    T("按本机时间从新到旧排列 · 点「全部」或单个文件名预览恢复"), "#CBEFEF",
+                    customLine ?? T("整组备份也可只挑其中一份 INI 单独恢复，其余文件保持原样。"), "#7EA8AA",
                     "◄◄ ARCHIVE", "#7CD0CC");
-                SetSettingsPill(pillText ?? "◄◄ 备份列表", pillColor ?? "#7CD0CC");
+                SetSettingsPill(pillText ?? T("◄◄ 备份列表"), pillColor ?? "#7CD0CC");
                 break;
 
             case SettingsDecorKind.BackupEmpty:
-                BuildSimpleBox("┌─ [◎  ◎] 暂无备份 · EMPTY ", "─", "┐", "│ ", " │", "└", "┘",
+                BuildSimpleBox(T("┌─ [◎  ◎] 暂无备份 · EMPTY "), "─", "┐", "│ ", " │", "└", "┘",
                     "#585858", "#B8B8B8", "#0A0A0A",
-                    "(´・ω・`) 还没有找到可用备份记录", "#D0D0D0",
-                    customLine ?? "可以先点左侧「备份配置」为当前游戏 INI 留存一份快照。", "#888888",
+                    T("(´・ω・`) 还没有找到可用备份记录"), "#D0D0D0",
+                    customLine ?? T("可以先点左侧「备份配置」为当前游戏 INI 留存一份快照。"), "#888888",
                     "[ 0 ITEMS ]", "#888888");
-                SetSettingsPill(pillText ?? "⟦ 空列表 ⟧", pillColor ?? "#8E8E8E");
+                SetSettingsPill(pillText ?? T("⟦ 空列表 ⟧"), pillColor ?? "#8E8E8E");
                 break;
 
             case SettingsDecorKind.RestoreDone:
-                BuildSimpleBox("╔═ ◄◄ 恢复完成 · REWIND DONE ◄◄ ", "═", "╗", "║ ", " ║", "╚", "╝",
+                BuildSimpleBox(T("╔═ ◄◄ 恢复完成 · REWIND DONE ◄◄ "), "═", "╗", "║ ", " ║", "╚", "╝",
                     "#3A8488", "#8CE8E8", "#061517",
-                    "←← (っ˘ω˘ς) 已恢复到所选备份，恢复前的原文件也已备份", "#CCF4F4",
-                    customLine ?? "配置终端已重读，如需撤销可再选刚生成的自动备份。", "#7FB4B8",
+                    T("←← (っ˘ω˘ς) 已恢复到所选备份，恢复前的原文件也已备份"), "#CCF4F4",
+                    customLine ?? T("配置终端已重读，如需撤销可再选刚生成的自动备份。"), "#7FB4B8",
                     "◄◄ RESTORED", "#7CE0E0");
-                SetSettingsPill(pillText ?? "◄◄ 已恢复", pillColor ?? "#7CD0CC");
+                SetSettingsPill(pillText ?? T("◄◄ 已恢复"), pillColor ?? "#7CD0CC");
                 break;
 
             case SettingsDecorKind.LogsDone:
-                BuildSimpleBox("┏━ ░▒▓ 日志已打包 · LOCAL ZIP ▓▒░ ", "━", "┓", "┃ ", " ┃", "┗", "┛",
+                BuildSimpleBox(T("┏━ ░▒▓ 日志已打包 · LOCAL ZIP ▓▒░ "), "━", "┓", "┃ ", " ┃", "┗", "┛",
                     "#68589C", "#C8B8F8", "#0C0916",
-                    "(｀・ω・´)ゞ 压缩包已保存在本地，不会自动上传", "#E0D6FA",
-                    customLine ?? "发给他人排查前，建议先确认里面是否包含个人目录路径或联机信息。", "#9A8EC0",
+                    T("(｀・ω・´)ゞ 压缩包已保存在本地，不会自动上传"), "#E0D6FA",
+                    customLine ?? T("发给他人排查前，建议先确认里面是否包含个人目录路径或联机信息。"), "#9A8EC0",
                     "▣ LOCAL ONLY", "#C4B4F0");
-                SetSettingsPill(pillText ?? "░▒▓ 已打包", pillColor ?? "#C4B4F0");
+                SetSettingsPill(pillText ?? T("░▒▓ 已打包"), pillColor ?? "#C4B4F0");
                 break;
 
             case SettingsDecorKind.LogsPartial:
-                BuildSimpleBox("┌─ ▲ 部分内容未收集 · PARTIAL ▲ ", "─", "┐", "│ ", " │", "└", "┘",
+                BuildSimpleBox(T("┌─ ▲ 部分内容未收集 · PARTIAL ▲ "), "─", "┐", "│ ", " │", "└", "┘",
                     "#9A6B28", "#FFC060", "#161006",
-                    "(・_・;) 压缩包已生成，但有部分文件未能收集", "#F2D6A8",
-                    customLine ?? "请核对下方警告信息；需要时可切换「手动」重新指定输出位置。", "#B89868",
+                    T("(・_・;) 压缩包已生成，但有部分文件未能收集"), "#F2D6A8",
+                    customLine ?? T("请核对下方警告信息；需要时可切换「手动」重新指定输出位置。"), "#B89868",
                     "▲ PARTIAL", "#FFA840");
-                SetSettingsPill(pillText ?? "▲ 部分缺失", pillColor ?? COrange);
+                SetSettingsPill(pillText ?? T("▲ 部分缺失"), pillColor ?? COrange);
                 break;
 
             case SettingsDecorKind.SendLogsPortal:
-                BuildSimpleBox("╭─ (( ◈ )) 反馈页面 · GITHUB ISSUES ", "─", "╮", "│ ", " │", "╰", "╯",
+                BuildSimpleBox(T("╭─ (( ◈ )) 反馈页面 · GITHUB ISSUES "), "─", "╮", "│ ", " │", "╰", "╯",
                     "#466898", "#94C4F8", "#070E18",
-                    "·−· −−− ··−  已用默认浏览器打开项目 Issues 页面", "#CCE2FA",
-                    customLine ?? "本工具不会自动上传文件，请在网页中按需手动附带刚打好的日志 ZIP。", "#84A4C8",
+                    T("·−· −−− ··−  已用默认浏览器打开项目 Issues 页面"), "#CCE2FA",
+                    customLine ?? T("本工具不会自动上传文件，请在网页中按需手动附带刚打好的日志 ZIP。"), "#84A4C8",
                     "↗ NO UPLOAD", "#88B8EE");
-                SetSettingsPill(pillText ?? "↗ 反馈页", pillColor ?? CBlue);
+                SetSettingsPill(pillText ?? T("↗ 反馈页"), pillColor ?? CBlue);
                 break;
 
             case SettingsDecorKind.Busy:
-                BuildSimpleBox("╞═ ◈ 正在处理 · WORKING ", "─", "╡", "│ ", " │", "╰", "╯",
+                BuildSimpleBox(T("╞═ ◈ 正在处理 · WORKING "), "─", "╡", "│ ", " │", "╰", "╯",
                     "#467888", "#88D8E8", "#071115",
-                    customLine ?? "正在执行，请稍候（期间请勿启动游戏）…", "#D0EEF4",
-                    "完成后会自动刷新状态与详细结果。", "#7FA4B0",
+                    customLine ?? T("正在执行，请稍候（期间请勿启动游戏）…"), "#D0EEF4",
+                    T("完成后会自动刷新状态与详细结果。"), "#7FA4B0",
                     "⟦ BUSY ⟧", "#78CECE");
-                SetSettingsPill(pillText ?? "⟦ 处理中 ⟧", pillColor ?? "#78CECE");
+                SetSettingsPill(pillText ?? T("⟦ 处理中 ⟧"), pillColor ?? "#78CECE");
                 break;
 
             case SettingsDecorKind.Error:
-                BuildSimpleBox("╔═ ⚠ 操作未完成 · NOTICE ⚠ ", "═", "╗", "║ ", " ║", "╚", "╝",
+                BuildSimpleBox(T("╔═ ⚠ 操作未完成 · NOTICE ⚠ "), "═", "╗", "║ ", " ║", "╚", "╝",
                     "#9C3838", "#F48484", "#180808",
-                    "(´・ω・`) 执行未能完成，请查看下方具体提示", "#F6C8C8",
-                    customLine ?? "自动模式失败时，可切到右侧「手动」再点击左侧操作按钮重试。", "#BE8484",
+                    T("(´・ω・`) 执行未能完成，请查看下方具体提示"), "#F6C8C8",
+                    customLine ?? T("自动模式失败时，可切到右侧「手动」再点击左侧操作按钮重试。"), "#BE8484",
                     "⚠ HALTED", "#F07878");
-                SetSettingsPill(pillText ?? "⚠ 未完成", pillColor ?? CRed);
+                SetSettingsPill(pillText ?? T("⚠ 未完成"), pillColor ?? CRed);
                 break;
 
             case SettingsDecorKind.OverrideBlocked:
-                BuildSimpleBox("╔═ ▲ [666] 救援设置只读 ▲ ", "═", "╗", "║ ", " ║", "╚", "╝",
+                BuildSimpleBox(T("╔═ ▲ [666] 救援设置只读 ▲ "), "═", "╗", "║ ", " ║", "╚", "╝",
                     "#A83434", "#FF7878", "#1A0606",
-                    "当前处于紧急覆盖锁定态，已拦截对游戏配置的导入与恢复", "#F6C4C4",
-                    customLine ?? "请在 [666] 确认结束救援后再操作。", "#C48484",
+                    T("当前处于紧急覆盖锁定态，已拦截对游戏配置的导入与恢复"), "#F6C4C4",
+                    customLine ?? T("请在 [666] 确认结束救援后再操作。"), "#C48484",
                     "▣ LOCKED", "#FF6868");
-                SetSettingsPill(pillText ?? "▣ 已拦截", pillColor ?? CRed);
+                SetSettingsPill(pillText ?? T("▣ 已拦截"), pillColor ?? CRed);
                 break;
 
             case SettingsDecorKind.HoverInstall:
-                BuildCompactPreview("✦ 安装插件 · DEPLOY", "#3A8252", "#88DC98", "#06120A",
-                    "░▒▓ 首装入口 · 自动选择 / HID / IPHLPAPI / 高级选项 ▓▒░",
-                    "支持「自动」查找工具旁发行包，或「手动」指定解压目录。");
+                BuildCompactPreview(T("✦ 安装插件 · DEPLOY"), "#3A8252", "#88DC98", "#06120A",
+                    T("░▒▓ 首装入口 · 自动选择 / HID / IPHLPAPI / 高级选项 ▓▒░"),
+                    T("支持「自动」查找工具旁发行包，或「手动」指定解压目录。"));
                 break;
 
             case SettingsDecorKind.HoverRemove:
-                BuildCompactPreview("◇ 卸载预演 · SAFE REMOVE", "#8A4444", "#EF8585", "#140808",
-                    "先核对程序原件和共享入口，确认后隔离原件，可在设置页恢复卸载",
-                    "个人 INI、存档、日志与其他第三方插件均保持不动。");
+                BuildCompactPreview(T("◇ 卸载预演 · SAFE REMOVE"), "#8A4444", "#EF8585", "#140808",
+                    T("先核对程序原件和共享入口，确认后隔离原件，可在设置页恢复卸载"),
+                    T("个人 INI、存档、日志与其他第三方插件均保持不动。"));
                 break;
 
             case SettingsDecorKind.HoverDownload:
-                BuildCompactPreview("↗ 下载插件 · RELEASES", "#3E6498", "#88B8EE", "#070D16",
-                    "» » » 用默认浏览器打开 GitHub Releases 页面获取正式发行包",
-                    "工具不自动联网下载，下载后请自行核对来源。");
+                BuildCompactPreview(T("↗ 下载插件 · RELEASES"), "#3E6498", "#88B8EE", "#070D16",
+                    T("» » » 用默认浏览器打开 GitHub Releases 页面获取正式发行包"),
+                    T("工具不自动联网下载，下载后请自行核对来源。"));
                 break;
 
             case SettingsDecorKind.HoverCheck:
-                BuildCompactPreview("◄((●))► 兼容性检查 · INSPECT", "#387878", "#78CECE", "#061214",
-                    "扫描 Bin、plugins、scripts 与 mods，检查引擎与代理占用",
-                    "纯只读扫描，不会修改或移动任何文件。");
+                BuildCompactPreview(T("◄((●))► 兼容性检查 · INSPECT"), "#387878", "#78CECE", "#061214",
+                    T("扫描 Bin、plugins、scripts 与 mods，检查引擎与代理占用"),
+                    T("纯只读扫描，不会修改或移动任何文件。"));
                 break;
 
             case SettingsDecorKind.HoverImport:
-                BuildCompactPreview("▚▚ 导入配置 · INI MERGE ▞▞", "#3A8252", "#96D6A6", "#06120A",
-                    "可选单个/多个 INI 文件或整个目录，先预览差异再备份写入",
-                    "只合流兼容配置值，保留游戏目录原有注释与其他键。");
+                BuildCompactPreview(T("▚▚ 导入配置 · INI MERGE ▞▞"), "#3A8252", "#96D6A6", "#06120A",
+                    T("可选单个/多个 INI 文件或整个目录，先预览差异再备份写入"),
+                    T("只合流兼容配置值，保留游戏目录原有注释与其他键。"));
                 break;
 
             case SettingsDecorKind.HoverExport:
-                BuildCompactPreview("❖ 导出配置 · EXPORT COPY", "#44749C", "#9AC4E8", "#070F16",
-                    "按原字节无损复制 240Hz / SR_Tweaks / SR_Coop 配置到自选目录",
-                    "右侧可切换「全部」或「单个」模块分别导出。");
+                BuildCompactPreview(T("❖ 导出配置 · EXPORT COPY"), "#44749C", "#9AC4E8", "#070F16",
+                    T("按原字节无损复制 240Hz / SR_Tweaks / SR_Coop 配置到自选目录"),
+                    T("右侧可切换「全部」或「单个」模块分别导出。"));
                 break;
 
             case SettingsDecorKind.HoverBackup:
-                BuildCompactPreview("▣ 备份配置 · SNAPSHOT VAULT", "#8A742E", "#D8C478", "#120F05",
-                    "把当前游戏 INI 原字节保存到 SR_Plugin\\Backups\\INI 并附带校验清单",
-                    "大改动前随手留一份，后续随时可在「恢复备份」里回滚。");
+                BuildCompactPreview(T("▣ 备份配置 · SNAPSHOT VAULT"), "#8A742E", "#D8C478", "#120F05",
+                    T("把当前游戏 INI 原字节保存到 SR_Plugin\\Backups\\INI 并附带校验清单"),
+                    T("大改动前随手留一份，后续随时可在「恢复备份」里回滚。"));
                 break;
 
             case SettingsDecorKind.HoverRestore:
-                BuildCompactPreview("◄◄ 恢复备份 · [◎══◎] REWIND", "#3C7E82", "#7CD0CC", "#061214",
-                    "按时间列出手动、旧版与自动备份，支持整组或单份 INI 精准恢复",
-                    "确认恢复前会先备份当前配置，不会覆盖未选中的其他 INI。");
+                BuildCompactPreview(T("◄◄ 恢复备份 · [◎══◎] REWIND"), "#3C7E82", "#7CD0CC", "#061214",
+                    T("按时间列出手动、旧版与自动备份，支持整组或单份 INI 精准恢复"),
+                    T("确认恢复前会先备份当前配置，不会覆盖未选中的其他 INI。"));
                 break;
 
             case SettingsDecorKind.HoverPackLogs:
-                BuildCompactPreview("░▒▓ 打包日志 · LOCAL ZIP ▓▒░", "#68589C", "#C8B4EC", "#0B0814",
-                    "调用内置收集脚本打包本地日志与环境信息，默认保存至 Feedback",
-                    "纯本地生成 ZIP，绝不自动上传；分享前请先检查路径与联机信息。");
+                BuildCompactPreview(T("░▒▓ 打包日志 · LOCAL ZIP ▓▒░"), "#68589C", "#C8B4EC", "#0B0814",
+                    T("调用内置收集脚本打包本地日志与环境信息，默认保存至 Feedback"),
+                    T("纯本地生成 ZIP，绝不自动上传；分享前请先检查路径与联机信息。"));
                 break;
 
             case SettingsDecorKind.HoverSendLogs:
-                BuildCompactPreview("(( ◈ )) 发送日志 · GITHUB ISSUES", "#466898", "#88B8EE", "#070D16",
-                    "·−· −−− ··−  仅用浏览器打开项目 Issues 页面，不上传任何本地文件",
-                    "建议先点「打包日志」生成 ZIP，再在网页中手动附带。");
+                BuildCompactPreview(T("(( ◈ )) 发送日志 · GITHUB ISSUES"), "#466898", "#88B8EE", "#070D16",
+                    T("·−· −−− ··−  仅用浏览器打开项目 Issues 页面，不上传任何本地文件"),
+                    T("建议先点「打包日志」生成 ZIP，再在网页中手动附带。"));
                 break;
 
             case SettingsDecorKind.HoverBin:
-                BuildCompactPreview("◈ 选择游戏目录 · TARGET BIN", "#8A742E", "#FFD700", "#120F05",
-                    "指定包含 SnowRunner.exe 的 Sources\\Bin 目录",
-                    "配置保存、安装/卸载、导入导出、备份恢复、环境诊断、运行监测与打包日志均作用于此目录。");
+                BuildCompactPreview(T("◈ 选择游戏目录 · TARGET BIN"), "#8A742E", "#FFD700", "#120F05",
+                    T("指定包含 SnowRunner.exe 的 Sources\\Bin 目录"),
+                    T("配置保存、安装/卸载、导入导出、备份恢复、环境诊断、运行监测与打包日志均作用于此目录。"));
                 break;
         }
     }
@@ -552,7 +552,7 @@ public partial class EraWindow
         string effBadge = tokyo ? "#7AA2F7" : sb ? "#8E949E" : ov ? "#D08888" : "#888888";
         BuildSimpleBox($"╭─ {title} ", "─", "╮", "│ ", " │", "╰", "╯",
             effBorder, titleCol, AdaptSettingsDecorBg(bgCol),
-            line1, effMain, line2, effSub, "‹ 预览 ›", effBadge);
+            line1, effMain, line2, effSub, T("‹ 预览 ›"), effBadge);
     }
 
     void StartSettingsBusyVisual(string statusHint)
@@ -611,11 +611,11 @@ public partial class EraWindow
         bool tokyo = detailed && !sb && !ov;
         SettingsRailMid.Foreground = Ink(sb ? "#2C3038" : (ov ? "#521A1A" : (tokyo ? "#25304A" : "#2E2E2E")));
         SettingsFooterBar.Background = Ink(sb ? "#0D0E10" : (ov ? "#120303" : (tokyo ? "#0D111C" : "#000000")));
-        SettingsModeSeal.Text = EditingCopy ? " ◇ 副本模式 "
-            : ov ? " ▲ 666 覆盖锁定 "
-            : sb ? (pluginDetected && previewStandby ? " ○ 未识别预览 " : " ○ 未识别插件 ")
-            : PreviewWithoutPlugin ? " ◇ 前端预览 "
-            : " ⟦ 实盘通道 ⟧ ";
+        SettingsModeSeal.Text = EditingCopy ? T(" ◇ 副本模式 ")
+            : ov ? T(" ▲ 666 覆盖锁定 ")
+            : sb ? (pluginDetected && previewStandby ? T(" ○ 未识别预览 ") : T(" ○ 未识别插件 "))
+            : PreviewWithoutPlugin ? T(" ◇ 前端预览 ")
+            : T(" ⟦ 实盘通道 ⟧ ");
         SettingsModeSeal.Foreground = Ink(EditingCopy ? (tokyo ? "#7DCFFF" : CBlue)
             : ov ? "#F07878"
             : sb ? "#B0B6C0"

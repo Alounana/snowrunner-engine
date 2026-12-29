@@ -5,6 +5,7 @@
     <AssemblyName>SRDeploy</AssemblyName>
     <UseWPF>false</UseWPF>
     <DisableWinExeOutputInference>true</DisableWinExeOutputInference>
+    <ApplicationIcon>$(SRConfigRoot)Assets/sr_engine.ico</ApplicationIcon>
   </PropertyGroup>
   <ItemGroup>
     <FrameworkReference Include="Microsoft.WindowsDesktop.App" />

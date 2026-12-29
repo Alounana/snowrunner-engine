@@ -10,20 +10,20 @@ public partial class EraWindow
 
     async Task ChooseCopyAsync()
     {
-        if (PickFolder("选择副本根目录（保留 SR_Plugin 相对位置，不含 SnowRunner.exe）") is string path)
+        if (PickFolder(T("选择副本根目录（保留 SR_Plugin 相对位置，不含 SnowRunner.exe）")) is string path)
             await OpenCopyAsync(path);
     }
 
     Task<bool> ConfirmRecovery(string group, SavePlan plan) =>
-        ConfirmAsync("发现未完成的保存 · 回退到保存前",
-            $"副本目录  {plan.Root}\n备份目录  {group}\n\n" +
-            (plan.Files.Length == 0 ? "原文件已恢复，只需结束未完成的事务。" :
+        ConfirmAsync(T("发现未完成的保存 · 回退到保存前"),
+            T("副本目录  {0}\n备份目录  {1}\n\n", plan.Root, group) +
+            (plan.Files.Length == 0 ? T("原文件已恢复，只需结束未完成的事务。") :
                 string.Join("\n\n", plan.Files.Select(f => f.Describe()))) +
-            "\n\n取消将停止打开并保留现场。", EraDialogTone.Restore, "确认回退", "保留现场");
+            T("\n\n取消将停止打开并保留现场。"), EraDialogTone.Restore, T("确认回退"), T("保留现场"));
 
     async Task OpenCopyAsync(string path)
     {
-        if (requesting || savingLive) throw new IOException("请等待抓拍或保存完成。");
+        if (requesting || savingLive) throw new IOException(T("请等待抓拍或保存完成。"));
         var source = new ConfigCopy(path);
         if (!await AllowDiscardAsync()) return;
         var next = await source.OpenAsync(ConfirmRecovery);
@@ -44,21 +44,21 @@ public partial class EraWindow
         SyncSource();
         BinLabel.Text = source.Root;
         BinLabel.ToolTip = source.Root;
-        UpdateBinBadge("◇ ", CBlue, "副本  ", CBlue);
-        Report("已打开配置副本 · 仅作用于当前副本，不影响真实游戏",
-            $"{source.Root}\n\n[903] 保存、导入/导出/备份/恢复、环境诊断、前端预览、日志打包与 [666] 救援演练均可继续使用，结果仅写入副本目录。\n" +
-            "后台游戏监测、抓拍与重载保持独立可用；插件安装/修复/卸载/停用需点右上角「选择目录」切回真实游戏目录。\n\n" +
+        UpdateBinBadge("◇ ", CBlue, T("副本  "), CBlue);
+        Report(T("已打开配置副本 · 仅作用于当前副本，不影响真实游戏"),
+            T("{0}\n\n[903] 保存、导入/导出/备份/恢复、环境诊断、前端预览、日志打包与 [666] 救援演练均可继续使用，结果仅写入副本目录。\n", source.Root) +
+            T("后台游戏监测、抓拍与重载保持独立可用；插件安装/修复/卸载/停用需点右上角「选择目录」切回真实游戏目录。\n\n") +
             string.Join("\n", next.Version!.Layout.Ini.Values.Select(v => v.Display)));
-        LogOp("副本", source.Root, CBlue);
+        LogOp(T("副本"), source.Root, CBlue);
     }
 
     void SyncSource()
     {
         CopyBackups.Visibility = EditingCopy ? Visibility.Visible : Visibility.Collapsed;
-        SettingsBinTopTitle.Text = EditingCopy ? "╭─ ◇ 配置副本 " : "╭─ ◈ 游戏目录 · TARGET BIN ";
-        TerminalTitle.Text = EditingCopy ? "SNOWRUNNER 配置副本" :
-            SettingsPanel.Visibility == Visibility.Visible ? "SNOWRUNNER 设置终端" : "SNOWRUNNER 配置终端";
-        Title = TerminalTitle.Text + " · ERA 纯字符版" + (EditingCopy ? " · " + copy!.Root : "");
+        SettingsBinTopTitle.Text = EditingCopy ? T("╭─ ◇ 配置副本 ") : T("╭─ ◈ 游戏目录 · TARGET BIN ");
+        TerminalTitle.Text = EditingCopy ? T("SNOWRUNNER 配置副本") :
+            SettingsPanel.Visibility == Visibility.Visible ? T("SNOWRUNNER 设置终端") : T("SNOWRUNNER 配置终端");
+        Title = TerminalTitle.Text + T(" · ERA 纯字符版") + (EditingCopy ? " · " + copy!.Root : "");
         SyncSettingsChrome();
     }
 
@@ -86,10 +86,10 @@ public partial class EraWindow
         BackupScroll.Visibility = Visibility.Visible;
         BackupScroll.ScrollToTop();
 
-        var header = Txt($"┏━ ◇ 副本备份磁带库 · 共 {groups.Length} 组 ━━━━━━━━━━━━━━━━━━━━━", hdrCol, 12);
+        var header = Txt(T("┏━ ◇ 副本备份磁带库 · 共 {0} 组 ━━━━━━━━━━━━━━━━━━━━━", groups.Length), hdrCol, 12);
         header.Margin = new Thickness(0, 2, 0, 4);
         BackupRows.Children.Add(header);
-        var intro = Txt("  点选「预览并恢复」核对差异，确认后先备份当前副本再覆盖。", subCol, 12.5, wrap: true);
+        var intro = Txt(T("  点选「预览并恢复」核对差异，确认后先备份当前副本再覆盖。"), subCol, 12.5, wrap: true);
         intro.Margin = new Thickness(0, 0, 0, 6);
         BackupRows.Children.Add(intro);
 
@@ -99,7 +99,7 @@ public partial class EraWindow
             bool last = i == groups.Length - 1;
             var line = new DockPanel();
 
-            var btn = MakeBtn("[预览并恢复]", btnFg, () => onSelect(group), btnBg, new Thickness(8, 3, 8, 3));
+            var btn = MakeBtn(T("[预览并恢复]"), btnFg, () => onSelect(group), btnBg, new Thickness(8, 3, 8, 3));
             btn.FontWeight = FontWeights.Bold;
             btn.FontSize = 12.5;
             btn.ToolTip = group;
@@ -120,7 +120,7 @@ public partial class EraWindow
                 Margin = new Thickness(0, 0, 8, 0),
                 VerticalAlignment = VerticalAlignment.Center,
                 ToolTip = group,
-                Child = Txt("⟦副本⟧", badgeCol, 11.5, true)
+                Child = Txt(T("⟦副本⟧"), badgeCol, 11.5, true)
             };
             meta.Children.Add(pill);
 
@@ -163,10 +163,10 @@ public partial class EraWindow
     {
         if (copy is not { } source) return Task.CompletedTask;
         var groups = source.Store().Groups(false);
-        Report("副本备份 · 选择一组预览差异", "没有已完成的备份。");
+        Report(T("副本备份 · 选择一组预览差异"), T("没有已完成的备份。"));
         if (groups.Length != 0)
         {
-            ShowSettingsDecor(SettingsDecorKind.BackupList, $"共找到 {groups.Length} 组副本备份，点选任意组可预览差异并恢复。", lockBanner: true);
+            ShowSettingsDecor(SettingsDecorKind.BackupList, T("共找到 {0} 组副本备份，点选任意组可预览差异并恢复。", groups.Length), lockBanner: true);
             RenderCopyBackups(groups, group => RunSettings(() => RestoreCopyAsync(source, group)));
         }
         return Task.CompletedTask;
@@ -174,24 +174,24 @@ public partial class EraWindow
 
     async Task RestoreCopyAsync(ConfigCopy source, string group)
     {
-        if (source != copy) throw new IOException("请重新核对副本。");
+        if (source != copy) throw new IOException(T("请重新核对副本。"));
         if (!await AllowDiscardAsync()) return;
         var store = source.Store();
         var plan = host.UseInMemoryFallback ? store.Preview(group, false) : await Task.Run(() => store.Preview(group, false));
-        if (!await ConfirmAsync("恢复副本备份", group + "\n\n" +
-            string.Join("\n", plan.Files.Select(f => f.Describe())), EraDialogTone.Restore, "备份并恢复")) return;
+        if (!await ConfirmAsync(T("恢复副本备份"), group + "\n\n" +
+            string.Join("\n", plan.Files.Select(f => f.Describe())), EraDialogTone.Restore, T("备份并恢复"))) return;
         var (saved, rescue, reloaded) = await Task.Run(() =>
         {
             var current = store.Preview(group, false);
             if (!current.Files.Select(f => (f.Target, f.Old, f.New)).SequenceEqual(
-                plan.Files.Select(f => (f.Target, f.Old, f.New)))) throw new IOException("备份已变化，请重新预览。");
+                plan.Files.Select(f => (f.Target, f.Old, f.New)))) throw new IOException(T("备份已变化，请重新预览。"));
             string done = source.Save(plan);
             var r = PluginTools.InspectRescue(source.Root, source);
             var d = source.Read();
             return (done, r, d);
         });
         if (stopped || source != copy) return;
-        Report("副本已恢复（仅作用于当前副本，不影响真实游戏）", saved);
+        Report(T("副本已恢复（仅作用于当前副本，不影响真实游戏）"), saved);
         BindDraft(reloaded, rescue.Locked);
         rescueState = rescue;
         ReadTrialPreview();
@@ -202,10 +202,10 @@ public partial class EraWindow
     {
         source.Store().RequireNoPending();
         var fresh = draft.Reopen(out var conflicts);
-        string summary = conflicts.Count == 0 ? "所有改动都可保留。" :
-            "以下冲突项无法保留：\n" + string.Join("\n", conflicts);
-        if (!await ConfirmAsync("副本保存冲突", error + "\n\n" + summary, EraDialogTone.Warning,
-            "重读并保留无冲突改动", "保留原草稿")) return;
+        string summary = conflicts.Count == 0 ? T("所有改动都可保留。") :
+            T("以下冲突项无法保留：\n") + string.Join("\n", conflicts);
+        if (!await ConfirmAsync(T("副本保存冲突"), error + "\n\n" + summary, EraDialogTone.Warning,
+            T("重读并保留无冲突改动"), T("保留原草稿"))) return;
         BindDraft(fresh);
         Refresh();
     }

@@ -471,7 +471,10 @@ public partial class EraWindow
                 Require(handoffWin.IsLoaded, "normal Close() stays blocked while SettingsMaintenance write lease is held");
 
                 handoffWin.BeginHandoffClose();
-                Require(!handoffWin.IsLoaded, "BeginHandoffClose() must close window even while SettingsMaintenance lease is held");
+                var drain = new System.Windows.Threading.DispatcherFrame();
+                handoffWin.Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.Loaded, new Action(() => drain.Continue = false));
+                System.Windows.Threading.Dispatcher.PushFrame(drain);
+                Require(!handoffWin.IsVisible && handoffWin.stopped && !handoffWin.IsLoaded, "BeginHandoffClose() must close window even while SettingsMaintenance lease is held");
             }
         }
         finally

@@ -110,7 +110,7 @@ public partial class EraWindow
         var error = Txt("", geek ? "#F38BA8" : CRed, 13, wrap: true);
         error.Margin = new Thickness(6, 0, 6, 3);
         error.Visibility = Visibility.Collapsed;
-        line.Children.Add(Txt("└ 自定义", geek ? "#7DCFFF" : CGold, 13, bold: geek));
+        line.Children.Add(Txt(T("└ 自定义"), geek ? "#7DCFFF" : CGold, 13, bold: geek));
         line.Children.Add(box);
         void Cancel()
         {
@@ -124,7 +124,7 @@ public partial class EraWindow
             if (!IniEntry.Number(box.Text.Trim(), out decimal n) || !f.CanWriteRaw(n))
             {
                 error.Visibility = Visibility.Visible;
-                error.Text = "请输入有效有限数值，小数用点分隔，整数项不能带小数。";
+                error.Text = T("请输入有效有限数值，小数用点分隔，整数项不能带小数。");
                 box.Focus();
                 box.SelectAll();
                 return;
@@ -134,31 +134,31 @@ public partial class EraWindow
                 rangeConfirmed = true;
                 lastConfirmedOutOfRange = n;
                 error.Visibility = Visibility.Visible;
-                error.Text = $"⚠ {f.RangeWarning(n)}。再次点击 [确定] 或按 Enter 确认写入此值。";
+                error.Text = T("⚠ {0}。再次点击 [确定] 或按 Enter 确认写入此值。", f.RangeWarning(n));
                 box.Focus();
                 return;
             }
             if (!TryChange(v, n)) return;
-            string note = f.IsOutOfRecommendedRange(n) ? "（超出推荐范围）" : "";
-            LogOp("自定义", $"{row.Title} · {f.Key} → {NumberText(n)} {f.Unit}{note}", f.IsOutOfRecommendedRange(n) ? COrange : CGold);
+            string note = f.IsOutOfRecommendedRange(n) ? T("（超出推荐范围）") : "";
+            LogOp(T("自定义"), $"{row.Title} · {f.Key} → {NumberText(n)} {f.DisplayUnit}{note}", f.IsOutOfRecommendedRange(n) ? COrange : CGold);
             Refresh();
             ShowInfo(row, v);
         }
-        var apply = MakeBtn("[确定]", geek ? "#73E2B8" : CGold, Apply, geek ? "#122B29" : CGoldBg);
+        var apply = MakeBtn(T("[确定]"), geek ? "#73E2B8" : CGold, Apply, geek ? "#122B29" : CGoldBg);
         apply.Margin = new Thickness(0, 1, 6, 1);
         line.Children.Add(apply);
-        var reset = MakeBtn($"[默认 {NumberText(f.Default)}]", geek ? "#CBA6F7" : CText, () => {
+        var reset = MakeBtn(T("[默认 {0}]", NumberText(f.Default)), geek ? "#CBA6F7" : CText, () => {
             box.Text = NumberText(f.Default);
             box.Focus();
             box.SelectAll();
         });
         reset.Margin = new Thickness(0, 1, 6, 1);
-        DescribeButton(reset, row, v, "填入默认值", f.Default);
+        DescribeButton(reset, row, v, T("填入默认值"), f.Default);
         line.Children.Add(reset);
-        var cancel = MakeBtn("[取消]", geek ? "#8FA0CC" : CText, Cancel);
+        var cancel = MakeBtn(T("[取消]"), geek ? "#8FA0CC" : CText, Cancel);
         cancel.Margin = new Thickness(0, 1, 6, 1);
         line.Children.Add(cancel);
-        line.Children.Add(Txt($"  {f.Unit}  ·  范围 {LimitsText(f)}", geek ? "#73E2B8" : CGreen, 13, wrap: true));
+        line.Children.Add(Txt($"  {f.DisplayUnit}  ·  {T("范围")} {LimitsText(f)}", geek ? "#73E2B8" : CGreen, 13, wrap: true));
         var host = new StackPanel { Background = Ink(geek ? "#161F33" : "#141414"), Margin = new Thickness(2, 2, 2, 6) };
         if (geek) host.Children.Add(new Border { Height = 1, Background = Ink("#3B4C73") });
         host.Children.Add(line);
@@ -167,8 +167,8 @@ public partial class EraWindow
         void PreviewNumber()
         {
             string body = IniEntry.Number(box.Text.Trim(), out decimal n) && f.CanWriteRaw(n)
-                ? DetailsFor(v, f.IsOutOfRecommendedRange(n) ? "超推荐范围 · 待确认" : "待确认", n)
-                : DetailsFor(v, "输入无效");
+                ? DetailsFor(v, f.IsOutOfRecommendedRange(n) ? T("超推荐范围 · 待确认") : T("待确认"), n)
+                : DetailsFor(v, T("输入无效"));
             apply.ToolTip = body;
             ShowInfo(row, v, body);
         }
@@ -199,7 +199,7 @@ public partial class EraWindow
             }
             if (f.IsOutOfRecommendedRange(n) && (!rangeConfirmed || lastConfirmedOutOfRange != n))
             {
-                LogOp("提示", $"{row.Title} · {f.Key} 输入 {NumberText(n)} 超出推荐范围未二次确认，已保留原值", COrange);
+                LogOp(T("提示"), T("{0} · {1} 输入 {2} 超出推荐范围未二次确认，已保留原值", row.Title, f.Key, NumberText(n)), COrange);
                 CloseEditor();
                 return false;
             }
@@ -208,8 +208,8 @@ public partial class EraWindow
                 CloseEditor();
                 return false;
             }
-            string note = f.IsOutOfRecommendedRange(n) ? "（超出推荐范围）" : (!row.On ? "（本组当前关闭，开启后生效）" : "");
-            LogOp("自定义", $"{row.Title} · {f.Key} → {NumberText(n)} {f.Unit}{note}", f.IsOutOfRecommendedRange(n) ? COrange : CGold);
+            string note = f.IsOutOfRecommendedRange(n) ? T("（超出推荐范围）") : (!row.On ? T("（本组当前关闭，开启后生效）") : "");
+            LogOp(T("自定义"), $"{row.Title} · {f.Key} → {NumberText(n)} {f.DisplayUnit}{note}", f.IsOutOfRecommendedRange(n) ? COrange : CGold);
             CloseEditor();
             ShowInfo(row, v);
             return true;

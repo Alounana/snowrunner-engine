@@ -196,9 +196,9 @@ public partial class EraWindow
             if (page == -1)
             {
                 if (ActiveDisableMask != 0)
-                    ToggleDisableMaskAsync(ActiveDisableMask, "全部临时停用", forceDisable: false);
+                    ToggleDisableMaskAsync(ActiveDisableMask, T("全部临时停用"), forceDisable: false);
                 else
-                    ToggleDisableMaskAsync(0xFF00u, "全部 8 个功能大类", forceDisable: true);
+                    ToggleDisableMaskAsync(0xFF00u, T("全部 8 个功能大类"), forceDisable: true);
             }
             else if (page is >= 0 and <= 7)
             {
@@ -218,14 +218,14 @@ public partial class EraWindow
         if (changed == 0) return;
         if (!turnOn && coopDiagWasOn)
             TriggerSpCascade();
-        string name = page == -1 ? "[100] 全部配置" : $"[{101 + page}] {configPageNames[page + 1]}";
-        string keptNote = preservedOff > 0 ? $"，保留原本关闭 {preservedOff} 项" : "";
+        string name = page == -1 ? T("[100] 全部配置") : $"[{101 + page}] {configPageNames[page + 1]}";
+        string keptNote = preservedOff > 0 ? T("，保留原本关闭 {0} 项", preservedOff) : "";
         string msg = turnOn
-            ? $"{name} → {(usedSnapshot ? "恢复原配置" : "开启")}（开启 {changed} 项{keptNote}）"
-            : $"{name} → 关闭（关闭 {changed} 项{keptNote}）";
-        LogOp("大类开关", msg, turnOn ? CGreen : COrange,
-            turnOn ? "原本关闭的功能未受影响，按 Ctrl+Z / [901] 可一步撤销"
-                : "再次点击可恢复关闭前配置，原本关闭项不受影响，按 Ctrl+Z / [901] 可一步撤销");
+            ? T("{0} → {1}（开启 {2} 项{3}）", name, (usedSnapshot ? "恢复原配置" : "开启"), changed, keptNote)
+            : T("{0} → 关闭（关闭 {1} 项{2}）", name, changed, keptNote);
+        LogOp(T("大类开关"), msg, turnOn ? CGreen : COrange,
+            turnOn ? T("原本关闭的功能未受影响，按 Ctrl+Z / [901] 可一步撤销")
+                : T("再次点击可恢复关闭前配置，原本关闭项不受影响，按 Ctrl+Z / [901] 可一步撤销"));
         ShowCmdEcho(msg, turnOn ? CGreen : COrange);
         lastView = null;
         Refresh();
@@ -246,7 +246,7 @@ public partial class EraWindow
         if (sb)
         {
             caption = "[○]"; fg = "#6E7480"; bg = "Transparent";
-            tip = "未识别到插件：开关已锁定";
+            tip = T("未识别到插件：开关已锁定");
             enabled = false;
         }
         else if (ov)
@@ -255,22 +255,22 @@ public partial class EraWindow
             if (page == -1)
             {
                 bool anyOff = ActiveDisableMask != 0;
-                caption = disableMaskSwitching ? "[切]" : (anyOff ? "[复]" : "[开]");
+                caption = disableMaskSwitching ? T("[切]") : (anyOff ? T("[复]") : T("[开]"));
                 fg = anyOff ? "#52F2AE" : "#5CE8DC";
                 bg = anyOff ? "#0E383A" : "#092224";
                 tip = anyOff
-                    ? $"当前临时关闭：{DescribeActiveDisableMask()}；点击一键恢复全部临时关闭（当场生效）"
-                    : "点击可一次性临时关闭全部 8 个功能大类（当场生效，不改动个人配置）";
+                    ? T("当前临时关闭：{0}；点击一键恢复全部临时关闭（当场生效）", DescribeActiveDisableMask())
+                    : T("点击可一次性临时关闭全部 8 个功能大类（当场生效，不改动个人配置）");
             }
             else
             {
                 bool off = IsCategoryDisabledInRescue(page);
-                caption = disableMaskSwitching ? "[切]" : (off ? "[停]" : "[开]");
+                caption = disableMaskSwitching ? T("[切]") : (off ? T("[停]") : T("[开]"));
                 fg = off ? "#FFB860" : "#5CE8DC";
                 bg = off ? "#3A1510" : "#092224";
                 tip = off
-                    ? $"[{101 + page}] {configPageNames[page + 1]} 救援临时关闭；点击恢复开启（当场生效）"
-                    : $"点击临时关闭 [{101 + page}] {configPageNames[page + 1]}（当场生效，不改动个人配置）";
+                    ? T("[{0}] {1} 救援临时关闭；点击恢复开启（当场生效）", 101 + page, configPageNames[page + 1])
+                    : T("点击临时关闭 [{0}] {1}（当场生效，不改动个人配置）", 101 + page, configPageNames[page + 1]);
             }
         }
         else
@@ -283,8 +283,8 @@ public partial class EraWindow
                 .ToArray();
             if (targets.Length == 0)
             {
-                caption = "[锁]"; fg = "#6E7480"; bg = "Transparent";
-                tip = "当前分类没有可编辑的开关";
+                caption = T("[锁]"); fg = "#6E7480"; bg = "Transparent";
+                tip = T("当前分类没有可编辑的开关");
                 enabled = false;
             }
             else
@@ -293,26 +293,26 @@ public partial class EraWindow
                 int pausedCnt = targets.Count(v => v.Current == 0 && bulkPaused.Contains(BulkPauseKey(v)));
                 bool allOn = onCnt == targets.Length;
                 bool allOff = onCnt == 0;
-                caption = allOn ? "[开]" : (allOff ? "[关]" : "[半]");
+                caption = allOn ? T("[开]") : (allOff ? T("[关]") : T("[半]"));
                 fg = allOn ? (geek ? "#73E2B8" : CGreen) : (allOff ? (geek ? "#FAB387" : "#888888") : (geek ? "#FAD975" : CGold));
                 bg = allOn ? (geek ? "#122B29" : "Transparent") : (allOff ? "Transparent" : (geek ? "#221D12" : "#221C08"));
-                string title = page == -1 ? "[100] 全部功能配置（含 [108]/[109]，保留模块 Enabled）" : $"[{101 + page}] {configPageNames[page + 1]}";
+                string title = page == -1 ? T("[100] 全部功能配置（含 [108]/[109]，保留模块 Enabled）") : $"[{101 + page}] {configPageNames[page + 1]}";
                 if (allOn)
-                    tip = $"{title}（开启 {onCnt}/{targets.Length} 组）· 点击关闭（再点可恢复原配置，一步 Ctrl+Z 可撤销）";
+                    tip = T("{0}（开启 {1}/{2} 组）· 点击关闭（再点可恢复原配置，一步 Ctrl+Z 可撤销）", title, onCnt, targets.Length);
                 else if (allOff)
                 {
                     int restoreCnt = pausedCnt > 0 ? pausedCnt : ResolveBulkRestoreTargets(targets).Length;
                     tip = pausedCnt > 0
-                        ? $"{title}（关闭 0/{targets.Length} 组 · 已记录关闭前 {pausedCnt} 组）· 点击恢复关闭前配置（原本关闭项不受影响）"
-                        : $"{title}（关闭 0/{targets.Length} 组）· 点击开启 {restoreCnt} 组（原本默认关闭项不受影响）";
+                        ? T("{0}（关闭 0/{1} 组 · 已记录关闭前 {2} 组）· 点击恢复关闭前配置（原本关闭项不受影响）", title, targets.Length, pausedCnt)
+                        : T("{0}（关闭 0/{1} 组）· 点击开启 {2} 组（原本默认关闭项不受影响）", title, targets.Length, restoreCnt);
                 }
                 else
-                    tip = $"{title}（部分开启 {onCnt}/{targets.Length} 组，其余 {targets.Length - onCnt} 组关闭）· 点击关闭当前开启的 {onCnt} 组（原本关闭项不受影响，再点可恢复）";
+                    tip = T("{0}（部分开启 {1}/{2} 组，其余 {3} 组关闭）· 点击关闭当前开启的 {4} 组（原本关闭项不受影响，再点可恢复）", title, onCnt, targets.Length, targets.Length - onCnt, onCnt);
             }
         }
 
         var sw = MakeBtn(caption, fg, () => ToggleCategorySwitch(page), bg, new Thickness(1, 0, 1, 0));
-        sw.Width = 34;
+        sw.Width = L10n.IsChinese ? 34 : 46;
         sw.FontSize = 11.5;
         sw.HorizontalContentAlignment = HorizontalAlignment.Center;
         sw.VerticalAlignment = VerticalAlignment.Center;
@@ -321,9 +321,9 @@ public partial class EraWindow
         sw.IsEnabled = enabled;
         sw.ToolTip = tip;
         AutomationProperties.SetName(sw, tip);
-        string meta = ov ? "救援大类临时开关 · 当场生效" : "大类批量开关 · 一步 Ctrl+Z 可撤";
-        sw.MouseEnter += (_, _) => SetInfo(page == -1 ? "[100] 全部配置" : $"[{101 + page}] {configPageNames[page + 1]}", meta, tip, null);
-        sw.GotKeyboardFocus += (_, _) => SetInfo(page == -1 ? "[100] 全部配置" : $"[{101 + page}] {configPageNames[page + 1]}", meta, tip, null);
+        string meta = ov ? T("救援大类临时开关 · 当场生效") : T("大类批量开关 · 一步 Ctrl+Z 可撤");
+        sw.MouseEnter += (_, _) => SetInfo(page == -1 ? T("[100] 全部配置") : $"[{101 + page}] {configPageNames[page + 1]}", meta, tip, null);
+        sw.GotKeyboardFocus += (_, _) => SetInfo(page == -1 ? T("[100] 全部配置") : $"[{101 + page}] {configPageNames[page + 1]}", meta, tip, null);
         return sw;
     }
 
@@ -356,8 +356,8 @@ public partial class EraWindow
                 bool open = openCategories.Contains(page);
                 arrow.Content = open ? "[-]" : "[+]";
                 arrow.ToolTip = detailed
-                    ? $"{(open ? "收起" : "展开")}{configPageNames[page + 1]}的全部分组（{children.Length} 组）"
-                    : $"{(open ? "收起" : "展开")}{configPageNames[page + 1]}的独立调节项";
+                    ? T("{0}{1}的全部分组（{2} 组）", (open ? T("收起") : T("展开")), configPageNames[page + 1], children.Length)
+                    : T("{0}{1}的独立调节项", (open ? T("收起") : T("展开")), configPageNames[page + 1]);
                 AutomationProperties.SetName(arrow, (string)arrow.ToolTip);
                 list.Visibility = open ? Visibility.Visible : Visibility.Collapsed;
                 if (!open || list.Children.Count != 0) return;
@@ -387,7 +387,7 @@ public partial class EraWindow
                         selectedGroup = row;
                         ListScroll.ScrollToTop();
                         ClearCmd();
-                        LogOp("单项", $"{row.Title} · 按 Esc 返回分类", CBlue);
+                        LogOp(T("单项"), T("{0} · 按 Esc 返回分类", row.Title), CBlue);
                     }, selected ? (geek ? "#1B2945" : CGoldBg) : "Transparent");
                     item.FontSize = detailed ? 12 : 13;
                     item.Margin = new Thickness(0, 1, 0, 1);
@@ -400,23 +400,23 @@ public partial class EraWindow
                     if (sb)
                     {
                         swCap = "[○]"; swFg = "#6E7480"; swBg = "Transparent";
-                        swTip = "未识别到插件：单项开关已锁定"; swEnabled = false;
+                        swTip = T("未识别到插件：单项开关已锁定"); swEnabled = false;
                     }
                     else
                     {
                         swEnabled = row.Switch.Available && row.Switch.F.CanWrite(0) && row.Switch.F.CanWrite(1);
-                        swCap = !swEnabled ? "[锁]" : (row.On ? "[开]" : "[关]");
+                        swCap = !swEnabled ? T("[锁]") : (row.On ? T("[开]") : T("[关]"));
                         swFg = !swEnabled ? "#6E7480" : (ov ? (row.On ? "#E8C080" : "#B87878") : (row.On ? (geek ? "#73E2B8" : CGreen) : (geek ? "#FAB387" : "#888888")));
                         swBg = !swEnabled ? "Transparent" : (ov ? "#2A0C0C" : (row.On ? (geek ? "#122B29" : "Transparent") : "Transparent"));
-                        swTip = !swEnabled ? "该开关当前只读"
-                            : ov ? $"{row.Title}（救援中可改个人 INI，解除救援后生效）· 点击切换为{(row.On ? "关闭" : "开启")}"
-                            : $"{row.Title} · 点击切换为{(row.On ? "关闭" : "开启")}";
+                        swTip = !swEnabled ? T("该开关当前只读")
+                            : ov ? T("{0}（救援中可改个人 INI，解除救援后生效）· 点击切换为{1}", row.Title, (row.On ? "关闭" : "开启"))
+                            : T("{0} · 点击切换为{1}", row.Title, (row.On ? "关闭" : "开启"));
                     }
                     var rowSw = MakeBtn(swCap, swFg, () => {
                         ToggleRow(row);
                         Refresh();
                     }, swBg, new Thickness(1, 0, 1, 0));
-                    rowSw.Width = 34;
+                    rowSw.Width = L10n.IsChinese ? 34 : 46;
                     rowSw.FontSize = 11;
                     rowSw.HorizontalContentAlignment = HorizontalAlignment.Center;
                     rowSw.VerticalAlignment = VerticalAlignment.Center;
@@ -442,7 +442,7 @@ public partial class EraWindow
                         : row.Values.Count(v => v.Changed));
                     if (childChanged > 0)
                     {
-                        var subChanged = Txt($"└ ★ 改动 {childChanged}",
+                        var subChanged = Txt(T("└ ★ 改动 {0}", childChanged),
                             ov ? "#F0A848" : (geek ? "#FAD975" : CGold), 10.5);
                         subChanged.Margin = new Thickness(0, 0, 0, 2);
                         subChanged.Tag = $"row-changed:{row.Id}";
@@ -477,7 +477,7 @@ public partial class EraWindow
         branch.Children.Add(header);
         if (changedCount > 0)
         {
-            var changedLine = Txt($"└ ★ 改动 {changedCount}",
+            var changedLine = Txt(T("└ ★ 改动 {0}", changedCount),
                 OverrideLocked ? "#F0A848" : (DetailGeekTheme ? "#FAD975" : CGold), 10.5);
             changedLine.Margin = new Thickness(12, 0, 0, 2);
             changedLine.Tag = $"cat-changed:{page}";
@@ -504,16 +504,16 @@ public partial class EraWindow
 
     static void AlignRowAction(Button button)
     {
-        button.Width = 72;
+        button.Width = L10n.IsChinese ? 72 : 90;
         button.VerticalAlignment = VerticalAlignment.Center;
     }
 
     Button SingleSetting(Row row, Value value)
     {
-        var edit = MakeBtn("[自定义]", StandbyLocked ? "#828890" : (OverrideLocked ? "#C87878" : value.Changed ? CGold : CBlue), null);
+        var edit = MakeBtn(T("[自定义]"), StandbyLocked ? "#828890" : (OverrideLocked ? "#C87878" : value.Changed ? CGold : CBlue), null);
         edit.Tag = value;
         AlignRowAction(edit);
-        DescribeButton(edit, row, value, "自定义", ConfigLocked ? value.F.Default : value.Current);
+        DescribeButton(edit, row, value, T("自定义"), ConfigLocked ? value.F.Default : value.Current);
         edit.Click += (_, _) => { if (CanInvoke(edit)) EditNumber(row, value, edit); };
         return edit;
     }
@@ -599,7 +599,7 @@ public partial class EraWindow
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            LogOp("提示", "无法读取展开记录，本次从收起状态开始", COrange, ex.Message);
+            LogOp(T("提示"), T("无法读取展开记录，本次从收起状态开始"), COrange, ex.Message);
         }
         Closed += (_, _) => {
             if (!host.EnablePreferencePersistence) return;

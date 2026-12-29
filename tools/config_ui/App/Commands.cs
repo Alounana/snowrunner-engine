@@ -106,13 +106,13 @@ public partial class EraWindow
         if (lower is "diff" or "900") { ClearCmd(); OpenDiff(); return; }
         if (lower is "undo" or "901") { ClearCmd(refresh: !draft.CanUndo); DoUndo(); return; }
         if (lower is "reset" or "902") { ClearCmd(refresh: CountTotalChanges() == 0 && !draft.CanUndo); DoReset(); return; }
-        if (lower is "clear") { ClearDetailFilters(); selectedGroup = null; ClearCommonFilters(); ClearCmd(); LogOp("筛选", "已清空筛选条件", CBlue); return; }
+        if (lower is "clear") { ClearDetailFilters(); selectedGroup = null; ClearCommonFilters(); ClearCmd(); LogOp(T("筛选"), T("已清空筛选条件"), CBlue); return; }
         if (lower is "exit" or "quit" or "999") { Close(); return; }
-        if (lower is "home" or "000" or "0") { ListScroll.ScrollToTop(); navIndex = 0; ClearCommonFilters(); ClearCmd(); LogOp("切页", "进入 [000] 主界面", CBlue); return; }
+        if (lower is "home" or "000" or "0") { ListScroll.ScrollToTop(); navIndex = 0; ClearCommonFilters(); ClearCmd(); LogOp(T("切页"), T("进入 [000] 主界面"), CBlue); return; }
         if (lower is "reload" or "f9" or "ctrl+f9") { ClearCmd(); RequestReload(); return; }
         if (lower is "help" or "?")
         {
-            const string helpBody =
+            string helpBody = T(
                 "【功能开关与搜索】\n" +
                 "· 输入功能编号（如 01、200）：直接打开或关闭该功能\n" +
                 "· 输入「编号 档位」（如 01 3）：直接切换快捷调节档位\n" +
@@ -130,11 +130,11 @@ public partial class EraWindow
                 "· 900 / diff：查看待保存改动  ·  901 / undo：撤销一步（Ctrl+Z）\n" +
                 "· 902 / reset：放弃未保存修改  ·  903：保存配置  ·  904：恢复默认配置\n" +
                 "· clear：清空筛选条件  ·  999 / exit：退出配置终端\n" +
-                "· 快捷键：Ctrl+F 聚焦搜索 · ↑↓ 历史指令 · Esc 清空或返回";
+                "· 快捷键：Ctrl+F 聚焦搜索 · ↑↓ 历史指令 · Esc 清空或返回");
             ClearCmd(refresh: lastNavWasSearching);
-            LogOp("帮助", "已打开终端指令帮助（01 开关 · 01 3 切档 · 100~111 切页 · 666 救援）", CBlue, "按 0 / Enter / Esc 关闭帮助弹窗");
-            ShowCmdEcho("[帮助] 已打开终端指令帮助（按 0 / Enter / Esc 关闭）", CBlue);
-            _ = ShowNoticeAsync("终端指令帮助", helpBody, EraDialogTone.Restore, "关闭帮助", "⟦ HELP ⟧");
+            LogOp(T("帮助"), T("已打开终端指令帮助（01 开关 · 01 3 切档 · 100~111 切页 · 666 救援）"), CBlue, T("按 0 / Enter / Esc 关闭帮助弹窗"));
+            ShowCmdEcho(T("[帮助] 已打开终端指令帮助（按 0 / Enter / Esc 关闭）"), CBlue);
+            _ = ShowNoticeAsync(T("终端指令帮助"), helpBody, EraDialogTone.Restore, T("关闭帮助"), "⟦ HELP ⟧");
             return;
         }
 
@@ -155,7 +155,7 @@ public partial class EraWindow
                 ClearCommonFilters();
                 ListScroll.ScrollToTop();
                 if (parts.Length == 2 && int.TryParse(parts[1], out int mib)) SetHistoryLimit(mib, null);
-                else LogOp("黑匣子", "输入 28 加空格和容量，例如 28 256，单位 MiB。", CBlue);
+                else LogOp(T("黑匣子"), T("输入 28 加空格和容量，例如 28 256，单位 MiB。"), CBlue);
                 ClearCmd();
                 return;
             }
@@ -171,7 +171,7 @@ public partial class EraWindow
                 selectedGroup = null;
                 navIndex = id - 99;
                 ClearCommonFilters();
-                LogOp("切页", $"进入 [{id}] {configPageNames[navIndex - 1]}", CBlue);
+                LogOp(T("切页"), T("进入 [{0}] {1}", id, configPageNames[navIndex - 1]), CBlue);
                 ClearCmd();
                 return;
             }
@@ -204,14 +204,14 @@ public partial class EraWindow
                         ApplyChoice(row, rawVal);
                     else
                     {
-                        LogOp("错误", "该项数值或档位无效，请输入有效数字或点选可用选项。", CRed);
-                        ShowCmdEcho($"[错误] [{row.Id:00}] {row.Title} 数值或档位无效。", CRed, shake: true);
+                        LogOp(T("错误"), T("该项数值或档位无效，请输入有效数字或点选可用选项。"), CRed);
+                        ShowCmdEcho(T("[错误] [{0:00}] {1} 数值或档位无效。", row.Id, row.Title), CRed, shake: true);
                     }
                 }
                 else
                 {
-                    LogOp("错误", "该项不支持快捷数值，请直接输入编号切换开关。", CRed);
-                    ShowCmdEcho($"[错误] [{row.Id:00}] {row.Title} 不支持快捷档位。", CRed, shake: true);
+                    LogOp(T("错误"), T("该项不支持快捷数值，请直接输入编号切换开关。"), CRed);
+                    ShowCmdEcho(T("[错误] [{0:00}] {1} 不支持快捷档位。", row.Id, row.Title), CRed, shake: true);
                 }
                 ClearCmd();
                 return;
@@ -221,7 +221,7 @@ public partial class EraWindow
         if (navIndex == 0) navIndex = 1;
         ClearCommonFilters();
         ListScroll.ScrollToTop();
-        LogOp("筛选", $"按关键词「{raw}」筛选参数", CBlue, "按 Esc 清空并返回");
+        LogOp(T("筛选"), T("按关键词「{0}」筛选参数", raw), CBlue, T("按 Esc 清空并返回"));
         Refresh();
     }
 }

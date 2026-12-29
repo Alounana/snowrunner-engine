@@ -21,7 +21,7 @@ internal static partial class PluginTools
 
     static void Expect(string path, Stamp? expected)
     {
-        if (ProgramStamp(path) != expected) throw new IOException("文件已变化，请保留双方并重新核对 " + path);
+        if (ProgramStamp(path) != expected) throw new IOException(T("文件已变化，请保留双方并重新核对 ") + path);
     }
 
     // Hold directory handles without delete sharing while creating the lease, staging and cache.
@@ -44,7 +44,7 @@ internal static partial class PluginTools
         var backups = Path.Combine(root,"Backups");
         try { if (!LayoutItem(backups,true)) Directory.CreateDirectory(backups); }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) {
-            throw new IOException(FileAccessBoundary.FormatAccessFailure("准备备份目录", backups, ex), ex);
+            throw new IOException(FileAccessBoundary.FormatAccessFailure(T("准备备份目录"), backups, ex), ex);
         }
         using var pins=new UpdatePins(backups, bin ?? root);
         return AcquireBusyLease(backups);
@@ -65,7 +65,7 @@ internal static partial class PluginTools
         }
         if (parent == "") allowed.UnionWith([Proxy,"version.dll","dinput8.dll","hid.dll","iphlpapi.dll"]);
         foreach (string path in targets)
-            if (!allowed.Remove(path)) throw new IOException("未知或重复的程序目标 " + path);
+            if (!allowed.Remove(path)) throw new IOException(T("未知或重复的程序目标 ") + path);
     }
 
     static void CheckTransactionEngine(string bin,string home,IEnumerable<Step> steps)
@@ -73,10 +73,10 @@ internal static partial class PluginTools
         string? target=steps.Select(s=>s.Target).SingleOrDefault(p=>
             Path.GetFileName(p) is EngineName or "SR_Engine.dll");
         if (target==null) return;
-        if (!Names.Equals(UpdateHome(bin),home)) throw new IOException("数据目录已变化 "+home);
+        if (!Names.Equals(UpdateHome(bin),home)) throw new IOException(T("数据目录已变化 ")+home);
         var files=ScanPlugins(bin,dedicated:true,data:home);
         CheckProgramLocation(home,files,target);
-        if (files.Any(f=>f.IsLegacy)) throw new IOException("请先移出冲突的独立模块");
+        if (files.Any(f=>f.IsLegacy)) throw new IOException(T("请先移出冲突的独立模块"));
     }
 
     static void Transfer(string bin, string from, string to, Stamp stamp) =>
@@ -96,7 +96,7 @@ internal static partial class PluginTools
     static void ExpectContent(string path, Stamp? expected)
     {
         if (!SameStampContent(ProgramStamp(path), expected))
-            throw new IOException("文件内容已变化，请保留双方并重新核对 " + path);
+            throw new IOException(T("文件内容已变化，请保留双方并重新核对 ") + path);
     }
 
     static byte[] DecodeJournalBytes(byte[] data, string bin, string home)
@@ -111,7 +111,7 @@ internal static partial class PluginTools
         }
         catch (CryptographicException ex)
         {
-            throw new IOException("检测到旧版加密更新日志且当前账号或目录路径已变化，无法解密；请检查 Backups\\update-* 原件后手动清理 Runtime\\update.pending。", ex);
+            throw new IOException(T("检测到旧版加密更新日志且当前账号或目录路径已变化，无法解密；请检查 Backups\\update-* 原件后手动清理 Runtime\\update.pending。"), ex);
         }
     }
 
@@ -124,7 +124,7 @@ internal static partial class PluginTools
         Expect(Path.Combine(bin,Marker),null);
         Expect(Path.Combine(bin,".sr-trial.json"),null);
         foreach (var file in Directory.EnumerateFileSystemEntries(runtime,"*.pending"))
-            if (!Names.Equals(file,JournalPath(bin,home))) throw new IOException("存在其他未完成事务 "+file);
+            if (!Names.Equals(file,JournalPath(bin,home))) throw new IOException(T("存在其他未完成事务 ")+file);
     }
 
     // Check the whole undo set before moving even the last item. Validate by content SHA-256 so
@@ -157,7 +157,7 @@ internal static partial class PluginTools
             Observe(Path.Combine(vault,i+".new"));
             if (SameStampContent(current, step.Before)) continue;
             if (!SameStampContent(old, step.Before) || (current != null && !SameStampContent(current, step.After)))
-                throw new IOException($"恢复原件或目标内容变化，请保留双方并核对 {live} 和 {vault} 下的 {i}.old");
+                throw new IOException(T("恢复原件或目标内容变化，请保留双方并核对 {0} 和 {1} 下的 {2}.old", live, vault, i));
         }
         string marker=Path.Combine(bin,home,"Runtime","removed.json");
         if (!SameStampContent(Observe(marker), journal.Removed)) {
@@ -170,7 +170,7 @@ internal static partial class PluginTools
     static void UndoProgram(string bin,string home,Stamp intent,string? expected=null,Action<string>? boundary=null)
     {
         var (journal,token)=ReviewUndo(bin,home,intent);
-        if (expected!=null && expected!=token) throw new IOException("恢复现场已变化，请重新预演");
+        if (expected!=null && expected!=token) throw new IOException(T("恢复现场已变化，请重新预演"));
         string path=JournalPath(bin,home),vault=VaultPath(bin,home,journal.Id);
         using var pins=new UpdatePins(vault, bin);
         void Guard() {
@@ -187,12 +187,12 @@ internal static partial class PluginTools
             if (step.Before != null) {
                 oldActual = ProgramStamp(old);
                 if (!SameStampContent(oldActual, step.Before))
-                    throw new IOException("恢复原件缺失或内容变化 " + old);
+                    throw new IOException(T("恢复原件缺失或内容变化 ") + old);
             }
             if (current != null)
             {
                 if (!SameStampContent(current, step.After))
-                    throw new IOException("目标内容已变化 " + live);
+                    throw new IOException(T("目标内容已变化 ") + live);
                 Guard();
                 string unpub = Path.Combine(vault,i+".new");
                 if (LayoutItem(unpub, false))
@@ -214,8 +214,8 @@ internal static partial class PluginTools
             string marker=Path.Combine(bin,home,"Runtime","removed.json");
             if (ProgramStamp(marker)==null) {
                 var storedRemoved = ProgramStamp(Path.Combine(vault,"removed.json"))
-                    ?? throw new IOException("缺少卸载记录备份");
-                if (!SameStampContent(storedRemoved, prior)) throw new IOException("卸载记录备份内容不符");
+                    ?? throw new IOException(T("缺少卸载记录备份"));
+                if (!SameStampContent(storedRemoved, prior)) throw new IOException(T("卸载记录备份内容不符"));
                 Transfer(bin,Path.Combine(vault,"removed.json"),marker,storedRemoved);
             }
             ExpectContent(marker,prior);
@@ -224,8 +224,8 @@ internal static partial class PluginTools
         Guard();
         ExpectContent(Path.Combine(bin,home,"Runtime","removed.json"),journal.Removed);
         foreach (var step in journal.Steps) ExpectContent(Path.Combine(bin,step.Target),step.Before);
-        var currentIntent = ProgramStamp(path) ?? throw new IOException("更新日志已丢失 " + path);
-        if (!SameStampContent(currentIntent, intent)) throw new IOException("更新日志内容变化 " + path);
+        var currentIntent = ProgramStamp(path) ?? throw new IOException(T("更新日志已丢失 ") + path);
+        if (!SameStampContent(currentIntent, intent)) throw new IOException(T("更新日志内容变化 ") + path);
         Transfer(bin,path,Path.Combine(vault,"reverted"),currentIntent);
         for (int i=0;i<journal.Steps.Length;i++)
             DiscardStage(Path.Combine(vault,i+".new"),journal.Steps[i].After);
@@ -257,7 +257,7 @@ internal static partial class PluginTools
         var staged = new Dictionary<string,Stamp>();
         Idle(bin);
         if (new DriveInfo(Path.GetPathRoot(bin)!).AvailableFreeSpace < changes.Sum(c=>c.Bytes.LongLength)+1024*1024)
-            throw new IOException("暂存空间不足 " + vault);
+            throw new IOException(T("暂存空间不足 ") + vault);
         foreach (var change in changes)
         {
             var live = Path.Combine(bin,change.Target);
@@ -271,19 +271,19 @@ internal static partial class PluginTools
                         break;
                     } catch (IOException ex) when ((uint)ex.HResult is 0x80070020 or 0x80070021) {
                         if (attempt < probeWaits.Length) { System.Threading.Thread.Sleep(probeWaits[attempt]); continue; }
-                        throw new IOException(FileAccessBoundary.FormatAccessFailure("校验目标程序独占访问", live, ex), ex);
+                        throw new IOException(FileAccessBoundary.FormatAccessFailure(T("校验目标程序独占访问"), live, ex), ex);
                     } catch (UnauthorizedAccessException ex) {
                         if (attempt < probeWaits.Length && !FileAccessBoundary.IsLowerIntegrityThanTarget(live)) {
                             System.Threading.Thread.Sleep(probeWaits[attempt]); continue;
                         }
-                        throw new IOException(FileAccessBoundary.FormatAccessFailure("校验目标程序独占访问", live, ex), ex);
+                        throw new IOException(FileAccessBoundary.FormatAccessFailure(T("校验目标程序独占访问"), live, ex), ex);
                     }
                 }
             }
         }
         if (!CreateDirectoryW(NativePath(vault),IntPtr.Zero)) {
             int err = Marshal.GetLastWin32Error();
-            throw new IOException("无法新建暂存目录 · " + FileAccessBoundary.FormatWin32AccessFailure("新建更新暂存目录", vault, err));
+            throw new IOException(T("无法新建暂存目录 · ") + FileAccessBoundary.FormatWin32AccessFailure(T("新建更新暂存目录"), vault, err));
         }
         using var pins=new UpdatePins(vault, bin);
         Stamp? intent = null;
@@ -359,9 +359,9 @@ internal static partial class PluginTools
                 else if (!published && !committed && !LayoutItem(Path.Combine(vault,"committed"),false))
                     for (int i=0;i<steps.Count;i++) DiscardStage(Path.Combine(vault,i+".new"),steps[i].After);
             } catch (Exception undo) {
-                throw new IOException($"更新中断，请退出游戏后使用 RecoverUpdate，保留 {vault} · {undo.Message}",failure);
+                throw new IOException(T("更新中断，请退出游戏后使用 RecoverUpdate，保留 {0} · {1}", vault, undo.Message),failure);
             }
-            throw new IOException($"{failure.Message} · 请核对 {vault}",failure);
+            throw new IOException(T("{0} · 请核对 {1}", failure.Message, vault),failure);
         }
     }
 }

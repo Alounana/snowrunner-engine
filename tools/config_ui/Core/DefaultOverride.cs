@@ -6,7 +6,7 @@ internal static partial class PluginTools
 {
     const string Marker = "SR_Defaults.v2";
     sealed class UnreadableMarker(string path, Exception cause)
-        : IOException($"无法读取救援标记 {path}，请检查占用和权限。", cause);
+        : IOException(T("无法读取救援标记 {0}，请检查占用和权限。", path), cause);
 
     static bool HasRescueMarker(string path)
     {
@@ -65,7 +65,7 @@ internal static partial class PluginTools
         var layout = copy?.Layout() ?? ResolveConfig(bin);
         if (!expected && !journal.SupportsRescue || layout.State != "Current" ||
             Digest(layout.RequireEngine(preview?.Hash ?? layout.Hash!, preview?.EnginePath)) != layout.Hash)
-            throw new IOException("请核对引擎位置及救援协议支持。");
+            throw new IOException(T("请核对引擎位置及救援协议支持。"));
 
         bool Closed() => copy != null || allowRunning ||
             (RescuePhase(false) == GamePhase.BeforeLaunch &&
@@ -74,24 +74,24 @@ internal static partial class PluginTools
         RescueView Check(string? expectedToken = null)
         {
             if (!Closed())
-                throw new IOException("游戏可能正在启动或进程状态不明。请退游后重新检查，核对实际生效局次。");
-            if (RescueJournal.Open(bin, Writable(bin, copy)) != journal) throw new IOException("安装身份变化");
+                throw new IOException(T("游戏可能正在启动或进程状态不明。请退游后重新检查，核对实际生效局次。"));
+            if (RescueJournal.Open(bin, Writable(bin, copy)) != journal) throw new IOException(T("安装身份变化"));
             var current = journal.Inspect();
             if (current.Conflict != "") throw new IOException(current.Report);
-            if (expectedToken != null && current.Token != expectedToken) throw new IOException("进度变化，请重新检查。");
+            if (expectedToken != null && current.Token != expectedToken) throw new IOException(T("进度变化，请重新检查。"));
             return current;
         }
 
         var view = Check(token);
         void VerifyExit(RescueView current) {
             if (expected && exitPreview!=null && ExitPreview(bin,current,out _,copy)!=exitPreview)
-                throw new IOException("个人配置已变化，请重新核对解除后的开关。");
+                throw new IOException(T("个人配置已变化，请重新核对解除后的开关。"));
         }
         VerifyExit(view);
-        if (view.Stage == RescueStage.Switching) throw new IOException("请先继续模式切换。");
+        if (view.Stage == RescueStage.Switching) throw new IOException(T("请先继续模式切换。"));
         var action = view.Interrupted ? RescueAction.Resume : expected ? RescueAction.Release : RescueAction.Schedule;
         if (view.Release != expected || !view.Allows(action, GamePhase.BeforeLaunch))
-            throw new IOException("救援状态变化，请重新检查。");
+            throw new IOException(T("救援状态变化，请重新检查。"));
 
         RescueCase item;
         if (!view.Locked)
@@ -104,8 +104,8 @@ internal static partial class PluginTools
             }
             else
             {
-                id = pending?.Id ?? throw new IOException("请先保存现场");
-                if (sceneId.HasValue && sceneId != id) throw new IOException("现场已变化，请重新核对。");
+                id = pending?.Id ?? throw new IOException(T("请先保存现场"));
+                if (sceneId.HasValue && sceneId != id) throw new IOException(T("现场已变化，请重新核对。"));
                 RequireOriginals(journal, id, view.Token);
             }
             string policy = string.IsNullOrWhiteSpace(initialPolicy) ? "standard" : initialPolicy;
@@ -113,7 +113,7 @@ internal static partial class PluginTools
             string scope = initialScope ?? "";
             if (policy == "normal" && string.IsNullOrEmpty(proofs))
             {
-                var normal = LastNormal(journal) ?? throw new IOException("尚未登记正常基准配置，请先在 [666] 仅检查后登记。");
+                var normal = LastNormal(journal) ?? throw new IOException(T("尚未登记正常基准配置，请先在 [666] 仅检查后登记。"));
                 var normalFiles = NormalFiles(journal, normal);
                 proofs = string.Concat(TrialOrder.Select(x => RescueHash(normalFiles[x])));
                 scope = normal.Scope;
@@ -127,7 +127,7 @@ internal static partial class PluginTools
             var staged = FileIdentity(stage);
             item = journal.New(id, staged.Id, view.Token, until, attempt,
                 round: 1, policy: policy, proofs: proofs, scope: scope, tried: policy == "cautious");
-            if (staged.Hash != item.MarkerHash) throw new IOException("救援标记暂存失败");
+            if (staged.Hash != item.MarkerHash) throw new IOException(T("救援标记暂存失败"));
             probe?.Invoke("stage");
         }
         else item = view.Last!.Case;
@@ -140,7 +140,7 @@ internal static partial class PluginTools
             view = Check();
         }
         if (!view.Interrupted || view.Last?.Case != item || view.Release != expected)
-            throw new IOException("救援操作意图不匹配");
+            throw new IOException(T("救援操作意图不匹配"));
         string baseline = journal.OriginalPath(item);
         if (!expected && !LayoutItem(baseline, false))
         {
@@ -154,25 +154,25 @@ internal static partial class PluginTools
             var target = expected ? journal.Backup(item.Id, "released") : journal.Live;
             probe?.Invoke("beforeMove");
             var before = Check(view.Token);
-            if (before.Marker != view.Marker || !LayoutItem(baseline, false)) throw new IOException("救援原件或标记变化");
+            if (before.Marker != view.Marker || !LayoutItem(baseline, false)) throw new IOException(T("救援原件或标记变化"));
             VerifyExit(before);
             if (!expected && !skipScene && PendingScene(journal, item.Source)?.Id == item.Id)
                 RequireOriginals(journal, item.Id, item.Source);
             if (!Closed())
-                throw new IOException("启动竞争，请核对实际生效局次。");
+                throw new IOException(T("启动竞争，请核对实际生效局次。"));
             var srcId = FileIdentity(source);
             if (!Names.Equals(srcId.Hash, item.MarkerHash))
-                throw new IOException("救援标记内容与记录不符");
+                throw new IOException(T("救援标记内容与记录不符"));
             MoveChecked(new(source, target, srcId.Id, srcId.Hash), false);
             probe?.Invoke("moved");
         }
         var after = Check(view.Token);
-        if ((after.Marker == MarkerState.Valid) == expected) throw new IOException("标记回读不一致");
+        if ((after.Marker == MarkerState.Valid) == expected) throw new IOException(T("标记回读不一致"));
         journal.Append(after, item, expected ? RescueStage.Ended : RescueStage.Scheduled);
         probe?.Invoke("done");
         var final = Check();
         if (final.Last?.Case != item || final.Interrupted || final.Locked == expected)
-            throw new IOException("救援完成记录不一致，请重新检查。");
+            throw new IOException(T("救援完成记录不一致，请重新检查。"));
     }
 
     internal static string ForceClearRescue(string folder, ConfigCopy? copy = null)
@@ -204,8 +204,8 @@ internal static partial class PluginTools
             cleared.Add(label);
         }
 
-        MoveAway(Path.Combine(runtime, Marker), "救援标记 SR_Defaults.v2");
-        MoveAway(Path.Combine(runtime, "SR_Switch.v2"), "切换暂存标记 SR_Switch.v2");
+        MoveAway(Path.Combine(runtime, Marker), T("救援标记 SR_Defaults.v2"));
+        MoveAway(Path.Combine(runtime, "SR_Switch.v2"), T("切换暂存标记 SR_Switch.v2"));
 
         // If the rescue history chain is still locked or conflicted, archive Rescue-*.json and
         // pending scene-*.json out of Diagnostics so the directory cleanly returns to unlocked
@@ -223,7 +223,7 @@ internal static partial class PluginTools
             }
         }
         return cleared.Count == 0
-            ? "未发现需要强制清理的救援残件。"
-            : $"已强制解除救援锁定并归档 {cleared.Count} 项残件至 {backupDir}（{string.Join("、", cleared.Take(6))}{(cleared.Count > 6 ? "…" : "")}）。";
+            ? T("未发现需要强制清理的救援残件。")
+            : T("已强制解除救援锁定并归档 {0} 项残件至 {1}（{2}{3}）。", cleared.Count, backupDir, string.Join("、", cleared.Take(6)), (cleared.Count > 6 ? "…" : ""));
     }
 }

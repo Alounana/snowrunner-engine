@@ -18,7 +18,7 @@ public partial class EraWindow
             {
                 BinLabel.Text = outcome.Bin;
                 BinLabel.ToolTip = outcome.Bin;
-                UpdateBinBadge("● ", CGreen, "已自动定位  ", "#70C070");
+                UpdateBinBadge("● ", CGreen, T("已自动定位  "), "#70C070");
                 if (outcome.LoadOutcome != null) ApplyLiveLoadUi(outcome.LoadOutcome);
             }
             else
@@ -37,12 +37,12 @@ public partial class EraWindow
     {
         if (string.IsNullOrWhiteSpace(bin) || !Directory.Exists(bin))
         {
-            SetPluginDetected(false, "未指定有效的游戏 Sources\\Bin 目录");
+            SetPluginDetected(false, T("未指定有效的游戏 Sources\\Bin 目录"));
             return;
         }
         if (host.EnableLiveDiskWorkflow) { LoadLive(bin); return; }
         bool hasEngine = File.Exists(Path.Combine(bin, "SR_Engine.asi"));
-        SetPluginDetected(hasEngine, hasEngine ? null : "所选游戏目录中未检测到 SR_Engine.asi");
+        SetPluginDetected(hasEngine, hasEngine ? null : T("所选游戏目录中未检测到 SR_Engine.asi"));
     }
 
     internal void SetPluginDetected(bool detected, string? reason = null)
@@ -55,17 +55,17 @@ public partial class EraWindow
             catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
         }
         InstallPlugin.Content = primary switch {
-            "RecoverUpdate" => "[恢复更新]", "RecoverUninstall" => "[恢复卸载]", "Reinstall" => "[重新安装]",
-            "Restore" => "[恢复引擎]", "RepairPrograms" => "[修复插件]", "Update" => "[更新插件]", _ => "[安装插件]"
+            "RecoverUpdate" => T("[恢复更新]"), "RecoverUninstall" => T("[恢复卸载]"), "Reinstall" => T("[重新安装]"),
+            "Restore" => T("[恢复引擎]"), "RepairPrograms" => T("[修复插件]"), "Update" => T("[更新插件]"), _ => T("[安装插件]")
         };
         RepairPlugin.Visibility = primary is "Install" or "Update" ? Visibility.Visible : Visibility.Collapsed;
         SyncSettingsFrontendPreviewButton();
         if (standbyChanged)
         {
             if (StandbyLocked)
-                LogOp("未识别", "未识别到插件，配置终端已切入灰色待启动锁定态", "#9CA2AC", "请前往右上角「设置终端」安装插件或指定游戏目录");
+                LogOp(T("未识别"), T("未识别到插件，配置终端已切入灰色待启动锁定态"), "#9CA2AC", T("请前往右上角「设置终端」安装插件或指定游戏目录"));
             else
-                LogOp("已识别", "已识别到插件，配置终端已解锁", CGreen);
+                LogOp(T("已识别"), T("已识别到插件，配置终端已解锁"), CGreen);
         }
         Refresh();
         NotifyLockModeTransition();

@@ -6,8 +6,9 @@
  * Attribution & Modification Notice (GPL-3.0 §5(a)):
  *   - Suspension damper velocity curves (twk_math_damper_side_gain / twk_math_damper_gain),
  *     progressive spring area integrals (twk_math_spring_curve_area), travel damping zones
- *     (twk_math_zone_factor), and road-load drag math (twk_math_road_load_accel) are
- *     inspired by and adapted from Next Gen Gameplay by andizla
+ *     (twk_math_zone_factor), torque-converter multiplication (twk_math_tc_ratio), and
+ *     road-load drag math (twk_math_road_load_accel) are inspired by and adapted from
+ *     Next Gen Gameplay by andizla
  *     (https://github.com/andizla/snowrunner-dashboard, GPL-3.0-only).
  *   - Modified in SR_Engine to split compression/rebound curves, add smooth zero-crossing
  *     blending, Zener viscoelastic relaxation, and multi-Hz step invariance.

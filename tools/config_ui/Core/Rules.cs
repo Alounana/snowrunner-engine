@@ -40,20 +40,20 @@ partial record Field
 
     public string? RangeWarning(decimal n)
     {
-        if (!CanWriteRaw(n)) return "数值无效或类型不匹配";
+        if (!CanWriteRaw(n)) return T("数值无效或类型不匹配");
         if (CanWrite(n)) return null;
         float f = (float)n;
         if (Allowed.Length > 0)
-            return $"超出推荐档位（推荐：{string.Join(" / ", Allowed)}），插件运行时可能截断、取整或忽略";
+            return T("超出推荐档位（推荐：{0}），插件运行时可能截断、取整或忽略", string.Join(" / ", Allowed));
         if (RateFloor > 0 && f > 0 && f < RateFloor)
-            return $"低于插件下限（插件将抬升至 {RateFloor}）";
+            return T("低于插件下限（插件将抬升至 {0}）", RateFloor);
         string bound = Kind switch
         {
-            "float_zero_or" or "int_zero_or" => $"0 或 {Min:G} ~ {Max:G}",
-            "int_lt" => $"{Min:G} ~ {Max:G}（不含上限）",
+            "float_zero_or" or "int_zero_or" => T("0 或 {0:G} ~ {1:G}", Min, Max),
+            "int_lt" => T("{0:G} ~ {1:G}（不含上限）", Min, Max),
             _ => $"{Min:G} ~ {Max:G}"
         };
-        return $"超出推荐范围（推荐 {bound}），插件运行时可能截断、取整或按边界处理";
+        return T("超出推荐范围（推荐 {0}），插件运行时可能截断、取整或按边界处理", bound);
     }
 }
 
@@ -134,14 +134,14 @@ record Schema(string Section, string Name, bool Inline, Dictionary<string, Field
         }
         string timing = f.Reload switch
         {
-            "重启" or "登记" => "需重启游戏生效",
-            "启停" => v[key] == 0 ? "当场热撤" : "当场热挂",
+            "重启" or "登记" => T("需重启游戏生效"),
+            "启停" => v[key] == 0 ? T("当场热撤") : T("当场热挂"),
             _ => (state.Watcher | state.ManualReload) switch
             {
-                false => "自动监听关闭时请点「立即重载配置」或按 Ctrl+F9（或重启游戏生效）",
-                null => "待确认重读入口，" + f.Reload,
-                true when state.Bypassed == true => "旁路期间可能延至恢复，" + f.Reload,
-                true => "重读成功后，" + f.Reload
+                false => T("自动监听关闭时请点「立即重载配置」或按 Ctrl+F9（或重启游戏生效）"),
+                null => T("待确认重读入口，") + f.Reload,
+                true when state.Bypassed == true => T("旁路期间可能延至恢复，") + f.Reload,
+                true => T("重读成功后，") + f.Reload
             }
         };
         return new(eligible, timing, f.Effect, f.SaveWarning);

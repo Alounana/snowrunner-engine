@@ -7,7 +7,7 @@ internal static partial class PluginTools
     {
         internal List<string> Stop = [], Try = [], Info = [], Missing = [];
         public override string ToString() => string.Join("\n", new[] {
-            ("阻止继续",Stop), ("建议尝试",Try), ("仅供参考",Info), ("缺少证据",Missing)
+            (T("阻止继续"),Stop), (T("建议尝试"),Try), (T("仅供参考"),Info), (T("缺少证据"),Missing)
         }.Select(x=>"■ "+x.Item1+"\n"+(x.Item2.Count==0 ? "无" : string.Join("\n",x.Item2))));
     }
 
@@ -22,13 +22,13 @@ internal static partial class PluginTools
         var inputs=new Dictionary<string,string>();
         foreach (var (key,f) in schema.Fields) {
             var rows=ini.Entries.GetValueOrDefault(key);
-            inputs[key]=rows==null ? "缺失" : string.Join("/",rows.Select(x=>x.Token));
-            if (rows==null) issues[key]="缺失";
-            else if (rows.Count!=1) issues[key]="重复";
+            inputs[key]=rows==null ? T("缺失") : string.Join("/",rows.Select(x=>x.Token));
+            if (rows==null) issues[key]=T("缺失");
+            else if (rows.Count!=1) issues[key]=T("重复");
             else if (rows[0].Parse(f,false) is decimal n && rows[0].Parse(f,true)==n)
                 supplied[key]=n;
             else issues[key]=IniEntry.Number(rows[0].Token,out var v) && f.Normalize((float)v)==null
-                ? "越界或非允许值" : "无法解析或冷热读取不一致";
+                ? T("越界或非允许值") : T("无法解析或冷热读取不一致");
         }
         var values=schema.RuntimePreview(schema.Resolve(supplied));
         return schema.Fields.Keys.ToDictionary(k=>k,k=>new Reading(inputs[k],values[k],
@@ -44,9 +44,9 @@ internal static partial class PluginTools
             string name=schema.Section+"."+key;
             if (r.Problem!=null) {
                 errors++;
-                report.Try.Add($"{name} · {r.Problem}，请在编辑器核对原件。");
+                report.Try.Add(T("{0} · {1}，请在编辑器核对原件。", name, r.Problem));
             } else if (r.Eligible==false && r.Value!=(float)schema.Fields[key].Default)
-                report.Info.Add($"{name} · 依赖抑制，请检查前置开关。");
+                report.Info.Add(T("{0} · 依赖抑制，请检查前置开关。", name));
         }
         void Diff(string label,Dictionary<string,Reading> prior,bool defaults) {
             var lines=new List<string>();
@@ -54,14 +54,14 @@ internal static partial class PluginTools
                 var old=prior[key];
                 if (defaults ? r.Problem==null && r.Value==old.Value && r.Eligible==old.Eligible &&
                     IniEntry.Number(r.Input,out var raw) && raw==schema.Fields[key].Default : r==old) continue;
-                string Show(Reading x) => x.Problem ?? $"{x.Input[..Math.Min(32,x.Input.Length)]}（预估 {x.Value}，"+
-                    (x.Eligible switch { false=>"依赖抑制", null=>"条件待核", true=>"允许" })+"）";
+                string Show(Reading x) => x.Problem ?? T("{0}（预估 {1}，", x.Input[..Math.Min(32,x.Input.Length)], x.Value)+
+                    (x.Eligible switch { false=>T("依赖抑制"), null=>T("条件待核"), true=>T("允许") })+"）";
                 lines.Add($"{key} · {Show(old)} → {Show(r)}");
             }
-            report.Info.Add($"{schema.Section} 相对{label} · {lines.Count} 项变化，请按症状对照。\n"+string.Join("\n",lines));
+            report.Info.Add(T("{0} 相对{1} · {2} 项变化，请按症状对照。\n", schema.Section, label, lines.Count)+string.Join("\n",lines));
         }
         var baseline=schema.RuntimePreview(schema.Resolve(new Dictionary<string,decimal>()));
-        Diff("本版默认",schema.Fields.ToDictionary(x=>x.Key,x=>new Reading(
+        Diff(T("本版默认"),schema.Fields.ToDictionary(x=>x.Key,x=>new Reading(
             x.Value.Default.ToString(System.Globalization.CultureInfo.InvariantCulture),baseline[x.Key],
             Eligibility(schema,x.Key,baseline),null)),true);
         foreach (var (label,file) in references) Diff(label,ReadSettings(schema,file),false);
@@ -77,7 +77,7 @@ internal static partial class PluginTools
         bool claimed=false;
         string? livePolicy=null;
         bool liveClaimed=false;
-        string phase="启动凭据", policy="未确认";
+        string phase=T("启动凭据"), policy="未确认";
         var modules=new Dictionary<string,string>();
         var samples=new HashSet<string>();
         StartupObservation Result(bool complete) => new(session,phase,policy,modules.Select(x=>x.Key+" · "+x.Value).ToArray(),
@@ -88,13 +88,13 @@ internal static partial class PluginTools
                 if (line==null || (line.Length==0 && reader.Peek()==-1))
                     return Result(bound && (identity==null || identified) && ready &&
                         modules.Keys.ToHashSet().SetEquals(Catalog.Load().Files.Keys) &&
-                        modules.Values.All(x => x is "已初始化" or "已停用（Enabled=0）"));
+                        modules.Values.All(x => Is(x, "已初始化") || Is(x, "已停用（Enabled=0）")));
                 JsonDocument doc;
                 try { doc=JsonDocument.Parse(line); }
                 catch (JsonException) when (i>0 && reader.Peek()==-1) {
                     return Result(bound && (identity==null || identified) && ready &&
                         modules.Keys.ToHashSet().SetEquals(Catalog.Load().Files.Keys) &&
-                        modules.Values.All(x => x is "已初始化" or "已停用（Enabled=0）"));
+                        modules.Values.All(x => Is(x, "已初始化") || Is(x, "已停用（Enabled=0）")));
                 }
                 using (doc) {
                     var r=doc.RootElement;
@@ -108,7 +108,7 @@ internal static partial class PluginTools
                     if (kind=="engine_path") {
                         if (bound || !Names.Equals(detail.Replace('/','\\'),engine)) return Result(false);
                         bound=true;
-                        phase="引擎启动";
+                        phase=T("引擎启动");
                     }
                     if (!bound) continue;
                     switch(kind) {
@@ -147,20 +147,20 @@ internal static partial class PluginTools
                             break;
                         case "initialized": case "skipped":
                             if (ready || !modules.TryAdd(detail,
-                                kind=="initialized" ? "已初始化" : value==2 ? "已停用（Enabled=0）" : $"未提交，状态 {value}"))
+                                kind=="initialized" ? T("已初始化") : value==2 ? T("已停用（Enabled=0）") : T("未提交，状态 {0}", value)))
                                 return Result(false);
-                            phase="模块响应";
+                            phase=T("模块响应");
                             break;
                         case "ready":
                             if (ready || modules.Count!=value) return Result(false);
                             ready=true;
-                            phase="初始化结束";
+                            phase=T("初始化结束");
                             break;
-                        case "abort": return Result(false) with { Phase="初始化中止 · "+detail };
-                        case "end": phase="运行监视结束，退出原因待核"; break;
-                        case "reload_failed": return Result(false) with { Phase="重读失败 · "+detail };
-                        case "mapped_seen": samples.Add("映射 "+detail); break;
-                        case "disk_seen": samples.Add("磁盘 "+detail); break;
+                        case "abort": return Result(false) with { Phase=T("初始化中止 · ")+detail };
+                        case "end": phase=T("运行监视结束，退出原因待核"); break;
+                        case "reload_failed": return Result(false) with { Phase=T("重读失败 · ")+detail };
+                        case "mapped_seen": samples.Add(T("映射 ")+detail); break;
+                        case "disk_seen": samples.Add(T("磁盘 ")+detail); break;
                     }
                 }
             }

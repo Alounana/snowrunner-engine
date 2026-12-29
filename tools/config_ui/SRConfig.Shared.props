@@ -26,9 +26,11 @@
     <EmbeddedResource Condition="'$(SRProbe)' == 'true'"
                       Include="$(LoadMarkerDll)"
                       LogicalName="load_marker.dll" />
-    <EmbeddedResource Include="$(CatalogDir)/240Hz.default.ini;$(CatalogDir)/SR_Tweaks.default.ini;$(CatalogDir)/SR_Coop.default.ini"
-                      LogicalName="%(Filename)%(Extension)" />
-    <EmbeddedResource Include="$(CatalogDir)/catalog.json" LogicalName="catalog.json" />
+    <EmbeddedResource Include="$(CatalogDir)/240Hz.default.ini;$(CatalogDir)/SR_Tweaks.default.ini;$(CatalogDir)/SR_Coop.default.ini;$(CatalogDir)/240Hz.en.default.ini;$(CatalogDir)/SR_Tweaks.en.default.ini;$(CatalogDir)/SR_Coop.en.default.ini"
+                      LogicalName="%(Filename)%(Extension)" WithCulture="false" />
+    <EmbeddedResource Include="$(CatalogDir)/catalog.json" LogicalName="catalog.json" WithCulture="false" />
+    <EmbeddedResource Include="$(CatalogDir)/catalog.en.json" LogicalName="catalog.en.json" WithCulture="false" />
+    <EmbeddedResource Include="$(SRConfigRoot)i18n/en.json" LogicalName="i18n.en.json" WithCulture="false" />
   </ItemGroup>
 
   <Target Name="GameEvidence" BeforeTargets="GetAssemblyAttributes"

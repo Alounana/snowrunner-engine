@@ -1,3 +1,16 @@
+/*
+ * tire_gear_tc.c — Tire-radius torque compensation, torque converter, and low-range gear cap
+ * SPDX-License-Identifier: GPL-3.0-only
+ *
+ * Licensed under the GNU General Public License v3.0 (see LICENSE).
+ * Attribution & Modification Notice (GPL-3.0 §5(a)):
+ *   - The torque converter stall-multiplication model (TorqueConverter / twk_math_tc_ratio)
+ *     and low-range wheel speed limiting (LowRangeCap / WheelCap) draw design inspiration
+ *     from Next Gen Gameplay by andizla
+ *     (https://github.com/andizla/snowrunner-dashboard, GPL-3.0-only).
+ *   - Independently re-implemented and modified in SR_Engine inside gear_params_hook with
+ *     throttle/load buildup shaping, wheel-spin fade, reverse scaling, and multi-Hz support.
+ */
 #include "../tweaks_internal.h"
 
 static uintptr_t truck_main_body_safe(uintptr_t truck)

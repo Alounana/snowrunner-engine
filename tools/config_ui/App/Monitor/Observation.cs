@@ -27,6 +27,6 @@ public partial class EraWindow
         drawMonitor?.Invoke();
         UpdateRescueLine();
         if (outcome.Alert)
-            LogOp("运行监测", "检测到异常退出，打开 [27] 查看现场", COrange, outcome.Observation.Notice);
+            LogOp(T("运行监测"), T("检测到异常退出，打开 [27] 查看现场"), COrange, outcome.Observation.Notice);
     }
 }

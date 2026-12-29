@@ -31,9 +31,9 @@ internal static partial class PluginTools
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(path);
         var root = new DirectoryInfo(path);
-        if (!root.Exists) throw new IOException("请选中含 SnowRunner.exe 的 Sources\\Bin。");
+        if (!root.Exists) throw new IOException(T("请选中含 SnowRunner.exe 的 Sources\\Bin。"));
         string exe = Path.Combine(root.FullName, "SnowRunner.exe");
-        if (!File.Exists(exe)) throw new IOException("请选中含 SnowRunner.exe 的 Sources\\Bin。");
+        if (!File.Exists(exe)) throw new IOException(T("请选中含 SnowRunner.exe 的 Sources\\Bin。"));
         return root.FullName;
     }
 
@@ -69,9 +69,9 @@ internal static partial class PluginTools
         {
             var attr = File.GetAttributes(busyPath);
             if ((attr & FileAttributes.Directory) != 0 || FileAccessBoundary.IsPathRedirectReparsePoint(busyPath))
-                throw new IOException("锁文件位置异常 " + busyPath);
+                throw new IOException(T("锁文件位置异常 ") + busyPath);
             if (new FileInfo(busyPath).Length > 0)
-                throw new IOException("发现非空锁文件，请核对后移除 " + busyPath);
+                throw new IOException(T("发现非空锁文件，请核对后移除 ") + busyPath);
             if ((attr & (FileAttributes.ReadOnly | FileAttributes.Hidden | FileAttributes.System)) != 0)
             {
                 try { File.SetAttributes(busyPath, FileAttributes.Normal); }
@@ -94,7 +94,7 @@ internal static partial class PluginTools
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            throw new IOException(FileAccessBoundary.FormatAccessFailure("准备备份锁目录", backupsDir, ex), ex);
+            throw new IOException(FileAccessBoundary.FormatAccessFailure(T("准备备份锁目录"), backupsDir, ex), ex);
         }
         string busyPath = Path.Combine(backupsDir, "busy");
         int[] waits = [25, 50, 75];
@@ -113,7 +113,7 @@ internal static partial class PluginTools
                     System.Threading.Thread.Sleep(waits[attempt]);
                     continue;
                 }
-                throw new IOException(FileAccessBoundary.FormatAccessFailure("获取目录独占锁 (Backups\\busy)", busyPath, ex), ex);
+                throw new IOException(FileAccessBoundary.FormatAccessFailure(T("获取目录独占锁 (Backups\\busy)"), busyPath, ex), ex);
             }
             catch (IOException ex) when ((uint)ex.HResult is 0x80070020 or 0x80070021)
             {
@@ -122,7 +122,7 @@ internal static partial class PluginTools
                     System.Threading.Thread.Sleep(waits[attempt]);
                     continue;
                 }
-                throw new IOException(FileAccessBoundary.FormatAccessFailure("获取目录独占锁 (Backups\\busy)", busyPath, ex), ex);
+                throw new IOException(FileAccessBoundary.FormatAccessFailure(T("获取目录独占锁 (Backups\\busy)"), busyPath, ex), ex);
             }
         }
     }
@@ -137,9 +137,9 @@ internal static partial class PluginTools
             {
                 var attr = File.GetAttributes(busyPath);
                 if ((attr & FileAttributes.Directory) != 0 || FileAccessBoundary.IsPathRedirectReparsePoint(busyPath))
-                    throw new IOException("锁文件位置异常 " + busyPath);
+                    throw new IOException(T("锁文件位置异常 ") + busyPath);
                 if (new FileInfo(busyPath).Length > 0)
-                    throw new IOException("发现非空锁文件，请核对后移除 " + busyPath);
+                    throw new IOException(T("发现非空锁文件，请核对后移除 ") + busyPath);
                 if ((attr & (FileAttributes.ReadOnly | FileAttributes.Hidden | FileAttributes.System)) != 0)
                 {
                     try { File.SetAttributes(busyPath, FileAttributes.Normal); }
@@ -162,7 +162,7 @@ internal static partial class PluginTools
                     System.Threading.Thread.Sleep(waits[attempt]);
                     continue;
                 }
-                throw new IOException(FileAccessBoundary.FormatAccessFailure("检测目录独占锁 (Backups\\busy)", busyPath, ex), ex);
+                throw new IOException(FileAccessBoundary.FormatAccessFailure(T("检测目录独占锁 (Backups\\busy)"), busyPath, ex), ex);
             }
         }
     }
@@ -170,7 +170,7 @@ internal static partial class PluginTools
     internal static string DescribeBusyLeaseHolders(string backupsDir)
     {
         string[] holders = FileAccessBoundary.FindFileLockHolders(Path.Combine(backupsDir, "busy"));
-        return holders.Length > 0 ? "（实际占用进程：" + string.Join("、", holders) + "）" : "";
+        return holders.Length > 0 ? T("（实际占用进程：") + string.Join("、", holders) + "）" : "";
     }
 
     internal static string TargetRoot(string path, ConfigCopy? copy = null)
@@ -178,7 +178,7 @@ internal static partial class PluginTools
         if (copy == null) return Bin(path);
         ArgumentException.ThrowIfNullOrWhiteSpace(path);
         string full = Path.TrimEndingDirectorySeparator(Path.GetFullPath(path));
-        if (!Names.Equals(full, copy.Root)) throw new IOException("副本目录不匹配。");
+        if (!Names.Equals(full, copy.Root)) throw new IOException(T("副本目录不匹配。"));
         ResolveLayout(copy.Root, copy);
         return copy.Root;
     }

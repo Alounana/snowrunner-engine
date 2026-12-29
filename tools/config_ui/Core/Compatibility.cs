@@ -16,17 +16,17 @@ record Compatibility(string DirectoryPath, string EngineState, string? Build, st
         string root = Path.GetFullPath(folder);
         if (!Directory.Exists(root)) throw new DirectoryNotFoundException(root);
         var layout = copy?.Layout() ?? PluginTools.ResolveConfig(root);
-        if (layout.Root != root) throw new IOException("副本目录不一致");
+        if (layout.Root != root) throw new IOException(T("副本目录不一致"));
         string state = layout.State;
         var declaration = state == "Current" && layout.Hash != null
             ? EngineContract.Read(Path.Combine(root, layout.EnginePath), layout.Hash) : null;
         bool current = catalog.Contract.Accepts(declaration);
         string? versionNotice = state switch
         {
-            "Withdrawn" => "当前引擎已撤回：仍可编辑并保存个人 INI，恢复引擎后生效。",
-            "Current" when !current => "当前引擎接口或字段声明与前端不完全一致：仍允许编辑个人 INI，保存后请核对插件兼容性。",
+            "Withdrawn" => T("当前引擎已撤回：仍可编辑并保存个人 INI，恢复引擎后生效。"),
+            "Current" when !current => T("当前引擎接口或字段声明与前端不完全一致：仍允许编辑个人 INI，保存后请核对插件兼容性。"),
             "Current" => null,
-            _ => "未识别完全匹配的引擎版本：仍允许编辑个人 INI，保存后请核对兼容性。"
+            _ => T("未识别完全匹配的引擎版本：仍允许编辑个人 INI，保存后请核对兼容性。")
         };
         var files = new Dictionary<string, FileStatus>();
         foreach (var schema in catalog.Files.Values)

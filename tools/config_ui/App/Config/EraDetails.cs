@@ -37,10 +37,10 @@ public partial class EraWindow
         MarkChoice(DetailedViewBtn, detailed);
         if (ViewModeSwitch != null)
         {
-            ViewModeSwitch.Content = detailed ? "[视图:详细]" : "[视图:简洁]";
+            ViewModeSwitch.Content = detailed ? T("[视图:详细]") : T("[视图:简洁]");
             ViewModeSwitch.ToolTip = detailed
-                ? "当前为详细版（全参数表）· 点击立即切换为简洁版（保留草稿）"
-                : "当前为简洁版（按组快调）· 点击立即切换为详细版（保留草稿）";
+                ? T("当前为详细版（全参数表）· 点击立即切换为简洁版（保留草稿）")
+                : T("当前为简洁版（按组快调）· 点击立即切换为详细版（保留草稿）");
         }
     }
 
@@ -75,13 +75,13 @@ public partial class EraWindow
                 }
                 catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
                 {
-                    LogOp("提示", "无法记住界面选择，本次切换仍有效", COrange, ex.Message);
+                    LogOp(T("提示"), T("无法记住界面选择，本次切换仍有效"), COrange, ex.Message);
                 }
             }
             ApplyTheme();
             if (!SettingsPanel.IsVisible && !Monitoring) Refresh();
             else if (Monitoring) drawMonitor?.Invoke();
-            LogOp("视图", detailed ? "详细版 · 高密度全参数表" : "简洁版 · 按组快速调节", CBlue);
+            LogOp(T("视图"), detailed ? T("详细版 · 高密度全参数表") : T("简洁版 · 按组快速调节"), CBlue);
             PlayTransitionBanner(detailed ? TransitionKind.SimpleToDetailed : TransitionKind.DetailedToSimple);
         }
     }
@@ -92,16 +92,16 @@ public partial class EraWindow
     {
         if (fieldSearchDocs.TryGetValue(v, out var cached)) return cached;
         var doc = ConfigSearch.BuildDocument(
-            new[] { row.Title, v.Schema.Section, v.Schema.Name, SimpleName(v), v.F.Key }.Concat(v.F.Options.Keys),
-            [v.F.Search, v.F.Hint, v.F.Effect]);
+            new[] { row.Card.Title, row.Card.EnglishTitle, v.Schema.Section, v.Schema.Name, SimpleName(v), v.F.Key }.Concat(v.F.AllOptionLabels()),
+            [v.F.Search, v.F.EnglishSearch, v.F.Hint, v.F.EnglishHint, v.F.Effect, v.F.EnglishEffect]);
         fieldSearchDocs[v] = doc;
         return doc;
     }
 
     static bool MatchesField(Row row, Value v, string query) =>
         query.Length == 0 || ConfigSearch.Matches(ConfigSearch.BuildDocument(
-            new[] { row.Title, v.Schema.Section, v.Schema.Name, SimpleName(v), v.F.Key }.Concat(v.F.Options.Keys),
-            [v.F.Search, v.F.Hint, v.F.Effect]), query);
+            new[] { row.Card.Title, row.Card.EnglishTitle, v.Schema.Section, v.Schema.Name, SimpleName(v), v.F.Key }.Concat(v.F.AllOptionLabels()),
+            [v.F.Search, v.F.EnglishSearch, v.F.Hint, v.F.EnglishHint, v.F.Effect, v.F.EnglishEffect]), query);
 
     // Unlike the simple view, the shortcut value also occupies a child line.
     readonly Dictionary<int, bool> detailOpen = [];
@@ -176,7 +176,7 @@ public partial class EraWindow
             ? preMatches
             : preMatches.Where(x => MatchesSwitchFilter(x.row)).ToArray();
 
-        Chip("全部", all, () => {
+        Chip(T("全部"), all, () => {
             navIndex = 1;
             selectedGroup = null;
             ClearCommonFilters();
@@ -189,15 +189,15 @@ public partial class EraWindow
             }, "mod:" + section);
 
         BarSep();
-        Chip($"已开启 {onCount}", switchFilter == SwitchStateFilter.EnabledOnly, () => {
+        Chip(T("已开启 {0}", onCount), switchFilter == SwitchStateFilter.EnabledOnly, () => {
             switchFilter = switchFilter == SwitchStateFilter.EnabledOnly ? SwitchStateFilter.All : SwitchStateFilter.EnabledOnly;
         }, "state-on", geek ? "#73E2B8" : CGreen, geek ? "#122B29" : "#102418");
-        Chip($"已关闭 {offCount}", switchFilter == SwitchStateFilter.DisabledOnly, () => {
+        Chip(T("已关闭 {0}", offCount), switchFilter == SwitchStateFilter.DisabledOnly, () => {
             switchFilter = switchFilter == SwitchStateFilter.DisabledOnly ? SwitchStateFilter.All : SwitchStateFilter.DisabledOnly;
         }, "state-off", geek ? "#FAB387" : COrange, geek ? "#2B1E1A" : "#261808");
-        Chip(totalChanged > 0 ? $"改动 {totalChanged}" : "改动", onlyChanged, () => { onlyChanged = !onlyChanged; }, "changed", geek ? "#FAD975" : CGold, geek ? "#221D12" : "#28220E");
-        Chip(totalNonDef > 0 ? $"非默认 {totalNonDef}" : "非默认", nonDefaultOnly, () => nonDefaultOnly = !nonDefaultOnly, "nondefault");
-        Chip("可能冲突", conflictOnly, () => { conflictOnly = !conflictOnly; }, "conflict", "#E8C060", "#332A10");
+        Chip(totalChanged > 0 ? T("改动 {0}", totalChanged) : T("改动"), onlyChanged, () => { onlyChanged = !onlyChanged; }, "changed", geek ? "#FAD975" : CGold, geek ? "#221D12" : "#28220E");
+        Chip(totalNonDef > 0 ? T("非默认 {0}", totalNonDef) : T("非默认"), nonDefaultOnly, () => nonDefaultOnly = !nonDefaultOnly, "nondefault");
+        Chip(T("可能冲突"), conflictOnly, () => { conflictOnly = !conflictOnly; }, "conflict", "#E8C060", "#332A10");
 
         bool wasFiltering = detailFiltering;
         detailFiltering = query != "" || onlyChanged || conflictOnly || nonDefaultOnly;
@@ -213,19 +213,19 @@ public partial class EraWindow
         var foldable = groups.Select(g => g.Key).Where(r => BranchCount(r) > 0).ToArray();
 
         BarSep();
-        var densityBtn = Chip(detailExpanded ? "视图:展开" : "视图:紧凑", detailExpanded, () => {
+        var densityBtn = Chip(detailExpanded ? T("视图:展开") : T("视图:紧凑"), detailExpanded, () => {
             detailExpanded = !detailExpanded;
             lineHeights.Clear();
             lastView = null;
         }, "density");
         densityBtn.ToolTip = detailExpanded
-            ? "当前为展开说明模式（显示完整范围与中文说明）；点击切回紧凑单行表"
-            : "当前为紧凑单行表（一屏浏览更多参数，说明见右侧当前焦点）；点击展开行内说明";
+            ? T("当前为展开说明模式（显示完整范围与中文说明）；点击切回紧凑单行表")
+            : T("当前为紧凑单行表（一屏浏览更多参数，说明见右侧当前焦点）；点击展开行内说明");
 
         if (foldable.Length > 0)
         {
             bool open = foldable.All(DetailOpen);
-            Chip(open ? "收起参数" : "全部展开", false, () => {
+            Chip(open ? T("收起参数") : T("全部展开"), false, () => {
                 bool targetOpen = !open;
                 foreach (var row in foldable)
                 {
@@ -235,12 +235,12 @@ public partial class EraWindow
                 lastView = null;
             }, "fold");
         }
-        if (selectedGroup != null) Chip("返回分类", true, () => selectedGroup = null, "back");
+        if (selectedGroup != null) Chip(T("返回分类"), true, () => selectedGroup = null, "back");
         var visibleDetailRows = groups.Select(g => g.Key).ToArray();
         if (!ConfigLocked && visibleDetailRows.Length > 0)
         {
             bool allSel = visibleDetailRows.All(r => selectedRowIds.Contains(r.Id));
-            Chip(allSel ? "取消当前" : "全选当前", allSel, () => ToggleSelectAllVisible(visibleDetailRows), "select-all");
+            Chip(allSel ? T("取消当前") : T("全选当前"), allSel, () => ToggleSelectAllVisible(visibleDetailRows), "select-all");
         }
         RenderBatchBar(visibleDetailRows);
 
@@ -248,7 +248,7 @@ public partial class EraWindow
             switchFilter != SwitchStateFilter.All || query != "" || selectedGroup != null;
         if (hasFilter)
         {
-            var clearBtn = MakeBtn("[×清空筛选]", geek ? "#73E2B8" : CGreen, () => {
+            var clearBtn = MakeBtn(T("[×清空筛选]"), geek ? "#73E2B8" : CGreen, () => {
                 selectedGroup = null;
                 ClearCommonFilters();
                 ClearDetailFilters();
@@ -259,7 +259,7 @@ public partial class EraWindow
             clearBtn.FontSize = 12.5;
             clearBtn.Margin = new Thickness(4, 0, 0, 0);
             clearBtn.Tag = "clear";
-            clearBtn.ToolTip = "一键清空当前筛选、搜索与单项聚焦";
+            clearBtn.ToolTip = T("一键清空当前筛选、搜索与单项聚焦");
             FilterBar.Children.Add(clearBtn);
         }
 
@@ -279,10 +279,10 @@ public partial class EraWindow
         }
         var fields = fieldList.ToArray();
 
-        SummaryBadge.Text = StandbyLocked ? $"{groups.Length} 组 · ○ 待启动"
-            : OverrideLocked ? $"{groups.Length} 组 · ▣ 锁定"
-            : detailFiltering ? $"命中 {matches.Length} 键 / {groups.Length} 组"
-            : $"{groups.Length} 组 / {matches.Length} 键";
+        SummaryBadge.Text = StandbyLocked ? T("{0} 组 · ○ 待启动", groups.Length)
+            : OverrideLocked ? T("{0} 组 · ▣ 锁定", groups.Length)
+            : detailFiltering ? T("命中 {0} 键 / {1} 组", matches.Length, groups.Length)
+            : T("{0} 组 / {1} 键", groups.Length, matches.Length);
 
         // Keep distant rows realized during edits. Filtered membership can change even on undo.
         var view = new View(navIndex, selectedGroup?.Id, query, false, onlyChanged, conflictOnly, switchFilter, LocalGateBlocked, LockMode, detailModule, nonDefaultOnly);
@@ -315,7 +315,7 @@ public partial class EraWindow
         StageContent.Children.Clear();
         if (fields.Length == 0)
         {
-            StageContent.Children.Add(Txt("(´・ω・`) 没有匹配项。点 [×清空筛选] 或 ⟨全部⟩ 重置。", geek ? "#C4D0F2" : CText));
+            StageContent.Children.Add(Txt(T("(´・ω・`) 没有匹配项。点 [×清空筛选] 或 ⟨全部⟩ 重置。"), geek ? "#C4D0F2" : CText));
             return;
         }
 
@@ -330,8 +330,8 @@ public partial class EraWindow
             int kCnt = pageRows.Sum(r => r.Values.Length);
             int ndCnt = pageRows.SelectMany(r => r.Values).Count(v => v.Current != v.F.Default);
             int chCnt = pageRows.SelectMany(r => r.Values).Count(DirectoryChanged);
-            string stats = $"{gCnt} 组 · {kCnt} 键" + (ndCnt > 0 ? $" · {ndCnt} 非默认" : "") + (chCnt > 0 ? $" · ★{chCnt}" : "");
-            string? tag = StandbyLocked ? $"⟦○ 未识别 · {stats}⟧" : (OverrideLocked ? $"⟦▣ 覆盖锁 · {stats}⟧" : $"[{stats}]");
+            string stats = T("{0} 组 · {1} 键", gCnt, kCnt) + (ndCnt > 0 ? T(" · {0} 非默认", ndCnt) : "") + (chCnt > 0 ? $" · ★{chCnt}" : "");
+            string? tag = StandbyLocked ? T("⟦○ 未识别 · {0}⟧", stats) : (OverrideLocked ? T("⟦▣ 覆盖锁 · {0}⟧", stats) : $"[{stats}]");
             if (geek)
                 StageContent.Children.Add(DetailSectionBar(configPageNames[pageGroup.Key + 1], tag, chCnt > 0, ndCnt > 0));
             else

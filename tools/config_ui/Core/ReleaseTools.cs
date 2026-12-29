@@ -27,13 +27,13 @@ internal static partial class PluginTools
 
         var home=UpdateHome(bin);
         var files = ScanPlugins(bin, additional, dedicated:true, data:home ?? PluginLayout.Home);
-        if (clean && home!=null) throw new InstallConflict("已有数据目录，请在 SRConfig 核对安装与恢复 "+home);
+        if (clean && home!=null) throw new InstallConflict(T("已有数据目录，请在 SRConfig 核对安装与恢复 ")+home);
         var conflicts = files.Where(m => m.BlockReason != null || m.IsEngine)
             .Select(m => $"{m.BlockReason ?? "现有配套引擎"} · {Path.Combine(bin, m.PathName)}").ToArray();
         if (conflicts.Length == 0) return;
-        throw new InstallConflict("已暂停安装，未改动下列文件。\n\n" + string.Join("\n", conflicts) +
-            "\n\n请核对来源和现有加载方式。保留正在使用的托管引擎和第三方插件。" +
-            "仅在确认文件已废弃后，备份并手动移出加载目录。");
+        throw new InstallConflict(T("已暂停安装，未改动下列文件。\n\n") + string.Join("\n", conflicts) +
+            T("\n\n请核对来源和现有加载方式。保留正在使用的托管引擎和第三方插件。") +
+            T("仅在确认文件已废弃后，备份并手动移出加载目录。"));
     }
 
     static void CheckInstallPaths(string bin, string package, InstallChoice? choice)
@@ -48,29 +48,29 @@ internal static partial class PluginTools
     {
         var catalog = Catalog.Load();
         if (manifest.TryGetProperty("layout_version", out var lv) && lv.ValueKind == JsonValueKind.Number && lv.GetInt32() != 2)
-            throw new IOException("发行清单 layout_version 不受支持。");
+            throw new IOException(T("发行清单 layout_version 不受支持。"));
         if (!manifest.TryGetProperty("build_id", out var bp) || bp.ValueKind != JsonValueKind.String)
-            throw new IOException("发行清单缺少 build_id。");
+            throw new IOException(T("发行清单缺少 build_id。"));
         string build = bp.GetString() ?? "";
         if (string.IsNullOrWhiteSpace(build) && !string.IsNullOrWhiteSpace(catalog.Current.Build))
-            throw new IOException("发行清单缺少 build_id。");
+            throw new IOException(T("发行清单缺少 build_id。"));
         var payload = manifest.GetProperty("files").EnumerateArray().ToDictionary(
             row => row.GetProperty("arc_path").GetString()!, row => row.GetProperty("sha256").GetString() ?? "", Names);
         if (!payload.TryGetValue(EngineName, out string? engineHash))
-            throw new IOException("发行清单缺少引擎文件条目。");
+            throw new IOException(T("发行清单缺少引擎文件条目。"));
         if (!string.IsNullOrEmpty(engineHash) && catalog.Blocked.ContainsKey(engineHash) &&
             !Names.Equals(engineHash, catalog.Current.Sha256))
-            throw new IOException("发行包包含已知冲突/已封禁引擎二进制，请保留原件。");
+            throw new IOException(T("发行包包含已知冲突/已封禁引擎二进制，请保留原件。"));
         if (!string.IsNullOrWhiteSpace(catalog.Current.Sha256) &&
             (engineHash.Length != 64 || !engineHash.All(char.IsAsciiHexDigit)))
-            throw new IOException("发行清单缺少有效的引擎文件摘要。");
+            throw new IOException(T("发行清单缺少有效的引擎文件摘要。"));
         return catalog;
     }
 
     static string HomeForEngine(string bin)
     {
         var engines=ScanPlugins(bin,dedicated:true).Where(i=>i.IsEngine).ToArray();
-        if (engines.Length>1) throw new IOException("请先核对多个引擎 "+string.Join("、",engines.Select(i=>i.PathName)));
+        if (engines.Length>1) throw new IOException(T("请先核对多个引擎 ")+string.Join("、",engines.Select(i=>i.PathName)));
         return DefaultHome(Path.GetDirectoryName(engines.SingleOrDefault()?.PathName ?? "") ?? "");
     }
 
@@ -92,7 +92,7 @@ internal static partial class PluginTools
         var bin = Bin(folder);
         package = Path.GetFullPath(package);
         if (Names.Equals(Path.TrimEndingDirectorySeparator(package), Path.TrimEndingDirectorySeparator(bin)))
-            throw new IOException("请将发行包解压到游戏目录外。");
+            throw new IOException(T("请将发行包解压到游戏目录外。"));
         CheckInstallPaths(bin, package, choice);
         string manifest = Path.Combine(package, "RELEASE_MANIFEST.json");
         string hash = Digest(manifest);
@@ -105,7 +105,7 @@ internal static partial class PluginTools
             PowerOnly(InstallInventory(bin, PluginLayout.Home))) {
             string[] freeSlots = FreeCoexistProxies(bin);
             string hint = freeSlots.Length > 0
-                ? $" 可改用空闲自有入口独立共存：{string.Join(" / ", freeSlots)}（推荐 {freeSlots[0]}）。"
+                ? T(" 可改用空闲自有入口独立共存：{0}（推荐 {1}）。", string.Join(" / ", freeSlots), freeSlots[0])
                 : "";
             throw new IOException(PowerWarning + hint);
         }
@@ -114,7 +114,7 @@ internal static partial class PluginTools
         string? snapshot = ExternalToolProtocol.IsHex64(execution.Envelope?.Snapshot)
             ? execution.Envelope!.Snapshot
             : ExtractLegacySnapshot(execution.Output);
-        if (!ExternalToolProtocol.IsHex64(snapshot)) throw new IOException("安装预演缺少校验信息。");
+        if (!ExternalToolProtocol.IsHex64(snapshot)) throw new IOException(T("安装预演缺少校验信息。"));
         return new(bin, package, build, hash, execution.Output, choice, snapshot!);
     }
 
@@ -124,7 +124,7 @@ internal static partial class PluginTools
         GameClosed(bin);
         CheckInstallPaths(bin, plan.Package, plan.Choice);
         if (Digest(Path.Combine(plan.Package, "RELEASE_MANIFEST.json")) != plan.Manifest)
-            throw new IOException("发行清单已改变，请重新预演。");
+            throw new IOException(T("发行清单已改变，请重新预演。"));
         var execution = await RunToolStructured(bin, plan.Package, false, null, plan.Choice, plan.Snapshot).ConfigureAwait(false);
         return execution.Output;
     }
@@ -247,7 +247,7 @@ internal static partial class PluginTools
                     var info = new FileInfo(filePath);
                     if (info.Length > 64L * 1024 * 1024)
                     {
-                        warnings.Add($"跳过超大文件（>64 MiB）：{Path.GetRelativePath(src, filePath)}");
+                        warnings.Add(T("跳过超大文件（>64 MiB）：{0}", Path.GetRelativePath(src, filePath)));
                         return;
                     }
                     string entryName = Path.GetRelativePath(src, filePath).Replace('\\', '/');
@@ -259,7 +259,7 @@ internal static partial class PluginTools
                 }
                 catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
                 {
-                    warnings.Add($"未能读取 {Path.GetRelativePath(src, filePath)}：{ex.Message}");
+                    warnings.Add(T("未能读取 {0}：{1}", Path.GetRelativePath(src, filePath), ex.Message));
                 }
             }
 
@@ -274,7 +274,7 @@ internal static partial class PluginTools
                 }
                 catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
                 {
-                    warnings.Add($"未能枚举 {rel}：{ex.Message}");
+                    warnings.Add(T("未能枚举 {0}：{1}", rel, ex.Message));
                 }
             }
 
@@ -294,16 +294,16 @@ internal static partial class PluginTools
         }
 
         if (collected.Count == 0)
-            warnings.Add("所选目录中未发现 .log / .jsonl / .ini / .txt 等诊断或配置文件。");
+            warnings.Add(T("所选目录中未发现 .log / .jsonl / .ini / .txt 等诊断或配置文件。"));
 
         var sb = new StringBuilder();
-        sb.AppendLine($"已从目录打包（无需 SnowRunner.exe）：{src}");
-        sb.AppendLine($"输出 ZIP：{zipPath}");
-        sb.AppendLine($"共收录 {collected.Count} 份文件。");
+        sb.AppendLine(T("已从目录打包（无需 SnowRunner.exe）：{0}", src));
+        sb.AppendLine(T("输出 ZIP：{0}", zipPath));
+        sb.AppendLine(T("共收录 {0} 份文件。", collected.Count));
         if (warnings.Count > 0)
         {
             sb.AppendLine();
-            sb.AppendLine("提示与警告：");
+            sb.AppendLine(T("提示与警告："));
             foreach (string w in warnings) sb.AppendLine("- " + w);
         }
         return new CollectLogsResult(sb.ToString().TrimEnd(), warnings.Count > 0, zipPath, warnings.ToArray(), false);
@@ -321,8 +321,8 @@ internal static partial class PluginTools
         // The embedded collector checks each directory before descent and skips unsafe
         // files individually so that safe siblings and the warnings survive in the ZIP.
         var execution = await RunToolStructured(bin, null, false, dir.FullName, cancel: cancel).ConfigureAwait(false);
-        string text = execution.Partial && !execution.Output.StartsWith("部分内容未收集", StringComparison.Ordinal)
-            ? "部分内容未收集，请核对警告。\n" + execution.Output
+        string text = execution.Partial && !execution.Output.StartsWith(T("部分内容未收集"), StringComparison.Ordinal)
+            ? T("部分内容未收集，请核对警告。\n") + execution.Output
             : execution.Output;
         string? archive = string.IsNullOrWhiteSpace(execution.Envelope?.ArchivePath)
             ? null
@@ -350,7 +350,7 @@ internal static partial class PluginTools
             ["SR_PKG_DIR"] = package
         };
         var execution = await ExternalToolProtocol.RunPowerShellScriptAsync(script, parameters, extraEnv).ConfigureAwait(false);
-        if (execution.ExitCode != 0) throw new IOException($"安装预演失败，请核对目录与发行包。\n{execution.Output}");
+        if (execution.ExitCode != 0) throw new IOException(T("安装预演失败，请核对目录与发行包。\n{0}", execution.Output));
         return execution.Output;
     }
 
@@ -382,13 +382,13 @@ internal static partial class PluginTools
         var asm = Assembly.GetExecutingAssembly();
         var sb = new StringBuilder();
         sb.AppendLine("$script:EmbeddedDefaults = @{}");
-        foreach (string resName in new[] { "240Hz.default.ini", "SR_Tweaks.default.ini", "SR_Coop.default.ini" })
+        foreach (string iniName in new[] { "240Hz.ini", "SR_Tweaks.ini", "SR_Coop.ini" })
         {
-            using var stream = asm.GetManifestResourceStream(resName)
-                ?? throw new IOException("内置默认配置缺失：" + resName);
+            string resName = Path.GetFileNameWithoutExtension(iniName) + ".default.ini";
+            byte[] raw = L10n.ReadDefaultIniBytes(asm, iniName);
             using var ms = new MemoryStream();
             using (var gz = new GZipStream(ms, CompressionLevel.Optimal, leaveOpen: true))
-                stream.CopyTo(gz);
+                gz.Write(raw, 0, raw.Length);
             string b64 = Convert.ToBase64String(ms.ToArray());
             sb.Append("$script:EmbeddedDefaults['").Append(resName).Append("'] = & { ");
             sb.Append("$ms=[IO.MemoryStream]::new([Convert]::FromBase64String('").Append(b64).Append("')); ");
@@ -458,7 +458,7 @@ internal static partial class PluginTools
             }
             else
             {
-                parameters["ExpectedPlan"] = snapshot ?? throw new IOException("请先预演。");
+                parameters["ExpectedPlan"] = snapshot ?? throw new IOException(T("请先预演。"));
             }
         }
         else
@@ -486,7 +486,7 @@ internal static partial class PluginTools
         {
             if (execution.ExitCode != 0)
             {
-                string prefix = preview ? "安装预演失败，请核对目录与发行包。" : $"发行工具退出码 {execution.ExitCode}";
+                string prefix = preview ? T("安装预演失败，请核对目录与发行包。") : T("发行工具退出码 {0}", execution.ExitCode);
                 throw new IOException($"{prefix}\n{execution.Output}");
             }
             return execution;
@@ -495,7 +495,7 @@ internal static partial class PluginTools
         if (execution.Partial && execution.ExitCode is 0 or 2)
             return execution;
         if (execution.ExitCode != 0)
-            throw new IOException($"发行工具退出码 {execution.ExitCode}\n{execution.Output}");
+            throw new IOException(T("发行工具退出码 {0}\n{1}", execution.ExitCode, execution.Output));
         return execution;
     }
 }

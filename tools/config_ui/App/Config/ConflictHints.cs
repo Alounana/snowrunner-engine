@@ -40,13 +40,13 @@ public partial class EraWindow
     internal static string? PossibleConflictNote(string key)
     {
         var hits = PossibleConflictNames(key);
-        return hits.Length == 0 ? null : "可能冲突：" + string.Join("、", hits) + "（功能作用范围有重叠，未证实实际冲突）";
+        return hits.Length == 0 ? null : T("可能冲突：") + string.Join("、", hits) + T("（功能作用范围有重叠，未证实实际冲突）");
     }
 
     internal static string? PossibleConflictInline(string key)
     {
         var hits = PossibleConflictNames(key);
-        return hits.Length == 0 ? null : "可能冲突：" + string.Join("、", hits) + "（未证实）";
+        return hits.Length == 0 ? null : T("可能冲突：") + string.Join("、", hits) + T("（未证实）");
     }
 
     internal static string[] PossibleConflictNames(string key) => PossibleConflictKeys

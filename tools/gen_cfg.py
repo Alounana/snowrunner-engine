@@ -258,6 +258,111 @@ def build_ini_lines(schema: dict, meta: dict) -> list[str]:
     return lines
 
 
+def load_en_ini_metadata(repo_root: Path | None = None) -> dict:
+    root = repo_root or Path(__file__).resolve().parent.parent
+    headers_path = root / "schema" / "i18n" / "en_headers.json"
+    rules_path = root / "tools" / "config_ui" / "catalog" / "en" / "rules.txt"
+    headers = json.loads(headers_path.read_text(encoding="utf-8-sig")) if headers_path.is_file() else {}
+    rules: dict[str, dict[str, str]] = {}
+    if rules_path.is_file():
+        sec = None
+        for raw in rules_path.read_text(encoding="utf-8-sig").splitlines():
+            line = raw.strip()
+            if not line or line.startswith("#"):
+                continue
+            if line.startswith("[") and line.endswith("]"):
+                sec = line[1:-1]
+                rules.setdefault(sec, {})
+                continue
+            if sec is None or " | " not in line:
+                raise SchemaError(f"Invalid en/rules.txt row: {line}")
+            k, effect = line.split(" | ", 1)
+            k = k.strip()
+            if k in rules[sec]:
+                raise SchemaError(f"Duplicate en/rules.txt entry: {sec}/{k}")
+            rules[sec][k] = effect.strip()
+    return {"headers": headers, "rules": rules}
+
+
+def _fmt_num_compact(val: float) -> str:
+    if float(val).is_integer():
+        return str(int(round(val)))
+    return f"{float(val):g}"
+
+
+def _en_field_meta_tag(f: dict | None, default_str: str) -> str:
+    if f is None or f["kind"] == "bool":
+        return f"[0=Off, 1=On | Default: {default_str}]"
+    kind = f["kind"]
+    restart = " | Restart Game" if f.get("restart_only") else ""
+    if kind == "hz":
+        return f"[60/120/180/240/300/360 Hz | Default: {default_str}{restart}]"
+    lo = _fmt_num_compact(f.get("min", 0.0))
+    hi = _fmt_num_compact(f.get("max", 1.0))
+    if kind in ("int_zero_or", "float_zero_or"):
+        rng = f"0 or {lo}..{hi}"
+    elif kind == "int_lt":
+        rng = f"{lo}..{hi} (excl. max)"
+    elif kind == "coop_hz":
+        rng = f"0 or 20..{hi} Hz"
+    else:
+        rng = f"{lo}..{hi}"
+    return f"[Range: {rng} | Default: {default_str}{restart}]"
+
+
+def build_ini_lines_en(schema: dict, meta: dict, en_meta: dict | None = None) -> list[str]:
+    en_meta = en_meta if en_meta is not None else load_en_ini_metadata()
+    section = schema["section"]
+    sec_hdr = en_meta["headers"].get(section)
+    sec_rules = en_meta["rules"].get(section)
+    if sec_hdr is None or sec_rules is None:
+        return build_ini_lines(schema, meta)
+
+    lines: list[str] = []
+    lines.extend(sec_hdr.get("header", []))
+    lines.append(f"[{section}]")
+    sec_banners = sec_hdr.get("sections", {})
+
+    for item in schema["ini_items"]:
+        ik = item["kind"]
+        if ik == "comment":
+            continue
+        if ik == "field":
+            f = meta["field_by_key"][item["key"]]
+            key = f["key"]
+            val_str = fmt_ini_val(f)
+            f_obj = f
+        else:
+            g = meta["group_by_enum"][item["enum"]]
+            key = g["ini"]
+            val_str = str(g.get("default", 1))
+            f_obj = None
+
+        if key in sec_banners:
+            lines.append("")
+            lines.append("; ----------------------------------------------------------------------------")
+            lines.append(f"; [{sec_banners[key]}]")
+            lines.append("; ----------------------------------------------------------------------------")
+
+        effect = sec_rules.get(key)
+        if not effect:
+            raise SchemaError(f"Missing English INI description for {section}/{key} in catalog/en/rules.txt")
+        lines.append(f"; {effect}")
+        lines.append(f";   {_en_field_meta_tag(f_obj, val_str)}")
+        lines.append(f"{key}={val_str}")
+    return lines
+
+
+def build_default_ini_bytes(schema: dict, lang: str = "zh", repo_root: Path | None = None) -> bytes:
+    meta = validate_schema(schema)
+    if lang == "en":
+        en_meta = load_en_ini_metadata(repo_root)
+        lines = build_ini_lines_en(schema, meta, en_meta)
+    else:
+        lines = build_ini_lines(schema, meta)
+    return b"\xEF\xBB\xBF" + ("\r\n".join(lines) + "\r\n").encode("utf-8")
+
+
 def load_page_disable_map(schema: dict, meta: dict, pages_path: Path | None) -> tuple[int, dict[int, list[str]]]:
     """Build per-page (0..7 -> [101..108]) C reset statements from pages.txt."""
     section = schema["section"]
@@ -315,11 +420,16 @@ def generate_header(schema: dict, pages_path: Path | None = None) -> tuple[str, 
     def_var = f"g_{prefix}_cfg_defaults"
     grp_ini_var = f"g_{prefix}_group_ini"
     def_ini_var = f"g_{prefix}_default_ini"
+    def_ini_en_var = f"g_{prefix}_default_ini_en"
     strip_c = 1 if schema.get("ini_strip_inline_comment", False) else 0
 
     ini_lines = build_ini_lines(schema, meta)
     ini_bytes = b"\xEF\xBB\xBF" + ("\r\n".join(ini_lines) + "\r\n").encode("utf-8")
     ini_c_len = len(ini_bytes) + 1
+
+    ini_en_lines = build_ini_lines_en(schema, meta)
+    ini_en_bytes = b"\xEF\xBB\xBF" + ("\r\n".join(ini_en_lines) + "\r\n").encode("utf-8")
+    ini_en_c_len = len(ini_en_bytes) + 1
 
     out = []
     w = out.append
@@ -488,6 +598,16 @@ def generate_header(schema: dict, pages_path: Path | None = None) -> tuple[str, 
             else:
                 w(f"    {lit}")
         w("")
+        arr_en_dim = str(ini_en_c_len) if emit_ini_size else ""
+        w(f"{storage_qual}const char {def_ini_en_var}[{arr_en_dim}] =")
+        w('    "\\xEF\\xBB\\xBF"')
+        for idx, line in enumerate(ini_en_lines):
+            lit = c_str_literal(line + "\r\n")
+            if idx + 1 == len(ini_en_lines):
+                w(f"    {lit};")
+            else:
+                w(f"    {lit}")
+        w("")
 
     w(f"#ifndef {guard}")
     w(f"#define {guard}")
@@ -556,6 +676,7 @@ def generate_header(schema: dict, pages_path: Path | None = None) -> tuple[str, 
     w(f"extern const {struct_name} {def_var};")
     w(f"extern {struct_name} {cfg_var};")
     w(f"extern const char {def_ini_var}[{ini_c_len}];")
+    w(f"extern const char {def_ini_en_var}[{ini_en_c_len}];")
     w(f"void {prefix}_parse_ini(const char *buf, DWORD n);")
     w(f"int {prefix}_parse_hot_ini(const char *buf, DWORD n);")
     if log_groups:
@@ -592,6 +713,7 @@ def generate_header(schema: dict, pages_path: Path | None = None) -> tuple[str, 
     w(f"#define g_on ({cfg_var}.on)")
     w(f"#define g_group_ini {grp_ini_var}")
     w(f"#define g_default_ini {def_ini_var}")
+    w(f"#define g_default_ini_en {def_ini_en_var}")
     for f in fields:
         w(f"#define {f['macro']} ({cfg_var}.{f['field']})")
     for ft in follow_targets:
@@ -1287,6 +1409,7 @@ def main() -> int:
     ap.add_argument("--pages", help="Optional path to tools/config_ui/catalog/pages.txt for category disable mask")
     ap.add_argument("--out", help="Output C header path")
     ap.add_argument("--ini-out", help="Optional output default INI path")
+    ap.add_argument("--ini-en-out", help="Optional output English default INI path")
     ap.add_argument("--diff-ini", help="Audit live INI file or game Bin directory against schemas (read-only)")
     ap.add_argument("--plan-ini", help="Validate all developer INI additions without writing")
     ap.add_argument("--append-missing-ini", help="Safely append missing schema keys at end of live INI(s)")
@@ -1362,6 +1485,12 @@ def main() -> int:
         os.makedirs(os.path.dirname(os.path.abspath(args.ini_out)), exist_ok=True)
         with open(args.ini_out, "wb") as f:
             f.write(ini_bytes)
+
+    if args.ini_en_out:
+        en_bytes = build_default_ini_bytes(schema, lang="en", repo_root=repo_root)
+        os.makedirs(os.path.dirname(os.path.abspath(args.ini_en_out)), exist_ok=True)
+        with open(args.ini_en_out, "wb") as f:
+            f.write(en_bytes)
 
     return 0
 

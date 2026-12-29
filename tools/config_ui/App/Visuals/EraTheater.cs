@@ -96,7 +96,7 @@ public partial class EraWindow
         PlayTransitionBanner(TransitionKind.SimpleToDetailed);
         ShowCmdEcho("timer-check");
         SetInfo("timer-check", "meta", "typing body text for close cleanup test");
-        LogOp("测试", "timer-check");
+        LogOp(T("测试"), "timer-check");
     }
 
     static DrawingBrush BuildScanlineBrush()
@@ -123,12 +123,12 @@ public partial class EraWindow
     void CycleTheaterPreset()
     {
         SetEffects((TheaterPreset)(((int)theater + 1) % Enum.GetValues<TheaterPreset>().Length));
-        LogOp("演出", $"文字演出强度 → {ModeName(theater)}", CBlue);
+        LogOp(T("演出"), T("文字演出强度 → {0}", ModeName(theater)), CBlue);
     }
 
     void ApplyTheaterPreset()
     {
-        TheaterBtn.Content = $"[演出:{ModeName(theater)}]";
+        TheaterBtn.Content = T("[演出:{0}]", ModeName(theater));
         if (!Play(StageEffect.Boot)) StopBootTicker();
         CrtOverlay.Visibility = Play(StageEffect.Scan) ? Visibility.Visible : Visibility.Collapsed;
         RedFrameAnimated = Play(StageEffect.RedFrame);
@@ -199,7 +199,7 @@ public partial class EraWindow
         if (next is "ready" or "ready-tokyo")
         {
             HeaderReadyDot.Visibility = Visibility.Visible;
-            HeaderSignalText.Text = PreviewWithoutPlugin ? " 预览 [─────]" : " 就绪 [─────]";
+            HeaderSignalText.Text = PreviewWithoutPlugin ? T(" 预览 [─────]") : T(" 就绪 [─────]");
             string col = PreviewWithoutPlugin ? (tokyo ? "#7DCFFF" : "#78CECE") : (tokyo ? "#73E2B8" : "#5CA87C");
             HeaderSignalText.Foreground = Ink(col);
             HeaderReadyDot.Foreground = Ink(col);
@@ -217,7 +217,7 @@ public partial class EraWindow
             void HeartStep()
             {
                 string wave = ReadyHeartWave[heartTick % ReadyHeartWave.Length];
-                string label = PreviewWithoutPlugin ? " 预览 " : " 就绪 ";
+                string label = PreviewWithoutPlugin ? T(" 预览 ") : T(" 就绪 ");
                 HeaderSignalText.Text = label + wave;
                 HeaderSignalText.Foreground = Ink(wave.Contains('╱') || wave.Contains('▄') ? peakCol : baseCol);
                 heartTick++;
@@ -233,19 +233,19 @@ public partial class EraWindow
 
         if (next == "capture-static")
         {
-            HeaderSignalText.Text = " 抓拍中";
+            HeaderSignalText.Text = T(" 抓拍中");
             HeaderSignalText.Foreground = Ink(CGold);
             return;
         }
         if (next == "standby-static")
         {
-            HeaderSignalText.Text = "○ 待启动 [░░░░░]";
+            HeaderSignalText.Text = T("○ 待启动 [░░░░░]");
             HeaderSignalText.Foreground = Ink("#8E949E");
             return;
         }
         if (next == "override-static")
         {
-            HeaderSignalText.Text = "▲ 覆盖锁定 [▣▣▣▣▣]";
+            HeaderSignalText.Text = T("▲ 覆盖锁定 [▣▣▣▣▣]");
             HeaderSignalText.Foreground = Ink("#FF6B6B");
             return;
         }
@@ -255,17 +255,17 @@ public partial class EraWindow
             signalTick++;
             if (requesting)
             {
-                HeaderSignalText.Text = $"{BrailleFrames[signalTick % BrailleFrames.Length]} 导出中 {CaptureWave[signalTick % CaptureWave.Length]}";
+                HeaderSignalText.Text = T("{0} 导出中 {1}", BrailleFrames[signalTick % BrailleFrames.Length], CaptureWave[signalTick % CaptureWave.Length]);
                 HeaderSignalText.Foreground = Ink("#8AD8A0");
             }
             else if (StandbyLocked)
             {
-                HeaderSignalText.Text = $"{BrailleFrames[signalTick % BrailleFrames.Length]} 待启动 {StandbyWave[signalTick % StandbyWave.Length]}";
+                HeaderSignalText.Text = T("{0} 待启动 {1}", BrailleFrames[signalTick % BrailleFrames.Length], StandbyWave[signalTick % StandbyWave.Length]);
                 HeaderSignalText.Foreground = Ink("#949AA4");
             }
             else if (OverrideLocked)
             {
-                HeaderSignalText.Text = $"{BrailleFrames[signalTick % BrailleFrames.Length]} 覆盖锁 {AlarmWave[signalTick % AlarmWave.Length]}";
+                HeaderSignalText.Text = T("{0} 覆盖锁 {1}", BrailleFrames[signalTick % BrailleFrames.Length], AlarmWave[signalTick % AlarmWave.Length]);
                 HeaderSignalText.Foreground = Ink("#FF6B6B");
             }
         }
@@ -281,21 +281,21 @@ public partial class EraWindow
         if (inSettings)
         {
             settingsHighlightAnim = false;
-            SettingsSwitch.Content = "[配置终端]";
+            SettingsSwitch.Content = T("[配置终端]");
             SettingsSwitch.Background = Brushes.Transparent;
             SettingsSwitch.Foreground = Ink(StandbyLocked ? "#B4BAC4" : (OverrideLocked ? CGold : (DetailTokyoFrame ? "#7DCFFF" : CGold)));
             SettingsSwitch.FontWeight = FontWeights.Normal;
             SettingsSwitch.Padding = new Thickness(4, 2, 4, 2);
-            SettingsSwitch.ToolTip = "返回配置终端（Esc）";
+            SettingsSwitch.ToolTip = T("返回配置终端（Esc）");
             return;
         }
         if (StandbyLocked)
         {
-            SettingsSwitch.Content = "✦ ⟦ 设置终端 ⟧ ✦";
+            SettingsSwitch.Content = T("✦ ⟦ 设置终端 ⟧ ✦");
             SettingsSwitch.Foreground = Ink("#FFE66D");
             SettingsSwitch.FontWeight = FontWeights.Bold;
             SettingsSwitch.Padding = new Thickness(7, 2, 7, 2);
-            SettingsSwitch.ToolTip = "未识别到插件：请点击进入设置终端安装插件、指定游戏目录或预览前端";
+            SettingsSwitch.ToolTip = T("未识别到插件：请点击进入设置终端安装插件、指定游戏目录或预览前端");
             if (Play(StageEffect.Breath) || Play(StageEffect.Rail))
             {
                 if (!settingsHighlightAnim)
@@ -319,12 +319,12 @@ public partial class EraWindow
             return;
         }
         settingsHighlightAnim = false;
-        SettingsSwitch.Content = "[设置终端]";
+        SettingsSwitch.Content = T("[设置终端]");
         SettingsSwitch.Background = Brushes.Transparent;
         SettingsSwitch.Foreground = Ink(DetailGeekTheme ? "#FAD975" : CGold);
         SettingsSwitch.FontWeight = FontWeights.Normal;
         SettingsSwitch.Padding = new Thickness(4, 2, 4, 2);
-        SettingsSwitch.ToolTip = "进入设置终端（安装/删除插件、配置导入备份、打包日志）";
+        SettingsSwitch.ToolTip = T("进入设置终端（安装/删除插件、配置导入备份、打包日志）");
     }
 
     void UpdateOverrideVisualLoops()
@@ -505,10 +505,10 @@ public partial class EraWindow
         StopBootTicker();
         string[] steps =
         [
-            "[BOOT 1/4] 正在挂载 SR_Engine 协议层 (零阻塞异步)……",
-            $"[BOOT 2/4] 校验配置基准: 3 份配置文件 · {rows.Count} 组参数 OK",
-            "[BOOT 3/4] 预热纯字符渲染层与等宽列起点……",
-            "[READY] 全部通道就绪 · 常态静止，随时可交互"
+            T("[BOOT 1/4] 正在挂载 SR_Engine 协议层 (零阻塞异步)……"),
+            T("[BOOT 2/4] 校验配置基准: 3 份配置文件 · {0} 组参数 OK", rows.Count),
+            T("[BOOT 3/4] 预热纯字符渲染层与等宽列起点……"),
+            T("[READY] 全部通道就绪 · 常态静止，随时可交互")
         ];
         int i = 0;
         BootTicker.Visibility = Visibility.Visible;
@@ -719,22 +719,22 @@ public partial class EraWindow
     {
         if (StandbyLocked)
         {
-            ShowCmdEcho($"[未识别到插件] 当前未识别到插件，「{label}」已锁定，请到右上角「设置终端」安装插件或选择游戏目录。", "#E8C868", shake: true);
-            LogOp("未识别", $"拦截对「{label}」的操作（未识别到插件，请到设置终端操作）", "#9CA2AC", "点击右上角「设置终端」安装插件、指定目录或预览前端");
+            ShowCmdEcho(T("[未识别到插件] 当前未识别到插件，「{0}」已锁定，请到右上角「设置终端」安装插件或选择游戏目录。", label), "#E8C868", shake: true);
+            LogOp(T("未识别"), T("拦截对「{0}」的操作（未识别到插件，请到设置终端操作）", label), "#9CA2AC", T("点击右上角「设置终端」安装插件、指定目录或预览前端"));
             ShakeElement(SettingsSwitch);
             if (anchor != null)
             {
                 ShakeElement(anchor);
-                ShowRowToast(anchor, "○ 未识别 · 请到设置终端", "#E8C868");
+                ShowRowToast(anchor, T("○ 未识别 · 请到设置终端"), "#E8C868");
             }
             return;
         }
-        ShowCmdEcho($"[已拦截] 救援模式进行中，「{label}」已锁定不可修改（请在 [666] 确认结束救援）。", CRed, shake: true);
-        LogOp("锁定", $"拦截对「{label}」的修改（救援设置只读）", CRed, "在 [666] 确认解除后即可恢复编辑");
+        ShowCmdEcho(T("[已拦截] 救援模式进行中，「{0}」已锁定不可修改（请在 [666] 确认结束救援）。", label), CRed, shake: true);
+        LogOp(T("锁定"), T("拦截对「{0}」的修改（救援设置只读）", label), CRed, T("在 [666] 确认解除后即可恢复编辑"));
         if (anchor != null)
         {
             ShakeElement(anchor);
-            ShowRowToast(anchor, "▣ 已覆盖锁定", CRed);
+            ShowRowToast(anchor, T("▣ 已覆盖锁定"), CRed);
         }
     }
 

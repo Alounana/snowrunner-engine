@@ -26,6 +26,8 @@ pub fn build(b: *std.Build) void {
     // 0. Schema codegen (single source of truth -> generated headers + default INIs)
     const gen_hz = b.addSystemCommand(&.{"python"});
     gen_hz.addFileArg(b.path("tools/gen_cfg.py"));
+    gen_hz.addFileInput(b.path("schema/i18n/en_headers.json"));
+    gen_hz.addFileInput(b.path("tools/config_ui/catalog/en/rules.txt"));
     gen_hz.addArg("--schema");
     gen_hz.addFileArg(b.path("schema/hz240.cfg.json"));
     gen_hz.addArg("--pages");
@@ -34,6 +36,8 @@ pub fn build(b: *std.Build) void {
     const hz_cfg_h = gen_hz.addOutputFileArg("hz240_cfg_gen.h");
     gen_hz.addArg("--ini-out");
     const hz_def_ini = gen_hz.addOutputFileArg("240Hz.default.ini");
+    gen_hz.addArg("--ini-en-out");
+    const hz_def_ini_en = gen_hz.addOutputFileArg("240Hz.en.default.ini");
 
     const twk_schema_slices = &[_][]const u8{
         "schema/tweaks/_meta.json",
@@ -47,6 +51,8 @@ pub fn build(b: *std.Build) void {
 
     const gen_twk = b.addSystemCommand(&.{"python"});
     gen_twk.addFileArg(b.path("tools/gen_cfg.py"));
+    gen_twk.addFileInput(b.path("schema/i18n/en_headers.json"));
+    gen_twk.addFileInput(b.path("tools/config_ui/catalog/en/rules.txt"));
     gen_twk.addArg("--schema");
     gen_twk.addDirectoryArg(b.path("schema/tweaks"));
     for (twk_schema_slices) |slice_path| {
@@ -58,9 +64,13 @@ pub fn build(b: *std.Build) void {
     const twk_cfg_h = gen_twk.addOutputFileArg("tweaks_cfg_gen.h");
     gen_twk.addArg("--ini-out");
     const twk_def_ini = gen_twk.addOutputFileArg("SR_Tweaks.default.ini");
+    gen_twk.addArg("--ini-en-out");
+    const twk_def_ini_en = gen_twk.addOutputFileArg("SR_Tweaks.en.default.ini");
 
     const gen_coop = b.addSystemCommand(&.{"python"});
     gen_coop.addFileArg(b.path("tools/gen_cfg.py"));
+    gen_coop.addFileInput(b.path("schema/i18n/en_headers.json"));
+    gen_coop.addFileInput(b.path("tools/config_ui/catalog/en/rules.txt"));
     gen_coop.addArg("--schema");
     gen_coop.addFileArg(b.path("schema/coop.cfg.json"));
     gen_coop.addArg("--pages");
@@ -69,6 +79,8 @@ pub fn build(b: *std.Build) void {
     const coop_cfg_h = gen_coop.addOutputFileArg("coop_cfg_gen.h");
     gen_coop.addArg("--ini-out");
     const coop_def_ini = gen_coop.addOutputFileArg("SR_Coop.default.ini");
+    gen_coop.addArg("--ini-en-out");
+    const coop_def_ini_en = gen_coop.addOutputFileArg("SR_Coop.en.default.ini");
 
     b.getInstallStep().dependOn(&b.addInstallFile(hz_cfg_h, "gen/hz240_cfg_gen.h").step);
     b.getInstallStep().dependOn(&b.addInstallFile(twk_cfg_h, "gen/tweaks_cfg_gen.h").step);
@@ -76,6 +88,9 @@ pub fn build(b: *std.Build) void {
     b.getInstallStep().dependOn(&b.addInstallFile(hz_def_ini, "gen/240Hz.default.ini").step);
     b.getInstallStep().dependOn(&b.addInstallFile(twk_def_ini, "gen/SR_Tweaks.default.ini").step);
     b.getInstallStep().dependOn(&b.addInstallFile(coop_def_ini, "gen/SR_Coop.default.ini").step);
+    b.getInstallStep().dependOn(&b.addInstallFile(hz_def_ini_en, "gen/240Hz.en.default.ini").step);
+    b.getInstallStep().dependOn(&b.addInstallFile(twk_def_ini_en, "gen/SR_Tweaks.en.default.ini").step);
+    b.getInstallStep().dependOn(&b.addInstallFile(coop_def_ini_en, "gen/SR_Coop.en.default.ini").step);
 
     // 1. 240Hz.asi
     const mod_240 = b.createModule(.{

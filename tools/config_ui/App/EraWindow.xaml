@@ -1,7 +1,8 @@
 <Window x:Class="EraWindow" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
  xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
  xmlns:local="clr-namespace:"
- Title="SNOWRUNNER 配置终端 · ERA 纯字符版"
+ Title="{local:Loc 'SNOWRUNNER 配置终端 · ERA 纯字符版'}"
+ Icon="/Assets/sr_engine.ico"
  Width="1280" Height="790" MinWidth="760" MinHeight="520" WindowStartupLocation="CenterScreen"
  Background="#000000" Foreground="#C0C0C0"
  UseLayoutRounding="True"
@@ -1230,9 +1231,9 @@
 
      <Button x:Name="TerminalTitleBtn" Grid.Row="0" Grid.RowSpan="2" Grid.Column="0" Style="{StaticResource EraPanelBtn}"
       Padding="4,1,6,1" Margin="-4,0,0,0" VerticalAlignment="Center"
-      ToolTip="展开终端切换（SNOWRUNNER 配置终端 / 设置终端 / 运行监测）">
+      ToolTip="{local:Loc '展开终端切换（SNOWRUNNER 配置终端 / 设置终端 / 运行监测）'}">
       <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-       <TextBlock x:Name="TerminalTitle" Text="SNOWRUNNER 配置终端" Foreground="#FFD700" FontSize="21" FontWeight="Bold" VerticalAlignment="Center"/>
+       <TextBlock x:Name="TerminalTitle" Text="{local:Loc 'SNOWRUNNER 配置终端'}" Foreground="#FFD700" FontSize="21" FontWeight="Bold" VerticalAlignment="Center"/>
        <TextBlock x:Name="TerminalTitleCaret" Text=" ▾" Foreground="#8E8E8E" FontSize="15" VerticalAlignment="Center" Margin="2,1,0,0"/>
       </StackPanel>
      </Button>
@@ -1245,10 +1246,10 @@
      <DockPanel Grid.Row="0" Grid.Column="2" Margin="0,1,0,2">
       <WrapPanel x:Name="HeaderControls" DockPanel.Dock="Right" HorizontalAlignment="Right" Orientation="Horizontal" VerticalAlignment="Center">
        <Button x:Name="RescueSwitch" Style="{StaticResource EraBtn}" Foreground="#FF8080" FontSize="13" Padding="4,2" Margin="0,0,8,0"/>
-       <Button x:Name="SettingsSwitch" Style="{StaticResource EraBtn}" Content="[设置终端]" Foreground="#FFD700" FontSize="13" Padding="4,2" Margin="0,0,8,0"/>
+       <Button x:Name="SettingsSwitch" Style="{StaticResource EraBtn}" Content="{local:Loc '[设置终端]'}" Foreground="#FFD700" FontSize="13" Padding="4,2" Margin="0,0,8,0"/>
        <TextBlock Text="│ " Foreground="#3A3A3A" FontSize="13" VerticalAlignment="Center"/>
        <StackPanel Orientation="Horizontal">
-        <TextBlock Text="缩放 " Foreground="#707070" FontSize="12" VerticalAlignment="Center"/>
+        <TextBlock Text="{local:Loc '缩放 '}" Foreground="#707070" FontSize="12" VerticalAlignment="Center"/>
         <Button x:Name="ScaleReset" Style="{StaticResource EraBtn}" Content="⟨1:1⟩" Foreground="#8E8E8E" FontSize="12" Padding="2,0"/>
         <Button x:Name="ScaleDown" Style="{StaticResource EraBtn}" Content="[-]" Foreground="#8E8E8E" FontSize="12" Padding="2,0"/>
         <TextBlock x:Name="ScaleText" Text="100%" Foreground="#D4D4D4" Width="40" TextAlignment="Center" FontSize="12" VerticalAlignment="Center"/>
@@ -1256,13 +1257,13 @@
        </StackPanel>
       </WrapPanel>
       <WrapPanel x:Name="HeaderStatusStrip" Orientation="Horizontal" VerticalAlignment="Center">
-       <TextBlock Text="模块:" Foreground="#C0C0C0" FontSize="13" VerticalAlignment="Center"/>
+       <TextBlock Text="{local:Loc '模块:'}" Foreground="#C0C0C0" FontSize="13" VerticalAlignment="Center"/>
        <TextBlock x:Name="HeaderMods" Text="3/3" Foreground="#88C888" FontSize="13" VerticalAlignment="Center" Margin="0,0,8,0"/>
-       <TextBlock Text="改动:" Foreground="#C0C0C0" FontSize="13" VerticalAlignment="Center"/>
+       <TextBlock Text="{local:Loc '改动:'}" Foreground="#C0C0C0" FontSize="13" VerticalAlignment="Center"/>
        <TextBlock x:Name="HeaderChanges" Text="0" Foreground="#E8E8E8" FontSize="13" VerticalAlignment="Center" Margin="0,0,8,0"/>
        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
         <TextBlock x:Name="HeaderReadyDot" Text="●" Foreground="#5CA87C" FontSize="12" VerticalAlignment="Center"/>
-        <TextBlock x:Name="HeaderSignalText" Text=" 就绪 [─────]" Foreground="#5CA87C" FontSize="12" VerticalAlignment="Center"/>
+        <TextBlock x:Name="HeaderSignalText" Text="{local:Loc ' 就绪 [─────]'}" Foreground="#5CA87C" FontSize="12" VerticalAlignment="Center"/>
        </StackPanel>
        <StackPanel x:Name="MonitorSlotInline" Orientation="Horizontal" VerticalAlignment="Center"/>
       </WrapPanel>
@@ -1270,13 +1271,14 @@
 
      <DockPanel x:Name="SubHeaderDock" Grid.Row="1" Grid.Column="2" Margin="0,1,0,0" LastChildFill="True">
       <WrapPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
-       <TextBlock x:Name="HeaderModeBadge" Text="⟦ 标准 · 默认配置单 ⟧" Foreground="#70C070" FontSize="12.5" FontWeight="Bold" Margin="0,0,8,0" VerticalAlignment="Center"/>
+       <TextBlock x:Name="HeaderModeBadge" Text="{local:Loc '⟦ 标准 · 默认配置单 ⟧'}" Foreground="#70C070" FontSize="12.5" FontWeight="Bold" Margin="0,0,8,0" VerticalAlignment="Center"/>
        <TextBlock x:Name="SubHeaderSep" Text="│ " Foreground="#3A3A3A" FontSize="12.5" VerticalAlignment="Center"/>
-       <Button x:Name="ViewModeSwitch" Style="{StaticResource EraBtn}" Content="[视图:简洁]" Foreground="#80C8E0" FontSize="12" Padding="3,0" Margin="0,0,6,0" ToolTip="切换简洁版 / 详细版视图（保留草稿）"/>
-       <Button x:Name="TheaterBtn" Style="{StaticResource EraBtn}" Content="[演出:全开]" Foreground="#B89030" FontSize="12" Padding="3,0" Margin="0" ToolTip="切换文字演出强度：全开 / 克制 / 关 / 自定义（111 演出设置）"/>
+       <Button x:Name="ViewModeSwitch" Style="{StaticResource EraBtn}" Content="{local:Loc '[视图:简洁]'}" Foreground="#80C8E0" FontSize="12" Padding="3,0" Margin="0,0,6,0" ToolTip="{local:Loc '切换简洁版 / 详细版视图（保留草稿）'}"/>
+       <Button x:Name="TheaterBtn" Style="{StaticResource EraBtn}" Content="{local:Loc '[演出:全开]'}" Foreground="#B89030" FontSize="12" Padding="3,0" Margin="0,0,6,0" ToolTip="{local:Loc '切换文字演出强度：全开 / 克制 / 关 / 自定义（111 演出设置）'}"/>
+       <Button x:Name="LanguageSwitch" Style="{StaticResource EraBtn}" Content="{local:Loc '[语言:中文]'}" Foreground="#96D6A6" FontSize="12.5" Padding="5,1" Margin="0" ToolTip="{local:Loc '切换界面语言（中文 / English）'}"/>
       </WrapPanel>
       <StackPanel x:Name="MonitorSlotSub" DockPanel.Dock="Left" Orientation="Horizontal" VerticalAlignment="Center">
-       <Button x:Name="MonitorSwitch" Style="{StaticResource EraBtn}" Content="[运行监测]" Foreground="#72DFA7" FontSize="13" Padding="4,2" Margin="-4,0,8,0"/>
+       <Button x:Name="MonitorSwitch" Style="{StaticResource EraBtn}" Content="{local:Loc '[运行监测]'}" Foreground="#72DFA7" FontSize="13" Padding="4,2" Margin="-4,0,8,0"/>
       </StackPanel>
       <Grid x:Name="RescueBarHost" Margin="0,0,12,0" HorizontalAlignment="Left" VerticalAlignment="Center" Visibility="Collapsed">
        <Grid.ColumnDefinitions>
@@ -1285,7 +1287,7 @@
        </Grid.ColumnDefinitions>
        <TextBlock x:Name="RescueLine" Grid.Column="0" TextWrapping="Wrap" Margin="0,0,8,0" FontSize="12.5" Foreground="#FFD700" VerticalAlignment="Center" AutomationProperties.LiveSetting="Polite"/>
        <Button x:Name="RescueGuideBtn" Grid.Column="1" Style="{StaticResource RescueHelpCircleBtn}" Content="?" VerticalAlignment="Center"
-        ToolTip="点击查看救援模式操作指南与三项状态说明" AutomationProperties.Name="救援模式操作指南"/>
+        ToolTip="{local:Loc '点击查看救援模式操作指南与三项状态说明'}" AutomationProperties.Name="{local:Loc '救援模式操作指南'}"/>
       </Grid>
      </DockPanel>
     </Grid>
@@ -1302,7 +1304,7 @@
    <Grid x:Name="ConfigPanel" Grid.Row="3" Margin="4,0,4,0">
     <Grid.ColumnDefinitions>
      <ColumnDefinition Width="Auto"/>
-     <ColumnDefinition Width="286"/>
+     <ColumnDefinition x:Name="NavColumn" Width="286"/>
      <ColumnDefinition Width="Auto"/>
      <ColumnDefinition Width="*"/>
      <ColumnDefinition x:Name="InfoRailCol" Width="Auto"/>
@@ -1318,21 +1320,21 @@
       <StackPanel DockPanel.Dock="Bottom" Margin="2,6,2,0">
        <TextBlock x:Name="NavFootRule" Text="─────────────────────────" Foreground="#2A2A2A" FontSize="11" TextTrimming="None" ClipToBounds="True"/>
        <StackPanel Margin="0,4,0,0">
-        <TextBlock x:Name="FontInfo" Text="◆ 字体: -" Foreground="#787878" FontSize="12" TextWrapping="Wrap"/>
-        <TextBlock Text="Ctrl+F 搜索 · Ctrl+Z 撤销" Foreground="#686868" FontSize="12" Margin="0,2,0,0"/>
-        <TextBlock Text="↑↓ 历史 · Esc 清空/关窗" Foreground="#686868" FontSize="12" Margin="0,1,0,0"/>
+        <TextBlock x:Name="FontInfo" Text="{local:Loc '◆ 字体: -'}" Foreground="#787878" FontSize="12" TextWrapping="Wrap"/>
+        <TextBlock Text="{local:Loc 'Ctrl+F 搜索 · Ctrl+Z 撤销'}" Foreground="#686868" FontSize="12" Margin="0,2,0,0"/>
+        <TextBlock Text="{local:Loc '↑↓ 历史 · Esc 清空/关窗'}" Foreground="#686868" FontSize="12" Margin="0,1,0,0"/>
        </StackPanel>
       </StackPanel>
       <ScrollViewer VerticalScrollBarVisibility="Auto">
        <StackPanel>
-        <TextBlock x:Name="NavHdrMain" ToolTip="鼠标侧键或 Alt + ← / → 后退、前进" Text="┏━ ◈ 主控 ━━━━━━━━━━" Foreground="#7A7A7A" FontSize="12" Margin="2,0,0,4" ClipToBounds="True"/>
+        <TextBlock x:Name="NavHdrMain" ToolTip="{local:Loc '鼠标侧键或 Alt + ← / → 后退、前进'}" Text="{local:Loc '┏━ ◈ 主控 ━━━━━━━━━━'}" Foreground="#7A7A7A" FontSize="12" Margin="2,0,0,4" ClipToBounds="True"/>
         <StackPanel x:Name="MainNavList"/>
         <DockPanel>
-         <Button x:Name="FoldDirectory" DockPanel.Dock="Right" Style="{StaticResource EraBtn}" Content="[-]" Width="26" Padding="0,1,0,1" Margin="2,8,0,0" HorizontalContentAlignment="Center" VerticalAlignment="Center" ToolTip="展开或收起配置目录" Foreground="#8CB4DD"/>
-         <TextBlock x:Name="NavHdrCfg" Cursor="Hand" Text="┏━ ◈ 配置终端 ━━━━━━" Foreground="#7A7A7A" FontSize="12" Margin="2,12,0,4" ClipToBounds="True"/>
+         <Button x:Name="FoldDirectory" DockPanel.Dock="Right" Style="{StaticResource EraBtn}" Content="[-]" Width="26" Padding="0,1,0,1" Margin="2,8,0,0" HorizontalContentAlignment="Center" VerticalAlignment="Center" ToolTip="{local:Loc '展开或收起配置目录'}" Foreground="#8CB4DD"/>
+         <TextBlock x:Name="NavHdrCfg" Cursor="Hand" Text="{local:Loc '┏━ ◈ 配置终端 ━━━━━━'}" Foreground="#7A7A7A" FontSize="12" Margin="2,12,0,4" ClipToBounds="True"/>
         </DockPanel>
         <StackPanel x:Name="NavList"/>
-        <TextBlock x:Name="NavHdrAct" Text="┏━ ◈ 快捷指令 ━━━━━━" Foreground="#7A7A7A" FontSize="12" Margin="2,12,0,4" ClipToBounds="True"/>
+        <TextBlock x:Name="NavHdrAct" Text="{local:Loc '┏━ ◈ 快捷指令 ━━━━━━'}" Foreground="#7A7A7A" FontSize="12" Margin="2,12,0,4" ClipToBounds="True"/>
         <StackPanel x:Name="ActionList"/>
        </StackPanel>
       </ScrollViewer>
@@ -1353,15 +1355,15 @@
      <StackPanel Grid.Row="0">
       <Border x:Name="BootTicker" Background="#100F08" BorderBrush="#3A3214" BorderThickness="0,0,0,1" Padding="12,4" Visibility="Collapsed">
        <DockPanel>
-        <Button x:Name="BootSkipBtn" DockPanel.Dock="Right" Style="{StaticResource EraBtn}" Content="[跳过]" Foreground="#9A8848" FontSize="12" Padding="4,0"/>
+        <Button x:Name="BootSkipBtn" DockPanel.Dock="Right" Style="{StaticResource EraBtn}" Content="{local:Loc '[跳过]'}" Foreground="#9A8848" FontSize="12" Padding="4,0"/>
         <TextBlock x:Name="BootTickerText" Foreground="#D8C068" FontSize="12" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
        </DockPanel>
       </Border>
       <Border x:Name="OverrideBanner" Background="#320A0A" BorderBrush="#8E2C2C" BorderThickness="0,1,0,1" Padding="12,5" Visibility="Collapsed">
        <DockPanel>
-        <TextBlock x:Name="OverrideBannerLead" DockPanel.Dock="Left" Text="▲ 覆盖锁定  " Foreground="#FFD700" FontSize="12" FontWeight="Bold" VerticalAlignment="Center"/>
+        <TextBlock x:Name="OverrideBannerLead" DockPanel.Dock="Left" Text="{local:Loc '▲ 覆盖锁定  '}" Foreground="#FFD700" FontSize="12" FontWeight="Bold" VerticalAlignment="Center"/>
         <Button x:Name="BannerRestoreBtn" DockPanel.Dock="Right" Style="{StaticResource EraBtn}"
-         Content="⟦ 666 救援 ⟧" Background="#521414" Foreground="#FFD700" FontSize="12" FontWeight="Bold" Padding="6,0" Margin="8,0,0,0"/>
+         Content="{local:Loc '⟦ 666 救援 ⟧'}" Background="#521414" Foreground="#FFD700" FontSize="12" FontWeight="Bold" Padding="6,0" Margin="8,0,0,0"/>
         <Canvas x:Name="OverrideMarqueeHost" Height="18" ClipToBounds="True" VerticalAlignment="Center">
          <TextBlock x:Name="OverrideBannerText" Canvas.Top="1" TextWrapping="NoWrap" Text=""
           Foreground="#F59898" FontSize="12" FontWeight="Bold">
@@ -1375,11 +1377,11 @@
       <Border x:Name="ExternalChangeBanner" Background="#121E24" BorderBrush="#3A7888" BorderThickness="3,0,0,1" Padding="12,5" Visibility="Collapsed">
        <DockPanel>
         <Button x:Name="ExternalDismissBtn" DockPanel.Dock="Right" Style="{StaticResource EraBtn}"
-         Content="[暂不处理]" Foreground="#94A8B2" FontSize="12" Padding="5,1" Margin="6,0,0,0"/>
+         Content="{local:Loc '[暂不处理]'}" Foreground="#94A8B2" FontSize="12" Padding="5,1" Margin="6,0,0,0"/>
         <Button x:Name="ExternalMergeBtn" DockPanel.Dock="Right" Style="{StaticResource EraBtn}"
-         Content="⟦ 重读并保留草稿 ⟧" Background="#1C343C" Foreground="#88E6E0" FontSize="12" FontWeight="Bold" Padding="7,1" Margin="8,0,0,0"/>
+         Content="{local:Loc '⟦ 重读并保留草稿 ⟧'}" Background="#1C343C" Foreground="#88E6E0" FontSize="12" FontWeight="Bold" Padding="7,1" Margin="8,0,0,0"/>
         <Border x:Name="ExternalChangePill" DockPanel.Dock="Left" Background="#162E36" BorderBrush="#3A7888" BorderThickness="1" Padding="5,0,5,1" Margin="0,0,8,0" VerticalAlignment="Center">
-         <TextBlock x:Name="ExternalChangeBadge" Text="⟦ 外部变更 ⟧" Foreground="#88E6E0" FontSize="11.5" FontWeight="Bold"/>
+         <TextBlock x:Name="ExternalChangeBadge" Text="{local:Loc '⟦ 外部变更 ⟧'}" Foreground="#88E6E0" FontSize="11.5" FontWeight="Bold"/>
         </Border>
         <TextBlock x:Name="ExternalChangeText" Foreground="#9EDCE0" FontSize="12.5" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
        </DockPanel>
@@ -1390,7 +1392,7 @@
      <StackPanel x:Name="FilterRow" Grid.Row="1" Background="#000000" Margin="12,4,8,0" Visibility="Collapsed">
       <DockPanel LastChildFill="True">
        <TextBlock x:Name="FilterRailL" DockPanel.Dock="Left" Text="╠═ " Foreground="#555555" FontSize="13" VerticalAlignment="Center"/>
-       <TextBlock x:Name="SummaryBadge" DockPanel.Dock="Right" Text="109 组" Foreground="#7A7A7A" FontSize="12" VerticalAlignment="Center" Margin="8,0,4,0"/>
+       <TextBlock x:Name="SummaryBadge" DockPanel.Dock="Right" Text="{local:Loc '109 组'}" Foreground="#7A7A7A" FontSize="12" VerticalAlignment="Center" Margin="8,0,4,0"/>
        <TextBlock x:Name="FilterRailR" DockPanel.Dock="Right" Text=" ═╣" Foreground="#555555" FontSize="13" VerticalAlignment="Center"/>
        <WrapPanel x:Name="FilterBar" Orientation="Horizontal" VerticalAlignment="Center"/>
       </DockPanel>
@@ -1422,15 +1424,15 @@
       <Border Grid.Row="0" Padding="10,7,8,6">
        <DockPanel>
         <DockPanel DockPanel.Dock="Top" Margin="0,0,0,5">
-         <TextBlock x:Name="InfoStateTag" DockPanel.Dock="Right" Text="就绪" Foreground="#666666" FontSize="11" VerticalAlignment="Center"/>
-         <TextBlock x:Name="InfoHeaderTitle" Text="┏━ ◇ 当前焦点 ◇ ━━━━━━━━" Foreground="#8E8E8E" FontSize="12" FontWeight="Bold" ClipToBounds="True"/>
+         <TextBlock x:Name="InfoStateTag" DockPanel.Dock="Right" Text="{local:Loc '就绪'}" Foreground="#666666" FontSize="11" VerticalAlignment="Center"/>
+         <TextBlock x:Name="InfoHeaderTitle" Text="{local:Loc '┏━ ◇ 当前焦点 ◇ ━━━━━━━━'}" Foreground="#8E8E8E" FontSize="12" FontWeight="Bold" ClipToBounds="True"/>
         </DockPanel>
         <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
          <StackPanel>
-          <TextBlock x:Name="InfoTitle" Text="[000] 主界面" Foreground="#FFD700" FontSize="15" FontWeight="Bold" TextWrapping="Wrap"/>
-          <TextBlock x:Name="InfoMeta" Text="系统总览 · 模块开关与黑匣子" Foreground="#8098E0" FontSize="12" Margin="0,3,0,0" TextWrapping="Wrap"/>
+          <TextBlock x:Name="InfoTitle" Text="{local:Loc '[000] 主界面'}" Foreground="#FFD700" FontSize="15" FontWeight="Bold" TextWrapping="Wrap"/>
+          <TextBlock x:Name="InfoMeta" Text="{local:Loc '系统总览 · 模块开关与黑匣子'}" Foreground="#8098E0" FontSize="12" Margin="0,3,0,0" TextWrapping="Wrap"/>
           <TextBlock x:Name="InfoDivider" Text="┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄" Foreground="#2A2A2A" FontSize="11" Margin="0,5,0,5" ClipToBounds="True"/>
-          <TextBlock x:Name="InfoBody" Text="将鼠标移到或聚焦到任意模块卡片、开关、档位或按钮上，这里会显示中文作用、当前值与生效时机。"
+          <TextBlock x:Name="InfoBody" Text="{local:Loc '将鼠标移到或聚焦到任意模块卡片、开关、档位或按钮上，这里会显示中文作用、当前值与生效时机。'}"
            Foreground="#C4C4C4" FontSize="13" LineHeight="20" TextWrapping="Wrap"/>
           <TextBlock x:Name="InfoWarn" Text="" Foreground="#F0A040" FontSize="12" Margin="0,6,0,0" LineHeight="19"
            TextWrapping="Wrap" Visibility="Collapsed"/>
@@ -1445,11 +1447,11 @@
       <DockPanel Grid.Row="2" Margin="10,4,6,6">
        <DockPanel DockPanel.Dock="Top" Margin="0,0,2,4">
         <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
-         <Button x:Name="LogCopyBtn" Style="{StaticResource EraBtn}" Content="⟨复制⟩" Foreground="#80C8E0" FontSize="11.5" Padding="3,0" ToolTip="复制全部操作记录到剪贴板"/>
-         <Button x:Name="LogExportBtn" Style="{StaticResource EraBtn}" Content="⟨导出⟩" Foreground="#88D098" FontSize="11.5" Padding="3,0" ToolTip="导出全部操作记录为文本文件"/>
-         <Button x:Name="LogClearBtn" Style="{StaticResource EraBtn}" Content="⟨清空⟩" Foreground="#848484" FontSize="11.5" Padding="3,0"/>
+         <Button x:Name="LogCopyBtn" Style="{StaticResource EraBtn}" Content="{local:Loc '⟨复制⟩'}" Foreground="#80C8E0" FontSize="11.5" Padding="3,0" ToolTip="{local:Loc '复制全部操作记录到剪贴板'}"/>
+         <Button x:Name="LogExportBtn" Style="{StaticResource EraBtn}" Content="{local:Loc '⟨导出⟩'}" Foreground="#88D098" FontSize="11.5" Padding="3,0" ToolTip="{local:Loc '导出全部操作记录为文本文件'}"/>
+         <Button x:Name="LogClearBtn" Style="{StaticResource EraBtn}" Content="{local:Loc '⟨清空⟩'}" Foreground="#848484" FontSize="11.5" Padding="3,0"/>
         </StackPanel>
-        <TextBlock x:Name="LogHeaderTitle" DockPanel.Dock="Left" Text="┏━ ◇ 操作记录 ◇ ━━━━━━" Foreground="#8E8E8E" FontSize="12" FontWeight="Bold" VerticalAlignment="Center"/>
+        <TextBlock x:Name="LogHeaderTitle" Text="{local:Loc '┏━ ◇ 操作记录 ◇ ━━━━━━'}" Foreground="#8E8E8E" FontSize="12" FontWeight="Bold" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Margin="0,0,6,0"/>
        </DockPanel>
        <ScrollViewer x:Name="LogScroll" VerticalScrollBarVisibility="Auto">
         <StackPanel x:Name="OpLog"/>
@@ -1476,8 +1478,8 @@
      </Grid.RowDefinitions>
      <Border x:Name="MonitorModeBanner" Grid.Row="0" Background="#1A1D22" BorderBrush="#545A66" BorderThickness="0,0,0,1" Padding="14,5" Visibility="Collapsed">
       <DockPanel>
-       <TextBlock x:Name="MonitorBannerLead" DockPanel.Dock="Left" Text="○ 未识别插件  " Foreground="#D4D8E0" FontSize="12" FontWeight="Bold" VerticalAlignment="Center"/>
-       <Button x:Name="MonitorBannerBtn" DockPanel.Dock="Right" Style="{StaticResource EraBtn}" Content="⟦ ▸ 进入设置终端 ⟧"
+       <TextBlock x:Name="MonitorBannerLead" DockPanel.Dock="Left" Text="{local:Loc '○ 未识别插件  '}" Foreground="#D4D8E0" FontSize="12" FontWeight="Bold" VerticalAlignment="Center"/>
+       <Button x:Name="MonitorBannerBtn" DockPanel.Dock="Right" Style="{StaticResource EraBtn}" Content="{local:Loc '⟦ ▸ 进入设置终端 ⟧'}"
         Background="#3A2E0A" Foreground="#FFE66D" FontSize="12" FontWeight="Bold" Padding="6,0" Margin="10,0,0,0"/>
        <TextBlock x:Name="MonitorBannerText" Foreground="#C4C8D0" FontSize="12" FontWeight="Bold" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
       </DockPanel>
@@ -1494,9 +1496,9 @@
     </Grid.ColumnDefinitions>
     <TextBlock x:Name="MonitorFtrL" Grid.Column="0" Text="║ " Foreground="#444444" FontSize="13" VerticalAlignment="Center"/>
     <DockPanel Grid.Column="1" Margin="4,3,4,3">
-     <Button x:Name="MonitorBack" DockPanel.Dock="Right" Content="[返回配置终端]" Style="{StaticResource EraBtn}" Foreground="#81C7FF" FontSize="12.5" Padding="6,1" Margin="8,0,0,0"/>
+     <Button x:Name="MonitorBack" DockPanel.Dock="Right" Content="{local:Loc '[返回配置终端]'}" Style="{StaticResource EraBtn}" Foreground="#81C7FF" FontSize="12.5" Padding="6,1" Margin="8,0,0,0"/>
      <TextBlock x:Name="MonitorPrompt" DockPanel.Dock="Left" Text="⟦MON⟧ ▸ " Foreground="#FFD700" FontWeight="Bold" FontSize="12.5" VerticalAlignment="Center"/>
-     <TextBlock x:Name="MonitorFooterTip" Text="每 2 秒检查一次 · 离开页面后仍在后台监测 · Esc 返回" Foreground="#90A5B4" FontSize="12.5" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+     <TextBlock x:Name="MonitorFooterTip" Text="{local:Loc '每 2 秒检查一次 · 离开页面后仍在后台监测 · Esc 返回'}" Foreground="#90A5B4" FontSize="12.5" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
     </DockPanel>
     <TextBlock x:Name="MonitorFtrR" Grid.Column="2" Text=" ║" Foreground="#444444" FontSize="13" VerticalAlignment="Center"/>
    </Grid>
@@ -1516,8 +1518,8 @@
      </Grid.RowDefinitions>
      <Border x:Name="SettingsModeBanner" Grid.Row="0" Background="#1A1D22" BorderBrush="#545A66" BorderThickness="0,0,0,1" Padding="14,5" Visibility="Collapsed">
       <DockPanel>
-       <TextBlock x:Name="SettingsBannerLead" DockPanel.Dock="Left" Text="○ 未识别插件  " Foreground="#D4D8E0" FontSize="12" FontWeight="Bold" VerticalAlignment="Center"/>
-       <Button x:Name="SettingsBannerBtn" DockPanel.Dock="Right" Style="{StaticResource EraBtn}" Content="⟦ ▸ 选择目录 ⟧"
+       <TextBlock x:Name="SettingsBannerLead" DockPanel.Dock="Left" Text="{local:Loc '○ 未识别插件  '}" Foreground="#D4D8E0" FontSize="12" FontWeight="Bold" VerticalAlignment="Center"/>
+       <Button x:Name="SettingsBannerBtn" DockPanel.Dock="Right" Style="{StaticResource EraBtn}" Content="{local:Loc '⟦ ▸ 选择目录 ⟧'}"
         Background="#3A2E0A" Foreground="#FFE66D" FontSize="12" FontWeight="Bold" Padding="6,0" Margin="10,0,0,0"/>
        <TextBlock x:Name="SettingsBannerText" Foreground="#C4C8D0" FontSize="12" FontWeight="Bold" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
       </DockPanel>
@@ -1536,9 +1538,9 @@
        <RowDefinition Height="Auto"/>
       </Grid.RowDefinitions>
       <DockPanel Grid.Row="0" ClipToBounds="True">
-       <TextBlock x:Name="SettingsBinTopTitle" DockPanel.Dock="Left" Text="╭─ ◈ 游戏目录 · TARGET BIN " Foreground="#7A7A7A" FontSize="12"/>
+       <TextBlock x:Name="SettingsBinTopTitle" DockPanel.Dock="Left" Text="{local:Loc '╭─ ◈ 游戏目录 · TARGET BIN '}" Foreground="#7A7A7A" FontSize="12"/>
        <TextBlock x:Name="SettingsBinTopR" DockPanel.Dock="Right" Text="╮" Foreground="#3C3C3C" FontSize="12"/>
-       <TextBlock x:Name="SettingsModeSeal" DockPanel.Dock="Right" Text=" ⟦ 实盘通道 ⟧ " Foreground="#82B888" FontSize="11.5" VerticalAlignment="Center"/>
+       <TextBlock x:Name="SettingsModeSeal" DockPanel.Dock="Right" Text="{local:Loc ' ⟦ 实盘通道 ⟧ '}" Foreground="#82B888" FontSize="11.5" VerticalAlignment="Center"/>
        <TextBlock x:Name="SettingsBinTopRule" Text="────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────"
         Foreground="#3C3C3C" FontSize="12" ClipToBounds="True"/>
       </DockPanel>
@@ -1546,11 +1548,11 @@
        <TextBlock x:Name="SettingsBinMidL" DockPanel.Dock="Left" Text="│ " Foreground="#3C3C3C" FontSize="12" VerticalAlignment="Center"/>
        <TextBlock x:Name="SettingsBinMidR" DockPanel.Dock="Right" Text=" │" Foreground="#3C3C3C" FontSize="12" VerticalAlignment="Center"/>
        <DockPanel Margin="4,4,4,4">
-        <Button DockPanel.Dock="Right" x:Name="ChooseCopy" Style="{StaticResource EraBtn}" Content="⟦ 打开配置副本 ⟧" Foreground="#78D8D8" Padding="6,2" Margin="8,0,0,0" ToolTip="选择单独复制的插件目录的上级目录，保留登记结构，不含 SnowRunner.exe"/>
-        <Button DockPanel.Dock="Right" x:Name="ChooseBin" Style="{StaticResource EraBtn}" Content="⟦ 选择目录 ⟧" Foreground="#FFD700" FontWeight="Bold" Padding="6,2" Margin="8,0,0,0"/>
+        <Button DockPanel.Dock="Right" x:Name="ChooseCopy" Style="{StaticResource EraBtn}" Content="{local:Loc '⟦ 打开配置副本 ⟧'}" Foreground="#78D8D8" Padding="6,2" Margin="8,0,0,0" ToolTip="{local:Loc '选择单独复制的插件目录的上级目录，保留登记结构，不含 SnowRunner.exe'}"/>
+        <Button DockPanel.Dock="Right" x:Name="ChooseBin" Style="{StaticResource EraBtn}" Content="{local:Loc '⟦ 选择目录 ⟧'}" Foreground="#FFD700" FontWeight="Bold" Padding="6,2" Margin="8,0,0,0"/>
         <TextBlock x:Name="BinStateDot" DockPanel.Dock="Left" Text="○ " Foreground="#E0A040" FontSize="13" VerticalAlignment="Center"/>
-        <TextBlock x:Name="BinStateTag" DockPanel.Dock="Left" Text="待指定  " Foreground="#9A9A9A" FontSize="12.5" VerticalAlignment="Center"/>
-        <TextBlock x:Name="BinLabel" Text="请选择包含 SnowRunner.exe 的 Sources\Bin" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" Foreground="#D0D0D0"/>
+        <TextBlock x:Name="BinStateTag" DockPanel.Dock="Left" Text="{local:Loc '待指定  '}" Foreground="#9A9A9A" FontSize="12.5" VerticalAlignment="Center"/>
+        <TextBlock x:Name="BinLabel" Text="{local:Loc '请选择包含 SnowRunner.exe 的 Sources\\Bin'}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" Foreground="#D0D0D0"/>
        </DockPanel>
       </DockPanel>
       <DockPanel Grid.Row="2" ClipToBounds="True">
@@ -1563,7 +1565,7 @@
 
      <Grid Grid.Row="1">
       <Grid.ColumnDefinitions>
-       <ColumnDefinition Width="264"/>
+       <ColumnDefinition x:Name="SettingsLeftCol" Width="284"/>
        <ColumnDefinition Width="Auto"/>
        <ColumnDefinition Width="*"/>
       </Grid.ColumnDefinitions>
@@ -1577,9 +1579,9 @@
          <RowDefinition Height="Auto"/>
         </Grid.RowDefinitions>
         <DockPanel Grid.Row="0" ClipToBounds="True">
-         <TextBlock x:Name="SettingsTipTitle" DockPanel.Dock="Left" Text="┌─ ◈ 使用提示 " Foreground="#6E6E6E" FontSize="11.5"/>
+         <TextBlock x:Name="SettingsTipTitle" DockPanel.Dock="Left" Text="{local:Loc '┌─ ◈ 使用提示 '}" Foreground="#6E6E6E" FontSize="11.5"/>
          <TextBlock x:Name="SettingsTipTopR" DockPanel.Dock="Right" Text="┐" Foreground="#3E3E3E" FontSize="11.5"/>
-         <TextBlock x:Name="SettingsTipTopRule" Text="────────────────────────────────────────────" Foreground="#3E3E3E" FontSize="11.5" ClipToBounds="True"/>
+         <TextBlock x:Name="SettingsTipTopRule" Text="────────────────────────────────────────────────────────────────────────────" Foreground="#3E3E3E" FontSize="11.5" ClipToBounds="True"/>
         </DockPanel>
         <Grid Grid.Row="1">
          <Grid.ColumnDefinitions>
@@ -1591,9 +1593,9 @@
           <TextBlock x:Name="SettingsTipL" Text="│&#10;│&#10;│&#10;│&#10;│" Foreground="#3E3E3E" FontSize="11.5" LineHeight="15"/>
          </Canvas>
          <StackPanel Grid.Column="1" Margin="2,2,2,2">
-          <TextBlock x:Name="SettingsTip1" Text="▸ 右侧切模式，左侧点执行" Foreground="#7A7A7A" FontSize="11.5" LineHeight="16"/>
-          <TextBlock x:Name="SettingsTip2" Text="▸ 安装/卸载/修复前请退出游戏" Foreground="#7A7A7A" FontSize="11.5" LineHeight="16"/>
-          <TextBlock x:Name="SettingsTip3" Text="▸ Esc 随时返回配置终端" Foreground="#7A7A7A" FontSize="11.5" LineHeight="16"/>
+          <TextBlock x:Name="SettingsTip1" Text="{local:Loc '▸ 右侧切模式，左侧点执行'}" Foreground="#7A7A7A" FontSize="11.5" LineHeight="16" TextWrapping="Wrap"/>
+          <TextBlock x:Name="SettingsTip2" Text="{local:Loc '▸ 安装/卸载/修复前请退出游戏'}" Foreground="#7A7A7A" FontSize="11.5" LineHeight="16" TextWrapping="Wrap"/>
+          <TextBlock x:Name="SettingsTip3" Text="{local:Loc '▸ Esc 随时返回配置终端'}" Foreground="#7A7A7A" FontSize="11.5" LineHeight="16" TextWrapping="Wrap"/>
          </StackPanel>
          <Canvas Grid.Column="2" ClipToBounds="True" IsHitTestVisible="False">
           <TextBlock x:Name="SettingsTipR" Canvas.Right="0" Text="│&#10;│&#10;│&#10;│&#10;│" Foreground="#3E3E3E" FontSize="11.5" LineHeight="15"/>
@@ -1602,7 +1604,7 @@
         <DockPanel Grid.Row="2" ClipToBounds="True">
          <TextBlock x:Name="SettingsTipBotL" DockPanel.Dock="Left" Text="└" Foreground="#3E3E3E" FontSize="11.5"/>
          <TextBlock x:Name="SettingsTipBotR" DockPanel.Dock="Right" Text="┘" Foreground="#3E3E3E" FontSize="11.5"/>
-         <TextBlock x:Name="SettingsTipBotRule" Text="────────────────────────────────────────────" Foreground="#3E3E3E" FontSize="11.5" ClipToBounds="True"/>
+         <TextBlock x:Name="SettingsTipBotRule" Text="────────────────────────────────────────────────────────────────────────────" Foreground="#3E3E3E" FontSize="11.5" ClipToBounds="True"/>
         </DockPanel>
        </Grid>
        <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="0,0,4,0">
@@ -1616,57 +1618,66 @@
           </Style>
          </StackPanel.Resources>
          <StackPanel x:Name="PluginActions">
-         <TextBlock x:Name="SettingsHdrPlugin" Text="┏━ ◈ 插件整备 ━━━━━━━━━┓" Foreground="#B8A060" FontSize="12.5" Margin="0,2,0,5" ClipToBounds="True"/>
-         <StackPanel Orientation="Horizontal">
-          <Button x:Name="InstallPlugin" Content="[安装插件]" Foreground="#88DC98"/>
-          <Button x:Name="InstallPluginAuto" Content="[自动]" Padding="5,5" ToolTip="自动定位，再点「安装插件」"/>
-          <Button x:Name="InstallPluginManual" Content="[手动]" Padding="5,5" ToolTip="手动指定位置，再点「安装插件」"/>
-         </StackPanel>
+         <TextBlock x:Name="SettingsHdrPlugin" Text="{local:Loc '┏━ ◈ 插件整备 ━━━━━━━━━┓'}" Foreground="#B8A060" FontSize="12.5" Margin="0,2,0,5" ClipToBounds="True"/>
          <WrapPanel>
-          <Button x:Name="RepairPlugin" Content="[一键修复]" Foreground="#88DC98"/>
-          <Button x:Name="RemovePlugin" Content="[卸载/恢复]" Foreground="#EF8585"/>
+          <Button x:Name="InstallPlugin" Content="{local:Loc '[安装插件]'}" Foreground="#88DC98"/>
+          <Button x:Name="InstallPluginAuto" Content="{local:Loc '[自动]'}" Padding="5,5" ToolTip="{local:Loc '自动定位，再点「安装插件」'}"/>
+          <Button x:Name="InstallPluginManual" Content="{local:Loc '[手动]'}" Padding="5,5" ToolTip="{local:Loc '手动指定位置，再点「安装插件」'}"/>
          </WrapPanel>
-         <Button x:Name="TogglePlugin" Content="[停用/恢复引擎]" Foreground="#D0B878"/>
-         <Button x:Name="DownloadPlugin" Content="[下载插件]  ↗ GitHub" Foreground="#88B8EE"/>
          <WrapPanel>
-          <Button x:Name="CheckPlugins" Content="[环境诊断]" Foreground="#78CECE"/>
-          <Button x:Name="ProblemHelp" Content="[遇到问题]"/>
+          <Button x:Name="RepairPlugin" Content="{local:Loc '[一键修复]'}" Foreground="#88DC98"/>
+          <Button x:Name="RemovePlugin" Content="{local:Loc '[卸载/恢复]'}" Foreground="#EF8585"/>
          </WrapPanel>
-         <Button x:Name="OpenPlugin" Content="[打开插件目录]"/>
+         <Button x:Name="TogglePlugin" Content="{local:Loc '[停用/恢复引擎]'}" Foreground="#D0B878"/>
+         <Button x:Name="DownloadPlugin" Content="{local:Loc '[下载插件]  ↗ GitHub'}" Foreground="#88B8EE"/>
+         <WrapPanel>
+          <Button x:Name="CheckPlugins" Content="{local:Loc '[环境诊断]'}" Foreground="#78CECE"/>
+          <Button x:Name="ProblemHelp" Content="{local:Loc '[遇到问题]'}"/>
+         </WrapPanel>
+         <Button x:Name="OpenPlugin" Content="{local:Loc '[打开插件目录]'}"/>
          </StackPanel>
-         <TextBlock x:Name="SettingsHdrIni" Text="╞═ ◇ 游戏配置 INI ┄┄┄┄┄╡" Foreground="#7EA0B8" FontSize="12.5" Margin="0,12,0,5" ClipToBounds="True"/>
-         <StackPanel Orientation="Horizontal">
-          <TextBlock x:Name="SettingsViewLbl" Text="[配置视图]" Padding="12,5" Foreground="#98A8B8" FontSize="14" VerticalAlignment="Center"/>
-          <Button x:Name="SimpleViewBtn" Content="[简洁版]" Padding="5,5" ToolTip="按功能组快速调节，保留草稿，按 Esc 返回配置终端查看"/>
-          <Button x:Name="DetailedViewBtn" Content="[详细版]" Padding="5,5" ToolTip="逐项查看和编辑完整参数，保留草稿，按 Esc 返回配置终端查看"/>
-         </StackPanel>
-         <Button x:Name="CopyBackups" Content="[恢复副本备份]" Foreground="#7CD0CC" Visibility="Collapsed"/>
+         <TextBlock x:Name="SettingsHdrIni" Text="{local:Loc '╞═ ◇ 游戏配置 INI ┄┄┄┄┄╡'}" Foreground="#7EA0B8" FontSize="12.5" Margin="0,12,0,5" ClipToBounds="True"/>
+         <WrapPanel>
+          <TextBlock x:Name="SettingsViewLbl" Text="{local:Loc '[配置视图]'}" Padding="8,5" Foreground="#98A8B8" FontSize="14" VerticalAlignment="Center"/>
+          <Button x:Name="SimpleViewBtn" Content="{local:Loc '[简洁版]'}" Padding="5,5" ToolTip="{local:Loc '按功能组快速调节，保留草稿，按 Esc 返回配置终端查看'}"/>
+          <Button x:Name="DetailedViewBtn" Content="{local:Loc '[详细版]'}" Padding="5,5" ToolTip="{local:Loc '逐项查看和编辑完整参数，保留草稿，按 Esc 返回配置终端查看'}"/>
+         </WrapPanel>
+         <WrapPanel>
+          <TextBlock x:Name="SettingsLangLbl" Text="{local:Loc '[界面语言]'}" Padding="8,5" Foreground="#98A8B8" FontSize="14" VerticalAlignment="Center"/>
+          <Button x:Name="LanguageAutoBtn" Content="{local:Loc '[自动]'}" Padding="4,5" ToolTip="{local:Loc '跟随 Windows 系统语言（中文系统用中文，非中文系统用英文）'}"/>
+          <Button x:Name="LanguageZhBtn" Content="[中文]" Padding="4,5"/>
+          <Button x:Name="LanguageEnBtn" Content="[EN]" Padding="4,5"/>
+          <Button x:Name="ReloadLangPacksBtn" Content="{local:Loc '[刷新]'}" Padding="4,5" Foreground="#88B8EE" ToolTip="{local:Loc '重新扫描程序目录或用户目录 lang 文件夹中的外部 *.json 语言包'}"/>
+         </WrapPanel>
+         <WrapPanel x:Name="ExternalLangChoices" Visibility="Collapsed" Margin="10,0,0,2"/>
+         <Button x:Name="CopyBackups" Content="{local:Loc '[恢复副本备份]'}" Foreground="#7CD0CC" Visibility="Collapsed"/>
          <StackPanel x:Name="GameActions">
-         <StackPanel Orientation="Horizontal">
-          <Button x:Name="ImportConfig" Content="[导入配置]" Foreground="#96D6A6"/>
-          <Button x:Name="ImportConfigFiles" Content="[文件]" Padding="5,5" ToolTip="选择一份或多份 INI，再点「导入配置」"/>
-          <Button x:Name="ImportConfigFolder" Content="[目录]" Padding="5,5" ToolTip="导入整个文件夹中的插件 INI，再点「导入配置」"/>
-         </StackPanel>
-         <StackPanel Orientation="Horizontal">
-          <Button x:Name="ExportConfig" Content="[导出配置]" Foreground="#9AC4E8"/>
-          <Button x:Name="ExportConfigAll" Content="[全部]" Padding="5,5"/>
-          <Button x:Name="ExportConfigOne" Content="[单个]" Padding="5,5"/>
-         </StackPanel>
+         <Button x:Name="RewriteIniLangBtn" Content="{local:Loc '[转换 INI 注释语言]'}" Foreground="#A8D8B8" ToolTip="{local:Loc '保留所有个人参数，将现有 INI 的注释刷新为当前界面语言（先备份并预览）'}"/>
+         <WrapPanel>
+          <Button x:Name="ImportConfig" Content="{local:Loc '[导入配置]'}" Foreground="#96D6A6"/>
+          <Button x:Name="ImportConfigFiles" Content="{local:Loc '[文件]'}" Padding="5,5" ToolTip="{local:Loc '选择一份或多份 INI，再点「导入配置」'}"/>
+          <Button x:Name="ImportConfigFolder" Content="{local:Loc '[目录]'}" Padding="5,5" ToolTip="{local:Loc '导入整个文件夹中的插件 INI，再点「导入配置」'}"/>
+         </WrapPanel>
+         <WrapPanel>
+          <Button x:Name="ExportConfig" Content="{local:Loc '[导出配置]'}" Foreground="#9AC4E8"/>
+          <Button x:Name="ExportConfigAll" Content="{local:Loc '[全部]'}" Padding="5,5"/>
+          <Button x:Name="ExportConfigOne" Content="{local:Loc '[单个]'}" Padding="5,5"/>
+         </WrapPanel>
          <WrapPanel x:Name="ExportConfigChoices" Visibility="Collapsed" Margin="10,0,0,2"/>
-         <StackPanel Orientation="Horizontal">
-          <Button x:Name="BackupConfig" Content="[备份配置]" Foreground="#D8C478"/>
-          <Button x:Name="BackupConfigAll" Content="[全部]" Padding="5,5"/>
-          <Button x:Name="BackupConfigOne" Content="[单个]" Padding="5,5"/>
-         </StackPanel>
+         <WrapPanel>
+          <Button x:Name="BackupConfig" Content="{local:Loc '[备份配置]'}" Foreground="#D8C478"/>
+          <Button x:Name="BackupConfigAll" Content="{local:Loc '[全部]'}" Padding="5,5"/>
+          <Button x:Name="BackupConfigOne" Content="{local:Loc '[单个]'}" Padding="5,5"/>
+         </WrapPanel>
          <WrapPanel x:Name="BackupConfigChoices" Visibility="Collapsed" Margin="10,0,0,2"/>
-         <Button x:Name="RestoreConfig" Content="[恢复备份]" Foreground="#7CD0CC"/>
-         <TextBlock x:Name="SettingsHdrLogs" Text="╭─ ✦ 日志与反馈 ───────╮" Foreground="#9A96C4" FontSize="12.5" Margin="0,12,0,5" ClipToBounds="True"/>
-         <StackPanel Orientation="Horizontal">
-          <Button x:Name="PackLogs" Content="[打包日志]" Foreground="#C8B4EC"/>
-          <Button x:Name="PackLogsAuto" Content="[自动]" Padding="5,5" ToolTip="自动定位，再点「打包日志」"/>
-          <Button x:Name="PackLogsManual" Content="[手动]" Padding="5,5" ToolTip="手动指定位置，再点「打包日志」"/>
-         </StackPanel>
-         <Button x:Name="SendLogs" Content="[发送日志]  ↗ GitHub" Foreground="#88B8EE"/>
+         <Button x:Name="RestoreConfig" Content="{local:Loc '[恢复备份]'}" Foreground="#7CD0CC"/>
+         <TextBlock x:Name="SettingsHdrLogs" Text="{local:Loc '╭─ ✦ 日志与反馈 ───────╮'}" Foreground="#9A96C4" FontSize="12.5" Margin="0,12,0,5" ClipToBounds="True"/>
+         <WrapPanel>
+          <Button x:Name="PackLogs" Content="{local:Loc '[打包日志]'}" Foreground="#C8B4EC"/>
+          <Button x:Name="PackLogsAuto" Content="{local:Loc '[自动]'}" Padding="5,5" ToolTip="{local:Loc '自动定位，再点「打包日志」'}"/>
+          <Button x:Name="PackLogsManual" Content="{local:Loc '[手动]'}" Padding="5,5" ToolTip="{local:Loc '手动指定位置，再点「打包日志」'}"/>
+         </WrapPanel>
+         <Button x:Name="SendLogs" Content="{local:Loc '[发送日志]  ↗ GitHub'}" Foreground="#88B8EE"/>
          </StackPanel>
         </StackPanel>
        </ScrollViewer>
@@ -1684,19 +1695,19 @@
        <!-- 状态标题行 -->
        <DockPanel DockPanel.Dock="Top" Margin="0,0,0,4">
         <Button x:Name="CopySettingsReportBtn" DockPanel.Dock="Right" Style="{StaticResource EraBtn}"
-         Content="[复制报告]" Foreground="#90A4B4" FontSize="12" Padding="6,1" Margin="8,0,0,0" VerticalAlignment="Center"
-         ToolTip="复制当前右侧报告内容到剪贴板"/>
-        <TextBlock x:Name="SettingsStatePill" DockPanel.Dock="Right" Text="⟦ 待命 ⟧" Foreground="#70C070" FontSize="12" VerticalAlignment="Center" Margin="8,0,0,0"/>
+         Content="{local:Loc '[复制报告]'}" Foreground="#90A4B4" FontSize="12" Padding="6,1" Margin="8,0,0,0" VerticalAlignment="Center"
+         ToolTip="{local:Loc '复制当前右侧报告内容到剪贴板'}"/>
+        <TextBlock x:Name="SettingsStatePill" DockPanel.Dock="Right" Text="{local:Loc '⟦ 待命 ⟧'}" Foreground="#70C070" FontSize="12" VerticalAlignment="Center" Margin="8,0,0,0"/>
         <TextBlock x:Name="SettingsBusyWave" DockPanel.Dock="Right" Text="" Foreground="#78CECE" FontSize="12" VerticalAlignment="Center" Visibility="Collapsed"/>
         <TextBlock x:Name="SettingsStatusLead" DockPanel.Dock="Left" Text="▸ " Foreground="#B89030" FontSize="14" FontWeight="Bold" VerticalAlignment="Center"/>
-        <TextBlock x:Name="SettingsStatus" TextWrapping="Wrap" Foreground="#FFD700" FontSize="15" FontWeight="Bold" VerticalAlignment="Center" Text="操作说明"/>
+        <TextBlock x:Name="SettingsStatus" TextWrapping="Wrap" Foreground="#FFD700" FontSize="15" FontWeight="Bold" VerticalAlignment="Center" Text="{local:Loc '操作说明'}"/>
        </DockPanel>
        <TextBlock x:Name="SettingsStatusRule" DockPanel.Dock="Top" Text="┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄"
         Foreground="#2E2E2E" FontSize="11" Height="12" LineHeight="12" Margin="0,0,0,6" ClipToBounds="True"/>
 
-       <Button x:Name="ApplyImport" Content="▪▫■ [备份并导入游戏] ■▫▪" Visibility="Collapsed" DockPanel.Dock="Bottom"
+       <Button x:Name="ApplyImport" Content="{local:Loc '▪▫■ [备份并导入游戏] ■▫▪'}" Visibility="Collapsed" DockPanel.Dock="Bottom"
         Style="{StaticResource EraBtn}" Background="#1E1A0B" Foreground="#FFD700" FontWeight="Bold" Margin="0,8,0,0" Padding="10,6" HorizontalAlignment="Left"/>
-       <Button x:Name="BackToBackups" Content="◄ [返回备份列表]" Visibility="Collapsed" DockPanel.Dock="Top"
+       <Button x:Name="BackToBackups" Content="{local:Loc '◄ [返回备份列表]'}" Visibility="Collapsed" DockPanel.Dock="Top"
         Style="{StaticResource EraBtn}" HorizontalAlignment="Left" Foreground="#92BFFF" Margin="0,0,0,6" Padding="4,2"/>
        <Grid>
         <Grid.ColumnDefinitions>
@@ -1710,18 +1721,18 @@
          Background="#0A0E10" BorderBrush="#2A4A4C" BorderThickness="1" Padding="10,8">
          <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
           <StackPanel>
-           <TextBlock x:Name="DiagHeader" Text="┏━ ◈ 环境诊断 · 本次检查" Foreground="#78CECE" FontSize="13" FontWeight="Bold"/>
+           <TextBlock x:Name="DiagHeader" Text="{local:Loc '┏━ ◈ 环境诊断 · 本次检查'}" Foreground="#78CECE" FontSize="13" FontWeight="Bold"/>
            <TextBlock x:Name="DiagRule" Text="┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄" Foreground="#284044" FontSize="10.5" Margin="0,4,0,6" ClipToBounds="True"/>
            <TextBlock x:Name="Evidence" TextWrapping="Wrap" Foreground="#DBDBDB" Margin="0,2,0,8" FontSize="12.5" LineHeight="20"/>
            <TextBlock x:Name="DiagRule2" Text="┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄" Foreground="#284044" FontSize="10.5" Margin="0,0,0,6" ClipToBounds="True"/>
-           <TextBlock x:Name="DiagScopeHint" Text="这里只检查文件和运行状态，实际功能需在游戏中验证。" TextWrapping="Wrap" Foreground="#CCCCCC" FontSize="12" LineHeight="18"/>
-           <Button x:Name="ExportDiagnosis" Content="⟦ 导出诊断记录 ⟧" Style="{StaticResource EraBtn}"
+           <TextBlock x:Name="DiagScopeHint" Text="{local:Loc '这里只检查文件和运行状态，实际功能需在游戏中验证。'}" TextWrapping="Wrap" Foreground="#CCCCCC" FontSize="12" LineHeight="18"/>
+           <Button x:Name="ExportDiagnosis" Content="{local:Loc '⟦ 导出诊断记录 ⟧'}" Style="{StaticResource EraBtn}"
             Background="#10282A" Foreground="#7CD0CC" FontWeight="Bold" FontSize="13"
             Padding="10,5" Margin="0,10,0,8" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"/>
            <Border x:Name="DiagPrivacyBox" Background="#1D160A" BorderBrush="#6B5420" BorderThickness="1" Padding="8,5" Margin="0,0,0,8">
-            <TextBlock x:Name="DiagPrivacyText" Text="⚠ TXT 可能含本机路径，分享前请检查。" TextWrapping="Wrap" FontSize="11.5" LineHeight="17" Foreground="#E8C060"/>
+            <TextBlock x:Name="DiagPrivacyText" Text="{local:Loc '⚠ TXT 可能含本机路径，分享前请检查。'}" TextWrapping="Wrap" FontSize="11.5" LineHeight="17" Foreground="#E8C060"/>
            </Border>
-           <TextBlock x:Name="DiagFooterNote" Text="退出游戏后可停用、恢复或卸载，保留个人数据。" TextWrapping="Wrap" FontSize="11.5" LineHeight="17" Foreground="#9A9A9A"/>
+           <TextBlock x:Name="DiagFooterNote" Text="{local:Loc '退出游戏后可停用、恢复或卸载，保留个人数据。'}" TextWrapping="Wrap" FontSize="11.5" LineHeight="17" Foreground="#9A9A9A"/>
           </StackPanel>
          </ScrollViewer>
         </Border>
@@ -1756,12 +1767,12 @@
     <TextBlock x:Name="SettingsFtrL" Grid.Column="0" Text="║ " Foreground="#444444" FontSize="13" VerticalAlignment="Center"/>
     <DockPanel Grid.Column="1" Margin="4,3,4,3">
      <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Margin="8,0,0,0">
-      <Button x:Name="SettingsFrontendPreviewBtn" Style="{StaticResource EraBtn}" Content="⟨▸ 预览前端⟩" Foreground="#78D8D8" FontSize="12.5" Padding="5,1" Margin="0,0,6,0"
-       ToolTip="未安装插件时可临时解锁配置终端预览样式，不改动游戏文件"/>
-      <Button x:Name="SettingsHelpBtn" Style="{StaticResource EraBtn}" Content="[操作说明]" Foreground="#949494" FontSize="12.5" Padding="4,1"/>
+      <Button x:Name="SettingsFrontendPreviewBtn" Style="{StaticResource EraBtn}" Content="{local:Loc '⟨▸ 预览前端⟩'}" Foreground="#78D8D8" FontSize="12.5" Padding="5,1" Margin="0,0,6,0"
+       ToolTip="{local:Loc '未安装插件时可临时解锁配置终端预览样式，不改动游戏文件'}"/>
+      <Button x:Name="SettingsHelpBtn" Style="{StaticResource EraBtn}" Content="{local:Loc '[操作说明]'}" Foreground="#949494" FontSize="12.5" Padding="4,1"/>
      </StackPanel>
      <TextBlock x:Name="SettingsSetPrompt" DockPanel.Dock="Left" Text="⟦SET⟧ ▸ " Foreground="#B89030" FontWeight="Bold" FontSize="12.5" VerticalAlignment="Center"/>
-     <TextBlock x:Name="SettingsFlavorStrip" Text="选好右侧模式后点击左侧操作按钮执行 · 按 Esc 返回配置终端"
+     <TextBlock x:Name="SettingsFlavorStrip" Text="{local:Loc '选好右侧模式后点击左侧操作按钮执行 · 按 Esc 返回配置终端'}"
       Foreground="#8A8A8A" FontSize="12.5" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
     </DockPanel>
     <TextBlock x:Name="SettingsFtrR" Grid.Column="2" Text=" ║" Foreground="#444444" FontSize="13" VerticalAlignment="Center"/>
@@ -1784,18 +1795,18 @@
      <TextBlock x:Name="RecentResult" Margin="6,3,6,1" FontSize="13" Visibility="Collapsed" TextTrimming="CharacterEllipsis"/>
      <DockPanel Margin="4,3,4,3">
       <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Margin="8,0,0,0">
-       <Button x:Name="CmdRun" Style="{StaticResource EraBtn}" Content="⟦执行⟧" Foreground="#FFD700" FontWeight="Bold" FontSize="13" Padding="6,0" Margin="0,0,4,0"/>
-       <Button x:Name="CmdClear" Style="{StaticResource EraBtn}" Content="[清空]" Foreground="#808080" FontSize="13" Padding="4,0"/>
+       <Button x:Name="CmdRun" Style="{StaticResource EraBtn}" Content="{local:Loc '⟦执行⟧'}" Foreground="#FFD700" FontWeight="Bold" FontSize="13" Padding="6,0" Margin="0,0,4,0"/>
+       <Button x:Name="CmdClear" Style="{StaticResource EraBtn}" Content="{local:Loc '[清空]'}" Foreground="#808080" FontSize="13" Padding="4,0"/>
       </StackPanel>
       <TextBlock x:Name="CmdPromptText" DockPanel.Dock="Left" Text="⟦CMD⟧ ▸ " Foreground="#FFD700" FontWeight="Bold" FontSize="13" VerticalAlignment="Center"/>
       <Grid>
        <TextBlock x:Name="CmdHint"
-        Text="输入编号执行/开关功能 · 01 3 切换档位 · 输入关键词模糊/近义搜索 · help 查看指令"
+        Text="{local:Loc '输入编号执行/开关功能 · 01 3 切换档位 · 输入关键词模糊/近义搜索 · help 查看指令'}"
         Foreground="#5A5A5A" FontSize="13" VerticalAlignment="Center" IsHitTestVisible="False" TextTrimming="CharacterEllipsis"/>
        <TextBox x:Name="CmdInput" Background="Transparent" Foreground="#E8E8E8" CaretBrush="#FFD700"
         BorderThickness="0" VerticalContentAlignment="Center" FontSize="13"
         FontFamily="{Binding FontFamily, RelativeSource={RelativeSource AncestorType=Window}}"
-        AutomationProperties.Name="命令与搜索输入"/>
+        AutomationProperties.Name="{local:Loc '命令与搜索输入'}"/>
       </Grid>
      </DockPanel>
     </StackPanel>
@@ -1859,8 +1870,8 @@
      MinWidth="318" Background="#090909" BorderBrush="#585028" BorderThickness="1" Padding="0">
      <StackPanel>
       <DockPanel x:Name="TerminalNavHead" Background="#121008" Margin="0,0,0,4">
-       <TextBlock x:Name="TerminalNavTopTag" DockPanel.Dock="Right" Text=" ⟦ 3 页直达 ⟧ " Foreground="#8E8E8E" FontSize="11" VerticalAlignment="Center" Margin="8,3,6,3"/>
-       <TextBlock x:Name="TerminalNavTopTitle" Text="┏━ ◈ 页面导航 · TERMINAL" Foreground="#FFD700" FontSize="12" FontWeight="Bold" VerticalAlignment="Center" Margin="8,3,0,3"/>
+       <TextBlock x:Name="TerminalNavTopTag" DockPanel.Dock="Right" Text="{local:Loc ' ⟦ 3 页直达 ⟧ '}" Foreground="#8E8E8E" FontSize="11" VerticalAlignment="Center" Margin="8,3,6,3"/>
+       <TextBlock x:Name="TerminalNavTopTitle" Text="{local:Loc '┏━ ◈ 页面导航 · TERMINAL'}" Foreground="#FFD700" FontSize="12" FontWeight="Bold" VerticalAlignment="Center" Margin="8,3,0,3"/>
       </DockPanel>
       <StackPanel x:Name="TerminalNavItems" Margin="6,2,6,6"/>
      </StackPanel>
@@ -1877,9 +1888,9 @@
      </Grid.RowDefinitions>
      <DockPanel Grid.Row="0" ClipToBounds="True">
       <TextBlock x:Name="DiffTopL" DockPanel.Dock="Left" Text="╔═ " Foreground="#A08230" FontSize="15"/>
-      <TextBlock x:Name="DiffTitle" DockPanel.Dock="Left" Text="◈ □ 本次改动清单 □ ◈" Foreground="#FFD700" FontSize="15" FontWeight="Bold"/>
+      <TextBlock x:Name="DiffTitle" DockPanel.Dock="Left" Text="{local:Loc '◈ □ 本次改动清单 □ ◈'}" Foreground="#FFD700" FontSize="15" FontWeight="Bold"/>
       <TextBlock x:Name="DiffTopR" DockPanel.Dock="Right" Text="╗" Foreground="#A08230" FontSize="15"/>
-      <TextBlock x:Name="DiffTopTag" DockPanel.Dock="Right" Text=" ⟦ 900 改动 ⟧ " Foreground="#FFD700" FontSize="12" VerticalAlignment="Center"/>
+      <TextBlock x:Name="DiffTopTag" DockPanel.Dock="Right" Text="{local:Loc ' ⟦ 900 改动 ⟧ '}" Foreground="#FFD700" FontSize="12" VerticalAlignment="Center"/>
       <TextBlock x:Name="DiffTopM" Text=" ════════════════════════════════════════════════════════════════════════════════════════════════" Foreground="#A08230" FontSize="15" ClipToBounds="True"/>
      </DockPanel>
      <Grid Grid.Row="1">
@@ -1892,16 +1903,16 @@
        <TextBlock x:Name="DiffRailL" Foreground="#A08230" FontSize="15" LineHeight="15"/>
       </Canvas>
       <StackPanel Grid.Column="1" Margin="16,10,16,10">
-       <TextBlock x:Name="DiffNotice" Text="普通改动用 [903] 保存。" Foreground="#E8A040" FontSize="12.5" TextWrapping="Wrap" Margin="0,0,0,8"/>
+       <TextBlock x:Name="DiffNotice" Text="{local:Loc '普通改动用 [903] 保存。'}" Foreground="#E8A040" FontSize="12.5" TextWrapping="Wrap" Margin="0,0,0,8"/>
        <ScrollViewer MaxHeight="340" VerticalScrollBarVisibility="Auto">
         <StackPanel x:Name="DiffList"/>
        </ScrollViewer>
        <TextBlock x:Name="DiffSep" Text="┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄" Foreground="#3C3216" FontSize="11" Margin="0,10,0,8" ClipToBounds="True"/>
        <DockPanel>
         <WrapPanel DockPanel.Dock="Right" HorizontalAlignment="Right">
-         <Button x:Name="DiffSave" Visibility="Collapsed" Style="{StaticResource EraBtn}" Content="⟦ 903 备份并保存 ⟧"
+         <Button x:Name="DiffSave" Visibility="Collapsed" Style="{StaticResource EraBtn}" Content="{local:Loc '⟦ 903 备份并保存 ⟧'}"
           Background="#142E1B" Foreground="#88E098" FontWeight="Bold" FontSize="13" Padding="10,4" Margin="0,0,8,0"/>
-         <Button x:Name="DiffClose" Style="{StaticResource EraBtn}" Content="⟦ 0 返回继续调整 ⟧"
+         <Button x:Name="DiffClose" Style="{StaticResource EraBtn}" Content="{local:Loc '⟦ 0 返回继续调整 ⟧'}"
           Background="#28220E" Foreground="#FFD700" FontSize="13" Padding="10,4"/>
         </WrapPanel>
         <TextBlock x:Name="DiffCount" Foreground="#8E8E8E" VerticalAlignment="Center" FontSize="13"/>
@@ -1930,9 +1941,9 @@
      </Grid.RowDefinitions>
      <DockPanel Grid.Row="0" ClipToBounds="True">
       <TextBlock x:Name="EvidenceTopL" DockPanel.Dock="Left" Text="╔═ " Foreground="#3C7E82" FontSize="15"/>
-      <TextBlock x:Name="EvidenceTitle" DockPanel.Dock="Left" Text="◈ □ 日志占用与异常现场 □ ◈" Foreground="#7CD0CC" FontSize="15" FontWeight="Bold"/>
+      <TextBlock x:Name="EvidenceTitle" DockPanel.Dock="Left" Text="{local:Loc '◈ □ 日志占用与异常现场 □ ◈'}" Foreground="#7CD0CC" FontSize="15" FontWeight="Bold"/>
       <TextBlock x:Name="EvidenceTopR" DockPanel.Dock="Right" Text="╗" Foreground="#3C7E82" FontSize="15"/>
-      <TextBlock x:Name="EvidenceTopTag" DockPanel.Dock="Right" Text=" ⟦ 现场档案 ⟧ " Foreground="#7CD0CC" FontSize="12" VerticalAlignment="Center"/>
+      <TextBlock x:Name="EvidenceTopTag" DockPanel.Dock="Right" Text="{local:Loc ' ⟦ 现场档案 ⟧ '}" Foreground="#7CD0CC" FontSize="12" VerticalAlignment="Center"/>
       <TextBlock x:Name="EvidenceTopM" Text=" ════════════════════════════════════════════════════════════════════════════════════════════════════════" Foreground="#3C7E82" FontSize="15" ClipToBounds="True"/>
      </DockPanel>
      <Grid Grid.Row="1">
@@ -1949,18 +1960,18 @@
         <Border x:Name="EvidenceBinBar" Background="#0D1216" BorderBrush="#26343A" BorderThickness="1" Padding="10,5" Margin="0,0,0,10">
          <DockPanel>
           <TextBlock x:Name="EvidenceSessionTag" DockPanel.Dock="Right" Text="" Foreground="#7CD0CC" FontSize="12" FontWeight="Bold" VerticalAlignment="Center" Margin="10,0,0,0"/>
-          <TextBlock x:Name="EvidenceBinText" Text="▸ 目标目录：-" Foreground="#A8D0F0" FontSize="12.5" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
+          <TextBlock x:Name="EvidenceBinText" Text="{local:Loc '▸ 目标目录：-'}" Foreground="#A8D0F0" FontSize="12.5" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
          </DockPanel>
         </Border>
 
-        <TextBlock x:Name="EvidenceUsageHdr" Text="┏━ ◈ 磁盘日志占用 · QUOTA ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━" Foreground="#7CD0CC" FontSize="12.5" FontWeight="Bold" Margin="0,0,0,6" ClipToBounds="True"/>
+        <TextBlock x:Name="EvidenceUsageHdr" Text="{local:Loc '┏━ ◈ 磁盘日志占用 · QUOTA ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━'}" Foreground="#7CD0CC" FontSize="12.5" FontWeight="Bold" Margin="0,0,0,6" ClipToBounds="True"/>
         <Border x:Name="EvidenceUsageBox" Background="#0B1014" BorderBrush="#243238" BorderThickness="1" Padding="10,7" Margin="0,0,0,12">
          <StackPanel x:Name="EvidenceUsageRows"/>
         </Border>
 
-        <TextBlock x:Name="EvidenceIncHdr" Text="┏━ ◇ 保全异常现场 · INCIDENTS ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━" Foreground="#FFD700" FontSize="12.5" FontWeight="Bold" Margin="0,0,0,6" ClipToBounds="True"/>
+        <TextBlock x:Name="EvidenceIncHdr" Text="{local:Loc '┏━ ◇ 保全异常现场 · INCIDENTS ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━'}" Foreground="#FFD700" FontSize="12.5" FontWeight="Bold" Margin="0,0,0,6" ClipToBounds="True"/>
         <Border x:Name="EvidenceInfoBar" Background="#141108" BorderBrush="#B89030" BorderThickness="2,0,0,0" Padding="10,6" Margin="0,0,0,8">
-         <TextBlock x:Name="EvidenceInfoText" Text="正在核对本地现场…" Foreground="#E8C878" FontSize="12.5" TextWrapping="Wrap" LineHeight="19"/>
+         <TextBlock x:Name="EvidenceInfoText" Text="{local:Loc '正在核对本地现场…'}" Foreground="#E8C878" FontSize="12.5" TextWrapping="Wrap" LineHeight="19"/>
         </Border>
         <Border x:Name="EvidenceListBox" Background="#0A0E12" BorderBrush="#243238" BorderThickness="1" Padding="6,4" Margin="0,0,0,8">
          <ScrollViewer MaxHeight="142" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
@@ -1969,8 +1980,8 @@
         </Border>
         <Border x:Name="EvidenceSummaryBox" Background="#0C1116" BorderBrush="#243238" BorderThickness="1" Padding="12,8">
          <StackPanel>
-          <TextBlock x:Name="EvidenceSummaryHdr" Text="▸ 选中现场摘要 · SESSION" Foreground="#7E98A8" FontSize="11.5" FontWeight="Bold" Margin="0,0,0,4"/>
-          <TextBlock x:Name="EvidenceSummaryText" Text="选择上方保全现场后显示本局摘要。" Foreground="#D4DCE2" FontSize="13" TextWrapping="Wrap" LineHeight="20"/>
+          <TextBlock x:Name="EvidenceSummaryHdr" Text="{local:Loc '▸ 选中现场摘要 · SESSION'}" Foreground="#7E98A8" FontSize="11.5" FontWeight="Bold" Margin="0,0,0,4"/>
+          <TextBlock x:Name="EvidenceSummaryText" Text="{local:Loc '选择上方保全现场后显示本局摘要。'}" Foreground="#D4DCE2" FontSize="13" TextWrapping="Wrap" LineHeight="20"/>
          </StackPanel>
         </Border>
        </StackPanel>
@@ -1991,12 +2002,12 @@
       <StackPanel Grid.Column="1" Margin="14,2,14,10">
        <TextBlock x:Name="EvidenceSep" Text="┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄" Foreground="#243438" FontSize="11" Margin="0,2,0,8" ClipToBounds="True"/>
        <DockPanel>
-        <Button x:Name="EvidenceCloseBtn" DockPanel.Dock="Right" Style="{StaticResource EraBtn}" Content="⟦ 0 返回 ⟧"
-         Background="#1A2228" Foreground="#E2E8EE" FontSize="13" Padding="10,4" Margin="8,0,0,0"/>
+        <Button x:Name="EvidenceCloseBtn" DockPanel.Dock="Right" VerticalAlignment="Top" Style="{StaticResource EraBtn}" Content="{local:Loc '⟦ 0 返回 ⟧'}"
+         Background="#1A2228" Foreground="#E2E8EE" FontSize="13" Padding="10,4" Margin="10,0,0,4"/>
         <WrapPanel x:Name="EvidenceActions" VerticalAlignment="Center">
-         <Button x:Name="EvidenceRefreshBtn" Style="{StaticResource EraBtn}" Content="[刷新占用与现场]" Foreground="#7CD0CC" FontSize="13" Padding="8,4" Margin="0,0,8,0"/>
-         <Button x:Name="EvidenceExportBtn" Style="{StaticResource EraBtn}" Content="[导出所选现场]" Foreground="#FFD700" FontSize="13" Padding="8,4" Margin="0,0,8,0"/>
-         <Button x:Name="EvidenceRemoveBtn" Style="{StaticResource EraBtn}" Content="[释放所选现场]" Foreground="#EF8585" FontSize="13" Padding="8,4" Margin="0,0,8,0"/>
+         <Button x:Name="EvidenceRefreshBtn" Style="{StaticResource EraBtn}" Content="{local:Loc '[刷新占用与现场]'}" Foreground="#7CD0CC" FontSize="13" Padding="8,4" Margin="0,0,8,4"/>
+         <Button x:Name="EvidenceExportBtn" Style="{StaticResource EraBtn}" Content="{local:Loc '[导出所选现场]'}" Foreground="#FFD700" FontSize="13" Padding="8,4" Margin="0,0,8,4"/>
+         <Button x:Name="EvidenceRemoveBtn" Style="{StaticResource EraBtn}" Content="{local:Loc '[释放所选现场]'}" Foreground="#EF8585" FontSize="13" Padding="8,4" Margin="0,0,8,4"/>
         </WrapPanel>
        </DockPanel>
       </StackPanel>
@@ -2026,9 +2037,9 @@
       </Grid.RowDefinitions>
       <DockPanel Grid.Row="0" ClipToBounds="True">
        <TextBlock x:Name="RedTopL" DockPanel.Dock="Left" Text="╔═ " Foreground="#B82C2C" FontSize="15"/>
-       <TextBlock x:Name="RedModalTitle" DockPanel.Dock="Left" Text="⚠ □ [666] 紧急救援 □ ⚠" Foreground="#F06060" FontSize="15" FontWeight="Bold"/>
+       <TextBlock x:Name="RedModalTitle" DockPanel.Dock="Left" Text="{local:Loc '⚠ □ [666] 紧急救援 □ ⚠'}" Foreground="#F06060" FontSize="15" FontWeight="Bold"/>
        <TextBlock x:Name="RedTopR" DockPanel.Dock="Right" Text="╗" Foreground="#B82C2C" FontSize="15"/>
-       <TextBlock x:Name="RedTopTag" DockPanel.Dock="Right" Text=" ⟦ 666 救援 ⟧ " Foreground="#F06060" FontSize="12" VerticalAlignment="Center"/>
+       <TextBlock x:Name="RedTopTag" DockPanel.Dock="Right" Text="{local:Loc ' ⟦ 666 救援 ⟧ '}" Foreground="#F06060" FontSize="12" VerticalAlignment="Center"/>
        <TextBlock x:Name="RedTopM" Text=" ════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════" Foreground="#B82C2C" FontSize="15" ClipToBounds="True"/>
       </DockPanel>
       <Grid Grid.Row="1">
@@ -2045,80 +2056,80 @@
         <Border x:Name="RescueProgress" DockPanel.Dock="Top" Margin="16,8,16,0" Padding="10,6"
          Background="#24160A" BorderBrush="#8A5E24" BorderThickness="1" Visibility="Collapsed">
          <DockPanel>
-          <Button x:Name="StopRescueRead" DockPanel.Dock="Right" Style="{StaticResource EraBtn}" Content="⟦ 取消读取 ⟧" Foreground="#FFE080" Padding="8,2" Margin="8,0,0,0"/>
+          <Button x:Name="StopRescueRead" DockPanel.Dock="Right" Style="{StaticResource EraBtn}" Content="{local:Loc '⟦ 取消读取 ⟧'}" Foreground="#FFE080" Padding="8,2" Margin="8,0,0,0"/>
           <TextBlock x:Name="RescueStep" Foreground="#FFE080" FontSize="12.5" VerticalAlignment="Center" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite"/>
          </DockPanel>
         </Border>
-        <ScrollViewer AutomationProperties.Name="救援详情与操作" x:Name="RedBody" Grid.Column="1" VerticalScrollBarVisibility="Auto">
+        <ScrollViewer AutomationProperties.Name="{local:Loc '救援详情与操作'}" x:Name="RedBody" Grid.Column="1" VerticalScrollBarVisibility="Auto">
         <StackPanel Margin="16,10,16,10">
          <Border x:Name="RedKaomojiBox" Background="#1C0808" BorderBrush="#6E2828" BorderThickness="2,0,0,0" Padding="10,5" Margin="0,0,0,9">
-          <TextBlock x:Name="RedKaomoji" Text="(｀・ω・´)ゞ 别慌，先稳住现场——这里只做临时默认隔离，绝不改写你的个人 INI！"
+          <TextBlock x:Name="RedKaomoji" Text="{local:Loc '(｀・ω・´)ゞ 别慌，先稳住现场——这里只做临时默认隔离，绝不改写你的个人 INI！'}"
            Foreground="#F2C89B" FontSize="12.5" TextWrapping="Wrap" LineHeight="19"/>
          </Border>
          <StackPanel x:Name="RedBlockHost" Visibility="Collapsed" Margin="0,0,0,4"/>
          <StackPanel x:Name="RedAdvisoryHost" Visibility="Collapsed" Margin="0,0,0,4"/>
          <TextBlock x:Name="RedModalLead" TextWrapping="Wrap" Margin="0,0,0,10" Foreground="#DCBBBB" FontSize="13" LineHeight="21"/>
-         <TextBox x:Name="RedReport" AutomationProperties.Name="检查与反馈结果" AutomationProperties.LiveSetting="Polite"
+         <TextBox x:Name="RedReport" AutomationProperties.Name="{local:Loc '检查与反馈结果'}" AutomationProperties.LiveSetting="Polite"
           IsReadOnly="True" Visibility="Collapsed" TextWrapping="Wrap" MaxHeight="245" VerticalScrollBarVisibility="Auto"
           Background="#170D11" Foreground="#EEE0DF" BorderBrush="#5C2626" BorderThickness="1" CaretBrush="#FFD700"
           Padding="10,8" Margin="0,0,0,8" FontSize="12.5"
           FontFamily="{Binding FontFamily, RelativeSource={RelativeSource AncestorType=Window}}"/>
          <Border x:Name="RedScope" Visibility="Collapsed" Background="#1A0B0B" BorderBrush="#5C2626" BorderThickness="1" Padding="10,8" Margin="0,0,0,8">
           <WrapPanel VerticalAlignment="Center">
-           <ComboBox x:Name="RedScenario" AutomationProperties.Name="确认正常的场景" MinWidth="170" Margin="0,0,10,0" SelectedIndex="-1">
+           <ComboBox x:Name="RedScenario" AutomationProperties.Name="{local:Loc '确认正常的场景'}" MinWidth="170" Margin="0,0,10,0" SelectedIndex="-1">
             <ComboBoxItem>启动至主菜单</ComboBoxItem><ComboBoxItem>单机驾驶</ComboBoxItem>
             <ComboBoxItem>联机房主</ComboBoxItem><ComboBoxItem>联机客机</ComboBoxItem><ComboBoxItem>保存与读档</ComboBoxItem>
            </ComboBox>
-           <Button x:Name="RedNormal" Style="{StaticResource EraBtn}" Content="⟦ 这次玩起来正常 · 保存所选场景的个人配置 ⟧" Foreground="#FFD700" Background="#2A1E0C" Padding="10,5"/>
+           <Button x:Name="RedNormal" Style="{StaticResource EraBtn}" Content="{local:Loc '⟦ 这次玩起来正常 · 保存所选场景的个人配置 ⟧'}" Foreground="#FFD700" Background="#2A1E0C" Padding="10,5"/>
           </WrapPanel>
          </Border>
          <TextBlock x:Name="RedSep1" Text="┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄" Foreground="#4A1C1C" FontSize="11" Margin="0,0,0,7" ClipToBounds="True"/>
-         <TextBlock x:Name="RedSection1Title" TextWrapping="Wrap" Text="■ 救援说明 · 当场生效（不改动个人配置）" Foreground="#FFD700" FontSize="13" FontWeight="Bold"/>
+         <TextBlock x:Name="RedSection1Title" TextWrapping="Wrap" Text="{local:Loc '■ 救援说明 · 当场生效（不改动个人配置）'}" Foreground="#FFD700" FontSize="13" FontWeight="Bold"/>
          <TextBlock x:Name="RedPolicyNote"
           Foreground="#C8C8C8" FontSize="13" Margin="0,3,0,10" TextWrapping="Wrap" LineHeight="20"/>
          <TextBlock x:Name="RedSep2" Text="┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄" Foreground="#4A1C1C" FontSize="11" Margin="0,0,0,7" ClipToBounds="True"/>
          <TextBlock x:Name="RedSection2Title" TextWrapping="Wrap" FontSize="13" FontWeight="Bold"/>
          <TextBlock x:Name="RedSection2Note" FontSize="13" Margin="0,4,0,8" TextWrapping="Wrap" LineHeight="21"/>
          <WrapPanel Margin="0,2,0,8">
-          <Button x:Name="RedVisit" Style="{StaticResource EraBtn}" Content="[回访 / 更正 / 继续]" Padding="10,5" Margin="0,0,10,4" Background="#241610" Foreground="#FFD700"/>
-          <Button x:Name="RedFeedback" Style="{StaticResource EraBtn}" Content="[生成本地反馈]" Padding="10,5" Margin="0,0,0,4" Background="#241610" Foreground="#FFD700"/>
+          <Button x:Name="RedVisit" Style="{StaticResource EraBtn}" Content="{local:Loc '[回访 / 更正 / 继续]'}" Padding="10,5" Margin="0,0,10,4" Background="#241610" Foreground="#FFD700"/>
+          <Button x:Name="RedFeedback" Style="{StaticResource EraBtn}" Content="{local:Loc '[生成本地反馈]'}" Padding="10,5" Margin="0,0,0,4" Background="#241610" Foreground="#FFD700"/>
          </WrapPanel>
          <Border x:Name="RedStartModes" Visibility="Collapsed" Background="#1A0B0B" BorderBrush="#5C2626" BorderThickness="1" Padding="10,8" Margin="0,0,0,8">
           <StackPanel>
-           <TextBlock Text="■ 选择启动救援模式（可直接选保守救援或正常配置对照，无需进入后再切）" TextWrapping="Wrap" Foreground="#E8C878" FontSize="12.5" FontWeight="Bold"/>
-           <ComboBox x:Name="RedStartMode" AutomationProperties.Name="选择启动救援模式" MinWidth="260" Margin="0,6,0,0"/>
+           <TextBlock Text="{local:Loc '■ 选择启动救援模式（可直接选保守救援或正常配置对照，无需进入后再切）'}" TextWrapping="Wrap" Foreground="#E8C878" FontSize="12.5" FontWeight="Bold"/>
+           <ComboBox x:Name="RedStartMode" AutomationProperties.Name="{local:Loc '选择启动救援模式'}" MinWidth="260" Margin="0,6,0,0"/>
           </StackPanel>
          </Border>
          <Border x:Name="RedModes" Visibility="Collapsed" Background="#1A0B0B" BorderBrush="#5C2626" BorderThickness="1" Padding="10,8" Margin="0,0,0,8">
           <StackPanel>
-           <TextBlock x:Name="RedModesNote" Text="救援模式切换后当场生效，并继续暂停两项地形相关功能。保守救援会进一步停用高阶驾驶与悬挂辅助，仅保留基础物理与常用辅助。正常配置试用仅作临时对照，如需长期采用请先结束救援，再到恢复备份里恢复。" TextWrapping="Wrap" Foreground="#E8C878" FontSize="12.5" LineHeight="19"/>
+           <TextBlock x:Name="RedModesNote" Text="{local:Loc '救援模式切换后当场生效，并继续暂停两项地形相关功能。保守救援会进一步停用高阶驾驶与悬挂辅助，仅保留基础物理与常用辅助。正常配置试用仅作临时对照，如需长期采用请先结束救援，再到恢复备份里恢复。'}" TextWrapping="Wrap" Foreground="#E8C878" FontSize="12.5" LineHeight="19"/>
            <WrapPanel Margin="0,8,0,0" VerticalAlignment="Center">
-            <ComboBox x:Name="RedMode" AutomationProperties.Name="切换救援模式" MinWidth="235" Margin="0,0,10,0"/>
-            <Button x:Name="RedSwitch" Style="{StaticResource EraBtn}" Content="⟦ 确认切换 ⟧" Padding="10,5" Background="#2A1E0C" Foreground="#FFD700"/>
+            <ComboBox x:Name="RedMode" AutomationProperties.Name="{local:Loc '切换救援模式'}" MinWidth="235" Margin="0,0,10,0"/>
+            <Button x:Name="RedSwitch" Style="{StaticResource EraBtn}" Content="{local:Loc '⟦ 确认切换 ⟧'}" Padding="10,5" Background="#2A1E0C" Foreground="#FFD700"/>
            </WrapPanel>
           </StackPanel>
          </Border>
-         <CheckBox x:Name="RedDetail" AutomationProperties.Name="仅下一次启动增强联机诊断" Margin="0,2,0,8">
-          <TextBlock TextWrapping="Wrap" FontSize="12.5" LineHeight="19" Text="本轮仅下一次启动增强联机诊断（3 级高频明细）。会增加 CPU 和磁盘写入，可能更快达到 [110] 日志容量上限。1 小时内有效，触发一次后自动失效，退出游戏即结束。"/>
+         <CheckBox x:Name="RedDetail" AutomationProperties.Name="{local:Loc '仅下一次启动增强联机诊断'}" Margin="0,2,0,8">
+          <TextBlock TextWrapping="Wrap" FontSize="12.5" LineHeight="19" Text="{local:Loc '本轮仅下一次启动增强联机诊断（3 级高频明细）。会增加 CPU 和磁盘写入，可能更快达到 [110] 日志容量上限。1 小时内有效，触发一次后自动失效，退出游戏即结束。'}"/>
          </CheckBox>
          <DockPanel Margin="0,2,0,8">
-          <TextBlock x:Name="RedLinksLabel" DockPanel.Dock="Left" Text="▸ 快捷跳转：" Foreground="#988484" FontSize="12" VerticalAlignment="Center" Margin="0,0,6,0"/>
+          <TextBlock x:Name="RedLinksLabel" DockPanel.Dock="Left" Text="{local:Loc '▸ 快捷跳转：'}" Foreground="#988484" FontSize="12" VerticalAlignment="Center" Margin="0,0,6,0"/>
           <WrapPanel x:Name="RescueLinks"/>
          </DockPanel>
          <TextBlock x:Name="RedSep3" Text="┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄" Foreground="#4A1C1C" FontSize="11" Margin="0,4,0,10" ClipToBounds="True"/>
          <Button x:Name="RedConfirmBtn" Style="{StaticResource RedBtn}" local:RedMarqueeFrame.AllowScroll="True"
           Margin="0,0,0,8" MinWidth="320" HorizontalAlignment="Stretch"/>
          <Button x:Name="RedSkipSceneBtn" Style="{StaticResource EraBtn}" Visibility="Collapsed"
-          Content="▸ 跳过保存现场，直接进入救援（不备份当前日志快照，仍不改动个人配置）"
+          Content="{local:Loc '▸ 跳过保存现场，直接进入救援（不备份当前日志快照，仍不改动个人配置）'}"
           Foreground="#FAD975" Background="#261B0A" Padding="12,6" Margin="0,0,0,8" HorizontalAlignment="Stretch"/>
-         <DockPanel LastChildFill="False">
-          <WrapPanel DockPanel.Dock="Left" VerticalAlignment="Center">
-           <Button x:Name="RedCheckBtn" Style="{StaticResource EraBtn}" Content="[仅检查]" Foreground="#FFD700" Background="#241610" Padding="12,7" Margin="0,0,10,4"/>
-           <Button x:Name="RedSaveNewSceneBtn" Style="{StaticResource EraBtn}" Visibility="Collapsed" Content="[保存当前新现场]" Foreground="#73E2B8" Background="#122B29" Padding="12,7" Margin="0,0,10,4"/>
-           <Button x:Name="RedEndScene" Style="{StaticResource EraBtn}" Content="[结束保全并保留资料]" Foreground="#E8C878" Background="#1D1210" Padding="12,7" Margin="0,0,10,4"/>
-           <Button x:Name="RedGaps" Style="{StaticResource EraBtn}" Content="[保存缺项报告]" Foreground="#E8C878" Background="#1D1210" Padding="12,7" Margin="0,0,10,4"/>
+         <DockPanel>
+          <Button x:Name="RedCancelBtn" DockPanel.Dock="Right" VerticalAlignment="Top" Style="{StaticResource EraBtn}" Content="{local:Loc '⟦ 0 返回 ⟧'}" Foreground="#E0D0D0" Background="#2A1616" FontWeight="Bold" Padding="14,7" Margin="10,0,0,4"/>
+          <WrapPanel VerticalAlignment="Center">
+           <Button x:Name="RedCheckBtn" Style="{StaticResource EraBtn}" Content="{local:Loc '[仅检查]'}" Foreground="#FFD700" Background="#241610" Padding="12,7" Margin="0,0,10,4"/>
+           <Button x:Name="RedSaveNewSceneBtn" Style="{StaticResource EraBtn}" Visibility="Collapsed" Content="{local:Loc '[保存当前新现场]'}" Foreground="#73E2B8" Background="#122B29" Padding="12,7" Margin="0,0,10,4"/>
+           <Button x:Name="RedEndScene" Style="{StaticResource EraBtn}" Content="{local:Loc '[结束保全并保留资料]'}" Foreground="#E8C878" Background="#1D1210" Padding="12,7" Margin="0,0,10,4"/>
+           <Button x:Name="RedGaps" Style="{StaticResource EraBtn}" Content="{local:Loc '[保存缺项报告]'}" Foreground="#E8C878" Background="#1D1210" Padding="12,7" Margin="0,0,10,4"/>
           </WrapPanel>
-          <Button x:Name="RedCancelBtn" DockPanel.Dock="Right" Style="{StaticResource EraBtn}" Content="⟦ 0 返回 ⟧" Foreground="#E0D0D0" Background="#2A1616" FontWeight="Bold" Padding="14,7" Margin="0,0,0,4"/>
          </DockPanel>
         </StackPanel>
        </ScrollViewer>
@@ -2147,9 +2158,9 @@
      </Grid.RowDefinitions>
      <DockPanel Grid.Row="0" ClipToBounds="True">
       <TextBlock x:Name="DialogTopL" DockPanel.Dock="Left" Text="╔═ " Foreground="#A08230" FontSize="15"/>
-      <TextBlock x:Name="DialogTitle" DockPanel.Dock="Left" Text="◈ □ 提示 □ ◈" Foreground="#FFD700" FontSize="15" FontWeight="Bold"/>
+      <TextBlock x:Name="DialogTitle" DockPanel.Dock="Left" Text="{local:Loc '◈ □ 提示 □ ◈'}" Foreground="#FFD700" FontSize="15" FontWeight="Bold"/>
       <TextBlock x:Name="DialogTopR" DockPanel.Dock="Right" Text="╗" Foreground="#A08230" FontSize="15"/>
-      <TextBlock x:Name="DialogTopTag" DockPanel.Dock="Right" Text=" ⟦ 确认 ⟧ " Foreground="#FFD700" FontSize="12" VerticalAlignment="Center"/>
+      <TextBlock x:Name="DialogTopTag" DockPanel.Dock="Right" Text="{local:Loc ' ⟦ 确认 ⟧ '}" Foreground="#FFD700" FontSize="12" VerticalAlignment="Center"/>
       <TextBlock x:Name="DialogTopM" Text=" ════════════════════════════════════════════════════════════════════════════════════════════════" Foreground="#A08230" FontSize="15" ClipToBounds="True"/>
      </DockPanel>
      <Grid Grid.Row="1">
@@ -2263,16 +2274,16 @@
          <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="20,8,22,8">
           <StackPanel VerticalAlignment="Center" Margin="2,0,16,0">
            <Grid>
-            <TextBlock x:Name="BannerCn1Shadow" Text="终端" Foreground="#AA000000" FontSize="30" FontWeight="Bold" LineHeight="32">
+            <TextBlock x:Name="BannerCn1Shadow" Text="{local:Loc '终端'}" Foreground="#AA000000" FontSize="30" FontWeight="Bold" LineHeight="32">
              <TextBlock.RenderTransform><TranslateTransform X="2" Y="2"/></TextBlock.RenderTransform>
             </TextBlock>
-            <TextBlock x:Name="BannerCn1" Text="终端" Foreground="#F0FFF4" FontSize="30" FontWeight="Bold" LineHeight="32"/>
+            <TextBlock x:Name="BannerCn1" Text="{local:Loc '终端'}" Foreground="#F0FFF4" FontSize="30" FontWeight="Bold" LineHeight="32"/>
            </Grid>
            <Grid Margin="0,-2,0,0">
-            <TextBlock x:Name="BannerCn2Shadow" Text="就绪" Foreground="#AA000000" FontSize="30" FontWeight="Bold" LineHeight="32">
+            <TextBlock x:Name="BannerCn2Shadow" Text="{local:Loc '就绪'}" Foreground="#AA000000" FontSize="30" FontWeight="Bold" LineHeight="32">
              <TextBlock.RenderTransform><TranslateTransform X="2" Y="2"/></TextBlock.RenderTransform>
             </TextBlock>
-            <TextBlock x:Name="BannerCn2" Text="就绪" Foreground="#F0FFF4" FontSize="30" FontWeight="Bold" LineHeight="32"/>
+            <TextBlock x:Name="BannerCn2" Text="{local:Loc '就绪'}" Foreground="#F0FFF4" FontSize="30" FontWeight="Bold" LineHeight="32"/>
            </Grid>
           </StackPanel>
           <StackPanel VerticalAlignment="Center">

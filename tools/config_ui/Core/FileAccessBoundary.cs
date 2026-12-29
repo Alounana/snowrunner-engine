@@ -111,7 +111,7 @@ internal static class FileAccessBoundary
     internal static void NoLink(string path)
     {
         if (IsPathRedirectReparsePoint(path))
-            throw new IOException($"不处理链接或重定向路径 {path}");
+            throw new IOException(T("不处理链接或重定向路径 {0}", path));
     }
 
     /// <summary>
@@ -143,10 +143,10 @@ internal static class FileAccessBoundary
     /// </summary>
     internal static void PrepareDirectoryWithin(string dir, string? boundaryRoot = null)
     {
-        if (!Path.IsPathFullyQualified(dir)) throw new IOException("无法定位写入目录 " + dir);
+        if (!Path.IsPathFullyQualified(dir)) throw new IOException(T("无法定位写入目录 ") + dir);
         if (boundaryRoot != null)
         {
-            if (!Path.IsPathFullyQualified(boundaryRoot)) throw new IOException("无法定位边界目录 " + boundaryRoot);
+            if (!Path.IsPathFullyQualified(boundaryRoot)) throw new IOException(T("无法定位边界目录 ") + boundaryRoot);
             string normDir = NormalizeDir(dir);
             string normBound = NormalizeDir(boundaryRoot);
             bool withinBoundary = Names.Equals(normDir, normBound) ||
@@ -167,7 +167,7 @@ internal static class FileAccessBoundary
     {
         if (!GetFileInformationByHandle(file.SafeFileHandle, out var info) ||
             (info.Attributes & 0x10) != 0 || (info.IndexHi | info.IndexLo) == 0)
-            throw new IOException("无法确认目标文件句柄身份 " + file.Name);
+            throw new IOException(T("无法确认目标文件句柄身份 ") + file.Name);
     }
 
     internal static bool GetFileInfo(SafeFileHandle handle, out FileInfoByHandle info) =>
@@ -222,13 +222,13 @@ internal static class FileAccessBoundary
         internal bool IsKnown => Rid != uint.MaxValue;
         internal static IntegrityLevel FromRid(uint rid) => rid switch
         {
-            < 0x1000 => new(rid, "未受信任 (Untrusted)", $"S-1-16-{rid}"),
-            < 0x2000 => new(rid, "低完整性 (Low)", $"S-1-16-{rid}"),
-            < 0x3000 => new(rid, "中完整性 (Medium)", $"S-1-16-{rid}"),
-            < 0x4000 => new(rid, "高完整性 (High)", $"S-1-16-{rid}"),
-            _ => new(rid, "系统完整性 (System)", $"S-1-16-{rid}")
+            < 0x1000 => new(rid, T("未受信任 (Untrusted)"), $"S-1-16-{rid}"),
+            < 0x2000 => new(rid, T("低完整性 (Low)"), $"S-1-16-{rid}"),
+            < 0x3000 => new(rid, T("中完整性 (Medium)"), $"S-1-16-{rid}"),
+            < 0x4000 => new(rid, T("高完整性 (High)"), $"S-1-16-{rid}"),
+            _ => new(rid, T("系统完整性 (System)"), $"S-1-16-{rid}")
         };
-        internal static IntegrityLevel Unknown => new(uint.MaxValue, "未知", "");
+        internal static IntegrityLevel Unknown => new(uint.MaxValue, T("未知"), "");
     }
 
     internal static IntegrityLevel GetCurrentProcessIntegrityLevel()
@@ -328,8 +328,8 @@ internal static class FileAccessBoundary
             }
             catch { }
         }
-        if (string.IsNullOrEmpty(name)) name = "未知进程";
-        string selfTag = pid == Environment.ProcessId ? "，当前进程" : "";
+        if (string.IsNullOrEmpty(name)) name = T("未知进程");
+        string selfTag = pid == Environment.ProcessId ? T("，当前进程") : "";
         return $"{name} (PID {pid}{selfTag})";
     }
 
@@ -439,12 +439,12 @@ internal static class FileAccessBoundary
         IntegrityLevel? targetOverride = null,
         string[]? holdersOverride = null)
     {
-        var parts = new List<string> { $"阶段：{stage}", $"路径：{path}" };
+        var parts = new List<string> { T("阶段：{0}", stage), T("路径：{0}", path) };
         string[] holders = holdersOverride ?? FindFileLockHolders(path);
         if (holders.Length > 0)
-            parts.Add("实际占用进程：" + string.Join("、", holders));
+            parts.Add(T("实际占用进程：") + string.Join("、", holders));
         else if (win32Error is 5 or 32 or 33)
-            parts.Add("实际占用进程：未检测到其他进程占用");
+            parts.Add(T("实际占用进程：未检测到其他进程占用"));
 
         var proc = procOverride ?? GetCurrentProcessIntegrityLevel();
         var target = targetOverride ?? GetObjectIntegrityLevel(path);
@@ -457,11 +457,11 @@ internal static class FileAccessBoundary
                 {
                     var exeIl = GetObjectIntegrityLevel(Environment.ProcessPath);
                     if (exeIl.IsKnown && exeIl.Rid < 0x2000u)
-                        exeNote = $"（当前程序 {Environment.ProcessPath} 带有低完整性标签 {exeIl.Sid}）";
+                        exeNote = T("（当前程序 {0} 带有低完整性标签 {1}）", Environment.ProcessPath, exeIl.Sid);
                 }
             }
             catch { }
-            parts.Add($"原因：当前进程完整性级别 {proc.Name} ({proc.Sid}) 低于目标目录 {target.Name} ({target.Sid})，Windows MIC 阻止写入{exeNote}；请将发行包解压到非低完整性普通目录并在普通终端重试");
+            parts.Add(T("原因：当前进程完整性级别 {0} ({1}) 低于目标目录 {2} ({3})，Windows MIC 阻止写入{4}；请将发行包解压到非低完整性普通目录并在普通终端重试", proc.Name, proc.Sid, target.Name, target.Sid, exeNote));
         }
         else if (win32Error == 5)
         {
@@ -472,22 +472,22 @@ internal static class FileAccessBoundary
                 {
                     var attr = File.GetAttributes(path);
                     var flags = attr & (FileAttributes.ReadOnly | FileAttributes.Hidden | FileAttributes.System | FileAttributes.ReparsePoint);
-                    if (flags != 0) attrNote = $"，文件属性={flags}";
+                    if (flags != 0) attrNote = T("，文件属性={0}", flags);
                 }
             }
             catch { }
-            string ilNote = proc.IsKnown && target.IsKnown ? $"（进程={proc.Name}，目标={target.Name}）" : "";
-            parts.Add($"原因：拒绝访问（可能为权限不足、删除挂起或安全软件拦截{attrNote}）{ilNote}");
+            string ilNote = proc.IsKnown && target.IsKnown ? T("（进程={0}，目标={1}）", proc.Name, target.Name) : "";
+            parts.Add(T("原因：拒绝访问（可能为权限不足、删除挂起或安全软件拦截{0}）{1}", attrNote, ilNote));
         }
         else if (win32Error is 32 or 33)
         {
-            parts.Add("原因：文件正被占用或锁定");
+            parts.Add(T("原因：文件正被占用或锁定"));
         }
 
         if (win32Error != 0)
-            parts.Add(string.IsNullOrWhiteSpace(detail) ? $"错误：Win32={win32Error}" : $"错误：Win32={win32Error} · {detail}");
+            parts.Add(string.IsNullOrWhiteSpace(detail) ? T("错误：Win32={0}", win32Error) : T("错误：Win32={0} · {1}", win32Error, detail));
         else if (!string.IsNullOrWhiteSpace(detail))
-            parts.Add($"错误：{detail}");
+            parts.Add(T("错误：{0}", detail));
 
         return string.Join(" · ", parts);
     }

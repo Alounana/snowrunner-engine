@@ -449,7 +449,8 @@ void init_paths(void)
 
 void write_default_ini(void)
 {
-    if (!sr_ini_create_default(g_ini_path, g_default_ini, (DWORD)(sizeof(g_default_ini) - 1)))
+    if (!sr_ini_create_default_localized(g_ini_path, g_default_ini, (DWORD)(sizeof(g_default_ini) - 1),
+                                         g_default_ini_en, (DWORD)(sizeof(g_default_ini_en) - 1)))
         OutputDebugStringW(L"SR: cannot publish missing INI, using memory defaults");
 }
 

@@ -18,6 +18,12 @@ public partial class EraWindow
         RedMode.SelectionChanged += (_, _) => RedSwitch.IsEnabled = RedMode.SelectedItem != null;
         StopRescueRead.Click += (_, _) => coordinator.CancelRead(ReadDomain.Rescue);
         RescueGuideBtn.Click += (_, _) => coordinator.FireAndForget(ShowRescueGuideAsync);
+        RebuildRescueLinks();
+    }
+
+    void RebuildRescueLinks()
+    {
+        RescueLinks.Children.Clear();
         void Link(string label, Action action)
         {
             var button = new Button { Content = label, Style = (Style)Resources["EraBtn"],
@@ -41,13 +47,13 @@ public partial class EraWindow
             target.BringIntoView();
             target.Focus();
         }
-        Link("刷新救援状态", OpenRedModal);
-        Link("[25] 重载配置", () => { Config(); RequestReload(); });
-        Link("[26] 抓拍", () => { Config(); navIndex=0; ClearCmd(); RequestCapture(); });
-        Link("[27] 运行监测", () => { if (!Monitoring) { Config(); OpenMonitor(); } });
-        Link("[110] 黑匣子与日志", () => { Config(); navIndex = RecorderNavIndex; ClearCommonFilters(); ClearCmd(); ListScroll.ScrollToTop(); });
-        Link("环境诊断", () => Support(CheckPlugins));
-        Link("打包日志", () => Support(PackLogs));
+        Link(T("刷新救援状态"), OpenRedModal);
+        Link(T("[25] 重载配置"), () => { Config(); RequestReload(); });
+        Link(T("[26] 抓拍"), () => { Config(); navIndex=0; ClearCmd(); RequestCapture(); });
+        Link(T("[27] 运行监测"), () => { if (!Monitoring) { Config(); OpenMonitor(); } });
+        Link(T("[110] 黑匣子与日志"), () => { Config(); navIndex = RecorderNavIndex; ClearCommonFilters(); ClearCmd(); ListScroll.ScrollToTop(); });
+        Link(T("环境诊断"), () => Support(CheckPlugins));
+        Link(T("打包日志"), () => Support(PackLogs));
     }
 
     void ToggleDisableMaskAsync(uint bitMask, string label, bool? forceDisable = null) =>
@@ -58,10 +64,10 @@ public partial class EraWindow
         if (ActiveScope != null || coordinator.HasActiveWrite || requesting || !OverrideLocked) return;
         void Block(string reason)
         {
-            LogOp("救援", $"{label} 未切换 · " + reason, COrange);
-            ShowCmdEcho($"{label} 未切换 · " + reason, COrange, shake: true);
-            SetInfo($"{label} · 暂不可切换", "请先处理底层状态", reason,
-                "需先接入可用目录，且无救援记录冲突或未续办的中断步骤。");
+            LogOp(T("救援"), T("{0} 未切换 · ", label) + reason, COrange);
+            ShowCmdEcho(T("{0} 未切换 · ", label) + reason, COrange, shake: true);
+            SetInfo(T("{0} · 暂不可切换", label), T("请先处理底层状态"), reason,
+                T("需先接入可用目录，且无救援记录冲突或未续办的中断步骤。"));
         }
 
         var pending = workspace.ToggleDisableMaskAsync(bitMask, label, forceDisable);
@@ -77,8 +83,8 @@ public partial class EraWindow
         }
         if (outcome.Error != null)
         {
-            LogOp("救援", $"{label} 切换失败 · " + outcome.Error.Message, CRed);
-            ShowCmdEcho($"{label} 切换失败 · " + outcome.Error.Message, CRed, shake: true);
+            LogOp(T("救援"), T("{0} 切换失败 · ", label) + outcome.Error.Message, CRed);
+            ShowCmdEcho(T("{0} 切换失败 · ", label) + outcome.Error.Message, CRed, shake: true);
             Refresh();
             return;
         }
@@ -87,7 +93,7 @@ public partial class EraWindow
         string color = outcome.InMemory
             ? (outcome.ActiveAfter ? COrange : CGreen)
             : (outcome.ActiveAfter ? COrange : "#5CE8DC");
-        LogOp("救援", outcome.Message, color);
+        LogOp(T("救援"), outcome.Message, color);
         Refresh();
         ShowCmdEcho(outcome.Message, color);
     }
@@ -118,41 +124,41 @@ public partial class EraWindow
         string effectCol = conflict || interrupted ? "#FFB860" : (tokyo ? "#7DCFFF" : "#8CC8C4");
         string nextCol = "#FFD700";
 
-        string modeName = CautiousActive ? "保守救援"
-            : view?.Last?.Case.Policy == "normal" ? "正常配置试用"
-            : "标准救援";
+        string modeName = CautiousActive ? T("保守救援")
+            : view?.Last?.Case.Policy == "normal" ? T("正常配置试用")
+            : T("标准救援");
         string maskDesc = DescribeActiveDisableMask();
-        string actual = conflict ? "救援记录冲突"
-            : interrupted ? "救援切换中断"
+        string actual = conflict ? T("救援记录冲突")
+            : interrupted ? T("救援切换中断")
             : (!string.IsNullOrEmpty(verifiedToken) && verifiedToken == view?.Token && !string.IsNullOrEmpty(verifiedStatus))
                 ? verifiedStatus
-                : (maskDesc.Length > 0 ? $"{modeName}（临时关闭：{maskDesc}）" : modeName);
-        string effect = conflict || interrupted ? "待核对"
-            : EditingCopy ? "仅作用于副本"
-            : "当场生效";
-        string next = conflict ? "点 [666] 核对冲突"
-            : interrupted ? "点 [666] 续办中断步骤"
-            : EditingCopy ? "副本演练中，点 [666] 结束救援"
+                : (maskDesc.Length > 0 ? T("{0}（临时关闭：{1}）", modeName, maskDesc) : modeName);
+        string effect = conflict || interrupted ? T("待核对")
+            : EditingCopy ? T("仅作用于副本")
+            : T("当场生效");
+        string next = conflict ? T("点 [666] 核对冲突")
+            : interrupted ? T("点 [666] 续办中断步骤")
+            : EditingCopy ? T("副本演练中，点 [666] 结束救援")
             : (!CautiousActive && ActiveDisableMask == 0)
-                ? "进游戏观察异常；可在左栏切换保守救援或关闭分类，正常后点 [666] 解除救援"
-                : "进游戏观察异常；确认正常后点 [666] 解除救援并恢复个人配置";
+                ? T("进游戏观察异常；可在左栏切换保守救援或关闭分类，正常后点 [666] 解除救援")
+                : T("进游戏观察异常；确认正常后点 [666] 解除救援并恢复个人配置");
 
         RescueLine.Inlines.Clear();
         void AddSep() => RescueLine.Inlines.Add(new Run("  │  ") { Foreground = Ink(sepCol) });
-        RescueLine.Inlines.Add(new Run("当前生效 ") { Foreground = Ink(labelCol) });
+        RescueLine.Inlines.Add(new Run(T("当前生效 ")) { Foreground = Ink(labelCol) });
         RescueLine.Inlines.Add(new Run(actual) { Foreground = Ink(actualCol), FontWeight = FontWeights.SemiBold });
         AddSep();
-        RescueLine.Inlines.Add(new Run("生效方式 ") { Foreground = Ink(labelCol) });
+        RescueLine.Inlines.Add(new Run(T("生效方式 ")) { Foreground = Ink(labelCol) });
         RescueLine.Inlines.Add(new Run(effect) { Foreground = Ink(effectCol) });
         AddSep();
-        RescueLine.Inlines.Add(new Run("下一步 ") { Foreground = Ink(labelCol) });
+        RescueLine.Inlines.Add(new Run(T("下一步 ")) { Foreground = Ink(labelCol) });
         RescueLine.Inlines.Add(new Run(next) { Foreground = Ink(nextCol), FontWeight = FontWeights.SemiBold });
         RescueLine.Foreground = Ink(actualCol);
         RescueLine.ToolTip =
-            $"• 当前生效：{actual}（救援模式下的运行策略与临时关闭项）\n" +
-            $"• 生效方式：{effect}（救援模式与临时开关在游戏运行中当场生效，不改动个人配置）\n" +
-            $"• 下一步：{next}\n" +
-            "• 提示：点击右侧圆框「?」可查看完整救援操作指南。";
+            T("• 当前生效：{0}（救援模式下的运行策略与临时关闭项）\n", actual) +
+            T("• 生效方式：{0}（救援模式与临时开关在游戏运行中当场生效，不改动个人配置）\n", effect) +
+            T("• 下一步：{0}\n", next) +
+            T("• 提示：点击右侧圆框「?」可查看完整救援操作指南。");
         SyncHeaderLayout();
     }
 
@@ -162,31 +168,31 @@ public partial class EraWindow
         var view = rescueState;
         bool conflict = view is { Conflict.Length: > 0 };
         bool interrupted = view?.Interrupted == true;
-        string modeName = CautiousActive ? "保守救援"
-            : view?.Last?.Case.Policy == "normal" ? "正常配置试用"
-            : "标准救援";
+        string modeName = CautiousActive ? T("保守救援")
+            : view?.Last?.Case.Policy == "normal" ? T("正常配置试用")
+            : T("标准救援");
         string maskDesc = DescribeActiveDisableMask();
-        string actual = conflict ? "救援记录冲突"
-            : interrupted ? "救援切换中断"
-            : (maskDesc.Length > 0 ? $"{modeName}（临时关闭：{maskDesc}）" : modeName);
-        string effect = conflict || interrupted ? "待核对（请先打开 [666] 处理）"
-            : EditingCopy ? "仅作用于独立副本（不影响真实游戏）"
-            : "当场热重载生效（不改动你的个人配置文件）";
+        string actual = conflict ? T("救援记录冲突")
+            : interrupted ? T("救援切换中断")
+            : (maskDesc.Length > 0 ? T("{0}（临时关闭：{1}）", modeName, maskDesc) : modeName);
+        string effect = conflict || interrupted ? T("待核对（请先打开 [666] 处理）")
+            : EditingCopy ? T("仅作用于独立副本（不影响真实游戏）")
+            : T("当场热重载生效（不改动你的个人配置文件）");
 
         string guide =
-            "一、左上角三项状态说明\n" +
-            $"• 当前生效：{actual} —— 显示当前套用的救援方案，以及你临时关闭的模块或功能分类。\n" +
-            $"• 生效方式：{effect} —— 说明本次救援和临时开关的作用方式，你的个人 INI 保持原样。\n" +
-            "• 下一步：提示你现在应该做什么（例如回游戏复现排查、缩小范围，或解除救援）。\n\n" +
-            "二、救援模式操作指南（首次使用按顺序操作即可）\n" +
-            "1. 先回游戏观察：现在已按插件默认配置运行并暂停两项地形辅助，直接复现刚才遇到的问题，看异常是否消失。\n" +
-            "2. 切换保守救援：若问题仍在，点击左栏顶部的「保守功能配置」开关，可当场切换为保守救援（进一步停用高阶驾驶与悬挂辅助，仅保留基础物理与常用辅助）。\n" +
-            "3. 按功能分类排查：点击左栏 [101]～[107] 右侧的开关，可当场临时关闭或重新开启某一整类功能；点击 [100] 全部配置右侧的 [复] 可一键恢复全部临时关闭。\n" +
-            "4. 按模块排查：在 [000] 主界面点击「三个模块总开关（仅控制功能）」，救援模式下仅控制打开和关闭对应模块的所有功能，不会停用模块本身。\n" +
-            "5. 留存证据与反馈：问题复现时，可在 [000] 主界面点 [26] 立即抓拍保存黑匣子快照，或在 [666] 紧急救援页记录结果并生成本地反馈包。\n" +
-            "6. 结束救援：排查完成后，点击顶部或左栏 [666]，确认「结束救援 · 恢复个人设置」，即可当场恢复你原来的个人配置。";
+            T("一、左上角三项状态说明\n") +
+            T("• 当前生效：{0} —— 显示当前套用的救援方案，以及你临时关闭的模块或功能分类。\n", actual) +
+            T("• 生效方式：{0} —— 说明本次救援和临时开关的作用方式，你的个人 INI 保持原样。\n", effect) +
+            T("• 下一步：提示你现在应该做什么（例如回游戏复现排查、缩小范围，或解除救援）。\n\n") +
+            T("二、救援模式操作指南（首次使用按顺序操作即可）\n") +
+            T("1. 先回游戏观察：现在已按插件默认配置运行并暂停两项地形辅助，直接复现刚才遇到的问题，看异常是否消失。\n") +
+            T("2. 切换保守救援：若问题仍在，点击左栏顶部的「保守功能配置」开关，可当场切换为保守救援（进一步停用高阶驾驶与悬挂辅助，仅保留基础物理与常用辅助）。\n") +
+            T("3. 按功能分类排查：点击左栏 [101]～[107] 右侧的开关，可当场临时关闭或重新开启某一整类功能；点击 [100] 全部配置右侧的 [复] 可一键恢复全部临时关闭。\n") +
+            T("4. 按模块排查：在 [000] 主界面点击「三个模块总开关（仅控制功能）」，救援模式下仅控制打开和关闭对应模块的所有功能，不会停用模块本身。\n") +
+            T("5. 留存证据与反馈：问题复现时，可在 [000] 主界面点 [26] 立即抓拍保存黑匣子快照，或在 [666] 紧急救援页记录结果并生成本地反馈包。\n") +
+            T("6. 结束救援：排查完成后，点击顶部或左栏 [666]，确认「结束救援 · 恢复个人设置」，即可当场恢复你原来的个人配置。");
 
-        return ShowNoticeAsync("救援模式操作指南", guide, EraDialogTone.Confirm, okLabel: "我知道了", seal: "⟦ 操作指南 ⟧");
+        return ShowNoticeAsync(T("救援模式操作指南"), guide, EraDialogTone.Confirm, okLabel: T("我知道了"), seal: T("⟦ 操作指南 ⟧"));
     }
 
     void ToggleCautiousFromSidebar() => coordinator.FireAndForget(ToggleCautiousFromSidebarAsync);
@@ -196,10 +202,10 @@ public partial class EraWindow
         if (ActiveScope != null || coordinator.HasActiveWrite || requesting || !OverrideLocked) return;
         void Block(string reason)
         {
-            LogOp("救援", "保守功能配置未切换 · " + reason, COrange);
-            ShowCmdEcho("保守功能配置未切换 · " + reason, COrange, shake: true);
-            SetInfo("保守功能配置 · 暂不可切换", "请先处理底层状态", reason,
-                "需先接入可用目录，且无救援记录冲突或未续办的中断步骤。");
+            LogOp(T("救援"), T("保守功能配置未切换 · ") + reason, COrange);
+            ShowCmdEcho(T("保守功能配置未切换 · ") + reason, COrange, shake: true);
+            SetInfo(T("保守功能配置 · 暂不可切换"), T("请先处理底层状态"), reason,
+                T("需先接入可用目录，且无救援记录冲突或未续办的中断步骤。"));
         }
 
         var pending = workspace.ToggleCautiousAsync();
@@ -215,15 +221,15 @@ public partial class EraWindow
         }
         if (outcome.Error != null)
         {
-            LogOp("救援", "切换保守功能配置失败 · " + outcome.Error.Message, CRed);
-            ShowCmdEcho("切换保守功能配置失败 · " + outcome.Error.Message, CRed, shake: true);
+            LogOp(T("救援"), T("切换保守功能配置失败 · ") + outcome.Error.Message, CRed);
+            ShowCmdEcho(T("切换保守功能配置失败 · ") + outcome.Error.Message, CRed, shake: true);
             Refresh();
             return;
         }
         if (!outcome.Executed) return;
         lastView = null;
         string color = outcome.ActiveAfter ? "#5CE8DC" : CGreen;
-        LogOp("救援", outcome.Message, color);
+        LogOp(T("救援"), outcome.Message, color);
         Refresh();
         ShowCmdEcho(outcome.Message, color);
     }
@@ -269,7 +275,7 @@ public partial class EraWindow
     async Task<T> RescueWork<T>(string step, bool write, Func<CancellationToken, Task<T>> work,
         WriteOperationKind writeKind = WriteOperationKind.RescueWrite)
     {
-        if (coordinator.HasActiveWrite) throw new InvalidOperationException("请等待当前写入操作结束。");
+        if (coordinator.HasActiveWrite) throw new InvalidOperationException(L10n.T("请等待当前写入操作结束。"));
         IDisposable? lease;
         CancellationToken token;
         OperationCoordinator.ReadLease? readLease = null;
@@ -277,7 +283,7 @@ public partial class EraWindow
         if (write)
         {
             if (!coordinator.TryBeginWrite(writeKind, out var writeLease) || writeLease == null)
-                throw new InvalidOperationException("请等待当前写入操作结束。");
+                throw new InvalidOperationException(L10n.T("请等待当前写入操作结束。"));
             page = scenePage;
             lease = writeLease;
             token = coordinator.ShutdownToken;
@@ -285,13 +291,13 @@ public partial class EraWindow
         else
         {
             if (!coordinator.TryBeginRead(ReadDomain.Rescue, out readLease, rejectIfWriteActive: true, cancelPrevious: true) || readLease == null)
-                throw new InvalidOperationException("请等待当前操作结束。");
+                throw new InvalidOperationException(L10n.T("请等待当前操作结束。"));
             page = readLease.ScopeGeneration;
             lease = readLease;
             token = readLease.Token;
         }
 
-        RescueStep.Text = step + (write ? " · 正在写入，请等待完成，不能取消" : " · 可取消、滚动或继续操作");
+        RescueStep.Text = step + (write ? L10n.T(" · 正在写入，请等待完成，不能取消") : L10n.T(" · 可取消、滚动或继续操作"));
         StopRescueRead.Visibility = write ? Visibility.Collapsed : Visibility.Visible;
         RescueProgress.Visibility = Visibility.Visible;
         if (write) SetRescueWriteControlsEnabled(false);

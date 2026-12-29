@@ -23,9 +23,9 @@ public partial class EraWindow
     {
         var names = Fonts.SystemFontFamilies.SelectMany(f => f.FamilyNames.Values).ToHashSet(StringComparer.OrdinalIgnoreCase);
         if (names.Contains("Sarasa Mono SC") || names.Contains("等距更纱黑体 SC")) return "Sarasa Mono SC";
-        if (names.Contains("SimHei") || names.Contains("黑体")) return "SimHei（未装更纱）";
-        if (names.Contains("NSimSun") || names.Contains("新宋体")) return "NSimSun";
-        return "默认等宽";
+        if (names.Contains("SimHei") || names.Contains(T("黑体"))) return T("SimHei（未装更纱）");
+        if (names.Contains("NSimSun") || names.Contains(T("新宋体"))) return "NSimSun";
+        return T("默认等宽");
     }
 
     void FitColumns()
@@ -33,8 +33,11 @@ public partial class EraWindow
         double width = ActualWidth / scale;
         bool compact = width < 1080;
         DockPanel.SetDock(HeaderControls, width < 900 ? Dock.Bottom : Dock.Right);
-        InfoColumn.Width = new GridLength(compact ? 0 : 304);
+        NavColumn.Width = new GridLength(L10n.IsChinese ? 286 : 348);
+        InfoColumn.Width = new GridLength(compact ? 0 : (L10n.IsChinese ? 304 : 286));
         InfoRailCol.Width = compact ? new GridLength(0) : GridLength.Auto;
+        SettingsLeftCol.Width = new GridLength(L10n.IsChinese ? 284 : 428);
+        Diagnosis.Width = L10n.IsChinese ? 232 : 268;
         RecentResult.Visibility = compact ? Visibility.Visible : Visibility.Collapsed;
         SideInfo.Visibility = compact ? Visibility.Collapsed : Visibility.Visible;
         RailInnerR.Visibility = compact ? Visibility.Collapsed : Visibility.Visible;
@@ -73,21 +76,21 @@ public partial class EraWindow
         {
             MonitorModeBanner.Background = Ink("#1A1D22");
             MonitorModeBanner.BorderBrush = Ink("#545A66");
-            MonitorBannerLead.Text = "○ 未识别插件  ";
+            MonitorBannerLead.Text = T("○ 未识别插件  ");
             MonitorBannerLead.Foreground = Ink("#D4D8E0");
-            MonitorBannerBtn.Content = "⟦ ▸ 进入设置终端 ⟧";
+            MonitorBannerBtn.Content = T("⟦ ▸ 进入设置终端 ⟧");
             MonitorBannerBtn.Background = Ink("#3A2E0A");
             MonitorBannerBtn.Foreground = Ink("#FFE66D");
             MonitorBannerText.Foreground = Ink("#C4C8D0");
-            MonitorBannerText.Text = $"未检测到配套插件（{pluginMissingReason}），运行监测已暂停；请前往设置终端安装插件或指定游戏目录。";
+            MonitorBannerText.Text = T("未检测到配套插件（{0}），运行监测已暂停；请前往设置终端安装插件或指定游戏目录。", pluginMissingReason);
         }
         else if (ov)
         {
             MonitorModeBanner.Background = Ink("#320A0A");
             MonitorModeBanner.BorderBrush = Ink("#8E2C2C");
-            MonitorBannerLead.Text = "▲ 紧急救援  ";
+            MonitorBannerLead.Text = T("▲ 紧急救援  ");
             MonitorBannerLead.Foreground = Ink(CGold);
-            MonitorBannerBtn.Content = "⟦ 666 救援 ⟧";
+            MonitorBannerBtn.Content = T("⟦ 666 救援 ⟧");
             MonitorBannerBtn.Background = Ink("#521414");
             MonitorBannerBtn.Foreground = Ink(CGold);
             MonitorBannerText.Foreground = Ink("#F59898");
@@ -99,27 +102,27 @@ public partial class EraWindow
             bool previewing = pluginDetected && previewStandby;
             SettingsModeBanner.Background = Ink("#1A1D22");
             SettingsModeBanner.BorderBrush = Ink("#545A66");
-            SettingsBannerLead.Text = previewing ? "○ 未识别预览  " : "○ 未识别插件  ";
+            SettingsBannerLead.Text = previewing ? T("○ 未识别预览  ") : T("○ 未识别插件  ");
             SettingsBannerLead.Foreground = Ink("#D4D8E0");
-            SettingsBannerBtn.Content = previewing ? "⟦ ▸ 恢复正常态 ⟧" : "⟦ ▸ 选择目录 ⟧";
+            SettingsBannerBtn.Content = previewing ? T("⟦ ▸ 恢复正常态 ⟧") : T("⟦ ▸ 选择目录 ⟧");
             SettingsBannerBtn.Background = Ink(previewing ? "#183222" : "#3A2E0A");
             SettingsBannerBtn.Foreground = Ink(previewing ? "#88DC98" : "#FFE66D");
             SettingsBannerText.Foreground = Ink("#C4C8D0");
             SettingsBannerText.Text = previewing
-                ? "当前正预览未识别待启动态：所有设置终端操作仍按实机目录可用，可随时恢复正常态。"
-                : $"未检测到配套插件（{pluginMissingReason}）：可点右侧「选择目录」定位游戏或左侧「安装插件」，也可在底栏预览前端。";
+                ? T("当前正预览未识别待启动态：所有设置终端操作仍按实机目录可用，可随时恢复正常态。")
+                : T("未检测到配套插件（{0}）：可点右侧「选择目录」定位游戏或左侧「安装插件」，也可在底栏预览前端。", pluginMissingReason);
         }
         else if (ov)
         {
             SettingsModeBanner.Background = Ink("#320A0A");
             SettingsModeBanner.BorderBrush = Ink("#8E2C2C");
-            SettingsBannerLead.Text = "▲ 紧急救援  ";
+            SettingsBannerLead.Text = T("▲ 紧急救援  ");
             SettingsBannerLead.Foreground = Ink(CGold);
-            SettingsBannerBtn.Content = "⟦ 666 救援 ⟧";
+            SettingsBannerBtn.Content = T("⟦ 666 救援 ⟧");
             SettingsBannerBtn.Background = Ink("#521414");
             SettingsBannerBtn.Foreground = Ink(CGold);
             SettingsBannerText.Foreground = Ink("#F59898");
-            SettingsBannerText.Text = "救援模式进行中：可更新兼容程序，已拦截全新安装、卸载与配置导入/恢复；导出、备份、诊断与打包日志仍可使用（原 3 份 INI 未被改写）。";
+            SettingsBannerText.Text = T("救援模式进行中：可更新兼容程序，已拦截全新安装、卸载与配置导入/恢复；导出、备份、诊断与打包日志仍可使用（原 3 份 INI 未被改写）。");
         }
         LeftSidebar.Background = Ink(bg);
         SideInfo.Background = Ink(bg);
@@ -162,9 +165,9 @@ public partial class EraWindow
             tb.Inlines.Add(new Run(tail) { Foreground = Ink("#27324F") });
         }
 
-        SetDualHeader(NavHdrMain, geek, "┏━ ◈ 主控 ━━━━━━━━━━", "#7A7A7A", "┏━ ", "主控", " · CTRL ", "━━━━━━━━");
-        SetDualHeader(NavHdrCfg, geek, "┏━ ◈ 配置终端 ━━━━━━", "#7A7A7A", "┏━ ", "参数目录", " · TREE ", "━━━━");
-        SetDualHeader(NavHdrAct, geek, "┏━ ◈ 快捷指令 ━━━━━━", "#7A7A7A", "┏━ ", "快捷指令", " · OPS ", "━━━━━");
+        SetDualHeader(NavHdrMain, geek, T("┏━ ◈ 主控 ━━━━━━━━━━"), "#7A7A7A", "┏━ ", T("主控"), " · CTRL ", "━━━━━━━━");
+        SetDualHeader(NavHdrCfg, geek, T("┏━ ◈ 配置终端 ━━━━━━"), "#7A7A7A", "┏━ ", T("参数目录"), " · TREE ", "━━━━");
+        SetDualHeader(NavHdrAct, geek, T("┏━ ◈ 快捷指令 ━━━━━━"), "#7A7A7A", "┏━ ", T("快捷指令"), " · OPS ", "━━━━━");
         NavFootRule.Foreground = Ink(geek ? "#25304A" : "#2A2A2A");
         FontInfo.Foreground = Ink(geek ? "#6777A3" : "#787878");
 
@@ -174,8 +177,8 @@ public partial class EraWindow
         FilterRuleText.Foreground = Ink(geek ? "#25304A" : "#262626");
 
         // 右栏检视器与操作记录
-        SetDualHeader(InfoHeaderTitle, geek, "┏━ ◇ 当前焦点 ◇ ━━━━━━━━", "#8E8E8E", "┏━ ", "当前焦点", " · INSPECT ", "━━");
-        SetDualHeader(LogHeaderTitle, geek, "┏━ ◇ 操作记录 ◇ ━━━━━━", "#8E8E8E", ">>— ", "操作记录", " · LOG ", "━━━━");
+        SetDualHeader(InfoHeaderTitle, geek, T("┏━ ◇ 当前焦点 ◇ ━━━━━━━━"), "#8E8E8E", "┏━ ", T("当前焦点"), " · INSPECT ", "━━");
+        SetDualHeader(LogHeaderTitle, geek, T("┏━ ◇ 操作记录 ◇ ━━━━━━"), "#8E8E8E", ">>— ", L10n.IsChinese ? T("操作记录") : "LOG", L10n.IsChinese ? " · LOG " : " ", "━━━━");
         InfoTitle.Foreground = Ink(geek ? "#FAD975" : CGold);
         InfoMeta.Foreground = Ink(geek ? "#CBA6F7" : "#8098E0");
         InfoBody.Foreground = Ink(geek ? "#C4D0F2" : "#C4C4C4");
@@ -213,21 +216,21 @@ public partial class EraWindow
         {
             OverrideBanner.Background = Ink("#1A1D22");
             OverrideBanner.BorderBrush = Ink("#545A66");
-            OverrideBannerLead.Text = "○ 未识别  ";
+            OverrideBannerLead.Text = T("○ 未识别  ");
             OverrideBannerLead.Foreground = Ink("#D4D8E0");
-            BannerRestoreBtn.Content = "⟦ ▸ 进入设置终端 ⟧";
+            BannerRestoreBtn.Content = T("⟦ ▸ 进入设置终端 ⟧");
             BannerRestoreBtn.Background = Ink("#3A2E0A");
             BannerRestoreBtn.Foreground = Ink("#FFE66D");
             OverrideBannerText.Foreground = Ink("#C4C8D0");
-            OverrideBannerText.Text = $"※ 未识别到插件（{pluginMissingReason}）：配置终端已进入灰色待启动锁定态，选择配置键暂不可操作，请点击右上角「设置终端」安装插件或指定游戏目录  ───  [STANDBY · PLUGIN NOT DETECTED]  ※";
+            OverrideBannerText.Text = T("※ 未识别到插件（{0}）：配置终端已进入灰色待启动锁定态，选择配置键暂不可操作，请点击右上角「设置终端」安装插件或指定游戏目录  ───  [STANDBY · PLUGIN NOT DETECTED]  ※", pluginMissingReason);
         }
         else if (ov)
         {
             OverrideBanner.Background = Ink("#320A0A");
             OverrideBanner.BorderBrush = Ink("#8E2C2C");
-            OverrideBannerLead.Text = "▲ 覆盖锁定  ";
+            OverrideBannerLead.Text = T("▲ 覆盖锁定  ");
             OverrideBannerLead.Foreground = Ink(CGold);
-            BannerRestoreBtn.Content = "⟦ 666 救援 ⟧";
+            BannerRestoreBtn.Content = T("⟦ 666 救援 ⟧");
             BannerRestoreBtn.Background = Ink("#521414");
             BannerRestoreBtn.Foreground = Ink(CGold);
             OverrideBannerText.Foreground = Ink("#F59898");
@@ -235,11 +238,11 @@ public partial class EraWindow
         }
 
         bool allDefault = IsAllDefaultConfig;
-        string badgeTarget = EditingCopy ? "⟦ 独立配置副本 ⟧" : sb ? "⟦ ○ 未识别 · 待启动 ⟧"
-            : ov ? "⟦ ▲ 覆盖锁 · 强制默认 ⟧"
-            : PreviewWithoutPlugin ? "⟦ 预览 · 未装插件 ⟧"
-            : allDefault ? "⟦ 标准 · 默认配置单 ⟧"
-            : "⟦ 自定义 · 玩家配置单 ⟧";
+        string badgeTarget = EditingCopy ? T("⟦ 独立配置副本 ⟧") : sb ? T("⟦ ○ 未识别 · 待启动 ⟧")
+            : ov ? T("⟦ ▲ 覆盖锁 · 强制默认 ⟧")
+            : PreviewWithoutPlugin ? T("⟦ 预览 · 未装插件 ⟧")
+            : allDefault ? T("⟦ 标准 · 默认配置单 ⟧")
+            : T("⟦ 自定义 · 玩家配置单 ⟧");
         if (lastModeBadge != badgeTarget)
         {
             lastModeBadge = badgeTarget;

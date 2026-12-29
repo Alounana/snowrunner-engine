@@ -92,6 +92,11 @@ static inline void sr_ini_note_value(const char *k, unsigned int kn, const char 
     if (kn && vn) *(int *)ctx = 1;
 }
 
+static inline int sr_ini_prefer_english(void)
+{
+    return PRIMARYLANGID(GetUserDefaultUILanguage()) != LANG_CHINESE;
+}
+
 /* Publish complete defaults only. MoveFile never replaces a competing writer. */
 static inline int sr_ini_create_default(const WCHAR *path, const char *bytes, DWORD size)
 {
@@ -120,6 +125,13 @@ static inline int sr_ini_create_default(const WCHAR *path, const char *bytes, DW
     if (ok && MoveFileW(tmp, path)) return 1;
     DeleteFileW(tmp);
     return 0;
+}
+
+static inline int sr_ini_create_default_localized(const WCHAR *path, const char *zh_bytes, DWORD zh_size,
+                                                  const char *en_bytes, DWORD en_size)
+{
+    if (en_bytes && en_size && sr_ini_prefer_english()) return sr_ini_create_default(path, en_bytes, en_size);
+    return sr_ini_create_default(path, zh_bytes, zh_size);
 }
 
 static inline char *sr_ini_read_snapshot(const WCHAR *path, DWORD *length, int hot, int *missing)

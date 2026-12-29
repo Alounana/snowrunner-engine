@@ -1,0 +1,104 @@
+{
+  "240Hz": {
+    "header": [
+      "; ============================================================================",
+      ";  SnowRunner SR_Engine — 240Hz Variable-Rate Physics Module (v2.2.0)",
+      "; ============================================================================",
+      ";  [Quick Guide / Calibration & Hot Reload]",
+      ";  0. Architecture: Hosted by the unified SR_Engine.asi microkernel (serial",
+      ";     orchestration with SR_Tweaks & SR_Coop, zero hook-address conflicts).",
+      ";  1. Convention: 1 = On, 0 = Off. Physics multipliers are calibrated to",
+      ";     [1.00 = vanilla 60Hz 1x].",
+      ";  2. Changing PhysicsHz (60/120/180/240/300/360) automatically rescales all",
+      ";     groups to preserve consistent handling baseline.",
+      ";  3. Hot Reload & A/B Hotkeys (active when the game window is focused):",
+      ";     * [Live]          : Auto-applies within ~0.2s on save when HotReload=1;",
+      ";                         Ctrl+F9 reloads 240Hz.ini + SR_Tweaks.ini + SR_Coop.ini;",
+      ";                         Ctrl+F10 toggles 240Hz A/B (vanilla 60Hz vs current);",
+      ";                         Ctrl+F11 toggles SR_Tweaks A/B; Ctrl+F8 toggles SR_Coop A/B;",
+      ";                         Ctrl+F12 captures a manual black-box snapshot to SR_Logs\\latest\\anomalies\\.",
+      ";     * [Respawn/Map]   : Read on truck init; respawn truck or switch map to apply.",
+      ";     * [Restart Game]  : Startup log-rotation settings require a game restart.",
+      ";  4. Deleting this file regenerates a clean default INI on next game launch.",
+      ";     Out-of-range values are ignored safely.",
+      ";  5. Keep comments on their own lines (starting with ; or #). Do NOT append",
+      ";     inline comments after Key=Value.",
+      "; ============================================================================"
+    ],
+    "sections": {
+      "Enabled": "1. General & Core Physics",
+      "Drive": "2. Power, Throttle & Gearbox",
+      "Suspension": "3. Suspension, Frame & Body",
+      "ContactFriction": "4. Traction & Braking",
+      "Water": "5A. Water & Mud — Truck Body, Trailers & Cargo (1.00 = vanilla 60Hz)",
+      "WheelSubstance": "5B. Water & Mud — Wheel Rigid Bodies (independent multipliers)",
+      "Winch": "6. Winch, Hydraulics, Breakables & Substep Fixes"
+    }
+  },
+  "SR_Tweaks": {
+    "header": [
+      "; ============================================================================",
+      ";  SnowRunner SR_Engine — SR_Tweaks Gameplay & Physics Module (v1.18.0)",
+      "; ============================================================================",
+      ";  1. 1 = On, 0 = Off. Changes hot-reload automatically on save (or press",
+      ";     Ctrl+F9 / click 'Reload Config Now' in SRConfig when HotReload=0).",
+      ";     * Ctrl+F9  : Reload 240Hz.ini + SR_Tweaks.ini + SR_Coop.ini in sequence",
+      ";     * Ctrl+F11 : Toggle SR_Tweaks on/off live for A/B comparison",
+      ";     * Ctrl+F10 : Toggle 240Hz on/off live",
+      ";     * Ctrl+F12 : Capture manual black-box snapshot to SR_Logs\\latest\\anomalies\\",
+      ";  2. Hosted by SR_Engine.asi alongside 240Hz and SR_Coop with zero conflicts.",
+      ";  3. Deleting this file regenerates defaults on next game launch.",
+      ";  4. Out-of-range numeric values are ignored and fall back to defaults.",
+      ";  5. Put comments on separate lines only; never append ; comments after Key=Value.",
+      "; ============================================================================"
+    ],
+    "sections": {
+      "Enabled": "0. Module Master, Logging & Hotkeys",
+      "AutoDownshiftFix": "1. Gearbox & Tire Radius Compensation",
+      "Damage": "2. Damage, Fuel, Water Paddling, Entry & Impact Cushioning",
+      "WaterPaddle": "2A. Water Paddling & Scout Auto-Float",
+      "RecoverKeepCargo": "3. Recovery Cargo Retention & Rollover Angles",
+      "CraneLift": "4. Constant-Force Crane Lift",
+      "QuickWinchSmart": "5. Smart Quick-Winch Target Selection",
+      "RealDiffLock": "6. Real Mechanical Diff Lock Overhaul",
+      "RealAWD": "7. Real AWD Drivetrain",
+      "AutoAWD": "8. Smart On-Demand Auto-AWD",
+      "CameraSpringArm": "9. Third-Person Camera Spring Arm & Cockpit Fix",
+      "EngineBrake": "10. Heavy-Truck Drivetrain (Engine Brake / Smart Shift / Torque Converter)",
+      "TowAssist": "11. Towed-Truck AI Assist, Winch Tolerance & Debris Fix",
+      "ChassisPushFix": "12. Chassis Push Share, Road Load & Low-Range Governor",
+      "WheelDigFpsFix": "13. Wheel Mud-Dig FPS Decoupling",
+      "TireProgressive": "14. Progressive Tire Wall Support & Bridge Seam Smoothing",
+      "StaticSurfaceFix": "15. Static Surface Friction/Bounce, Asphalt Support & Highway Friction",
+      "SuspDynamic": "16. Dynamic Suspension, Visco Frame, Skyhook & Level Assist",
+      "SteerControl": "17. Speed-Sensitive Steering & Cornering Slip",
+      "TerrainFlow": "18. Bump Roll-Over Assist (TerrainFlow)",
+      "ChassisSkid": "19. Chassis Skid Protection & Dirt-Slope Assists",
+      "MudThrustDirFix": "20. Modded Wide/Soft Tire Mud Thrust Fix (Special Case)",
+      "PhysicsSleepDelay": "21. Physics Sleep Delay & Wake Radius"
+    }
+  },
+  "SR_Coop": {
+    "header": [
+      "; ============================================================================",
+      ";  SnowRunner SR_Engine — SR_Coop Netcode & Sync Module (v1.0.0)",
+      "; ============================================================================",
+      ";  1. 1 = On, 0 = Off. Changes hot-reload automatically on save (or press",
+      ";     Ctrl+F9 / click 'Reload Config Now' in SRConfig when HotReload=0).",
+      ";     * Ctrl+F8  : Toggle SR_Coop on/off live for A/B comparison",
+      ";     * Ctrl+F9  : Reload 240Hz.ini + SR_Tweaks.ini + SR_Coop.ini",
+      ";     * Ctrl+F12 : Capture manual black-box snapshot to SR_Logs\\latest\\anomalies\\",
+      ";  2. Hosted by SR_Engine.asi with serial orchestration and zero conflicts.",
+      ";  3. Deleting this file regenerates defaults on next game launch.",
+      ";  4. Out-of-range numeric values are ignored and fall back to defaults.",
+      ";  5. Put comments on separate lines only; never append ; comments after Key=Value.",
+      "; ============================================================================"
+    ],
+    "sections": {
+      "Enabled": "0. Module Master, Logging & Hotkeys",
+      "CoopNetFix": "1. Co-op Netcode & High-FPS Packet Rate Fixes",
+      "CoopSyncFix": "2. Remote Truck Sync & Interpolation Fixes",
+      "CoopDiag": "3. Read-Only Co-op Diagnostics & Black-Box Recorder"
+    }
+  }
+}

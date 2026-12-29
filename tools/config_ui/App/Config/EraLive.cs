@@ -28,9 +28,9 @@ public partial class EraWindow
     }
 
     async Task<bool> AllowDiscardAsync() => !Live || !draft.Changes.Any() ||
-        await ConfirmAsync("放弃尚未保存的修改？",
-            "当前修改尚未保存。\n\n继续将放弃这些未保存改动；取消后可按 [903] 备份并保存当前配置。",
-            EraDialogTone.Warning, "放弃修改", "返回保存", "⟦ 未保存 ⟧");
+        await ConfirmAsync(T("放弃尚未保存的修改？"),
+            T("当前修改尚未保存。\n\n继续将放弃这些未保存改动；取消后可按 [903] 备份并保存当前配置。"),
+            EraDialogTone.Warning, T("放弃修改"), T("返回保存"), T("⟦ 未保存 ⟧"));
 
     async Task ConfirmCloseAsync()
     {
@@ -59,7 +59,7 @@ public partial class EraWindow
         }
         if (!value.Available || !value.F.CanWriteRaw(n))
         {
-            LogOp("只读", value.F.Key + " · " + (value.Lock ?? "无效数值"), COrange);
+            LogOp(T("只读"), value.F.Key + " · " + (value.Lock ?? T("无效数值")), COrange);
             return false;
         }
         if (n == 1 && (value.Current != n || (value.CanAppend && !value.Append))) ClearBulkPausedForEdit([value]);
@@ -104,7 +104,7 @@ public partial class EraWindow
         ExternalChangeBanner.BorderBrush = Ink(p.Accent);
         ExternalChangePill.Background = Ink(p.PillBg);
         ExternalChangePill.BorderBrush = Ink(p.Border);
-        ExternalChangeBadge.Text = count > 0 ? "⟦ 外部变更 · 留草稿 ⟧" : "⟦ 外部变更 ⟧";
+        ExternalChangeBadge.Text = count > 0 ? T("⟦ 外部变更 · 留草稿 ⟧") : T("⟦ 外部变更 ⟧");
         ExternalChangeBadge.Foreground = Ink(p.Accent);
         ExternalChangeText.Foreground = Ink(p.BodyFg);
         ExternalMergeBtn.Background = Ink(sb ? "#222832" : ov ? "#341612" : tokyo ? "#142B34" : "#143038");
@@ -112,8 +112,8 @@ public partial class EraWindow
         ExternalDismissBtn.Foreground = Ink(sb ? "#9096A2" : ov ? "#C49090" : tokyo ? "#8FA0CC" : "#94A8B2");
 
         ExternalChangeText.Text = count > 0
-            ? $"磁盘配置已更新（{session.ExternalChangeSummary}），已保留 {count} 项未保存草稿，仍可继续编辑或点右侧合并。"
-            : $"磁盘配置已更新（{session.ExternalChangeSummary}），可点右侧重读最新配置。";
+            ? T("磁盘配置已更新（{0}），已保留 {1} 项未保存草稿，仍可继续编辑或点右侧合并。", session.ExternalChangeSummary, count)
+            : T("磁盘配置已更新（{0}），可点右侧重读最新配置。", session.ExternalChangeSummary);
     }
 
     async Task SyncExternalConfigChangesAsync()
@@ -144,8 +144,8 @@ public partial class EraWindow
                 SetPluginDetected(true);
             }
             Refresh();
-            LogOp("同步", $"检测到磁盘配置变更（{filesText}），已自动刷新", "#70C8C8");
-            ShowCmdEcho($"[外部同步] 磁盘配置已更新（{filesText}），已自动刷新当前展示。", "#70C8C8");
+            LogOp(T("同步"), T("检测到磁盘配置变更（{0}），已自动刷新", filesText), "#70C8C8");
+            ShowCmdEcho(T("[外部同步] 磁盘配置已更新（{0}），已自动刷新当前展示。", filesText), "#70C8C8");
             return;
         }
 
@@ -155,8 +155,8 @@ public partial class EraWindow
             if (outcome.IsNewNotification)
             {
                 string filesText = string.Join("、", outcome.ChangedFiles);
-                LogOp("外部变更", $"磁盘配置已更新（{filesText}），已保留未保存草稿，可点顶部「重读并保留草稿」合并", COrange);
-                ShowCmdEcho($"[外部变更] {filesText} 已在磁盘更新，已保留草稿；可点顶部「重读并保留草稿」。", COrange);
+                LogOp(T("外部变更"), T("磁盘配置已更新（{0}），已保留未保存草稿，可点顶部「重读并保留草稿」合并", filesText), COrange);
+                ShowCmdEcho(T("[外部变更] {0} 已在磁盘更新，已保留草稿；可点顶部「重读并保留草稿」。", filesText), COrange);
             }
         }
     }
@@ -168,16 +168,16 @@ public partial class EraWindow
         if (stopped || !outcome.Executed || outcome.Stale) return;
         if (outcome.Error != null || outcome.FreshDraft == null)
         {
-            await ShowNoticeAsync("重读磁盘配置失败", outcome.Error ?? "无法读取磁盘最新配置。", EraDialogTone.Warning);
+            await ShowNoticeAsync(T("重读磁盘配置失败"), outcome.Error ?? T("无法读取磁盘最新配置。"), EraDialogTone.Warning);
             return;
         }
 
         var conflicts = outcome.Conflicts ?? [];
         if (conflicts.Count > 0)
         {
-            string summary = "以下改动与磁盘最新配置冲突，重读后将采用磁盘值：\n" + string.Join("\n", conflicts);
-            if (!await ConfirmAsync("合并外部磁盘变更", summary, EraDialogTone.Warning,
-                "重读并保留无冲突改动", "保留原草稿", "⟦ 外部变更 ⟧"))
+            string summary = T("以下改动与磁盘最新配置冲突，重读后将采用磁盘值：\n") + string.Join("\n", conflicts);
+            if (!await ConfirmAsync(T("合并外部磁盘变更"), summary, EraDialogTone.Warning,
+                T("重读并保留无冲突改动"), T("保留原草稿"), T("⟦ 外部变更 ⟧")))
                 return;
         }
 
@@ -187,10 +187,10 @@ public partial class EraWindow
         session.ApplyTrialPreview(outcome.Trial);
         Refresh();
         string msg = conflicts.Count == 0
-            ? $"已重读磁盘配置，并保留全部 {kept} 项未保存草稿"
-            : $"已重读磁盘配置，保留 {kept} 项无冲突草稿（跳过 {conflicts.Count} 项冲突）";
-        LogOp("合并", msg, CGreen);
-        ShowCmdEcho("[合并完成] " + msg, CGreen);
+            ? T("已重读磁盘配置，并保留全部 {0} 项未保存草稿", kept)
+            : T("已重读磁盘配置，保留 {0} 项无冲突草稿（跳过 {1} 项冲突）", kept, conflicts.Count);
+        LogOp(T("合并"), msg, CGreen);
+        ShowCmdEcho(T("[合并完成] ") + msg, CGreen);
     }
 
     async Task ReloadLiveConflictAsync(string error)
@@ -199,15 +199,15 @@ public partial class EraWindow
         if (stopped || !outcome.Executed || outcome.Stale) return;
         if (outcome.Error != null || outcome.FreshDraft == null)
         {
-            await ShowNoticeAsync("保存冲突", error + "\n\n重读失败：" + outcome.Error, EraDialogTone.Warning);
+            await ShowNoticeAsync(T("保存冲突"), error + T("\n\n重读失败：") + outcome.Error, EraDialogTone.Warning);
             return;
         }
         var conflicts = outcome.Conflicts ?? [];
         string summary = conflicts.Count == 0
-            ? "所有未保存草稿均与磁盘新改动无冲突，可全部保留。"
-            : "以下冲突项无法保留：\n" + string.Join("\n", conflicts);
-        if (!await ConfirmAsync("配置已被外部修改", error + "\n\n" + summary, EraDialogTone.Warning,
-            "重读并保留无冲突改动", "保留原草稿", "⟦ 保存冲突 ⟧")) return;
+            ? T("所有未保存草稿均与磁盘新改动无冲突，可全部保留。")
+            : T("以下冲突项无法保留：\n") + string.Join("\n", conflicts);
+        if (!await ConfirmAsync(T("配置已被外部修改"), error + "\n\n" + summary, EraDialogTone.Warning,
+            T("重读并保留无冲突改动"), T("保留原草稿"), T("⟦ 保存冲突 ⟧"))) return;
         BindDraft(outcome.FreshDraft, outcome.Rescue?.Locked == true);
         rescueState = outcome.Rescue;
         session.ApplyTrialPreview(outcome.Trial);
@@ -219,9 +219,9 @@ public partial class EraWindow
         if (outcome.Status == LiveLoadStatus.Withdrawn && outcome.Draft != null)
         {
             BindDraft(outcome.Draft);
-            session.EngineNotice = outcome.Message ?? "当前引擎已撤回：仍可编辑并保存个人 INI，恢复引擎后生效。";
+            session.EngineNotice = outcome.Message ?? T("当前引擎已撤回：仍可编辑并保存个人 INI，恢复引擎后生效。");
             SetPluginDetected(true);
-            LogOp("读取", "引擎已撤回 · 个人 INI 仍可编辑保存，恢复引擎后生效", COrange, outcome.LayoutDescription);
+            LogOp(T("读取"), T("引擎已撤回 · 个人 INI 仍可编辑保存，恢复引擎后生效"), COrange, outcome.LayoutDescription);
             return;
         }
         if (outcome.Status == LiveLoadStatus.Loaded && outcome.Draft != null)
@@ -232,9 +232,9 @@ public partial class EraWindow
             session.EngineNotice = outcome.Draft.Version?.VersionNotice;
             SetPluginDetected(true);
             string note = !string.IsNullOrEmpty(session.EngineNotice)
-                ? $"配置已载入（{session.EngineNotice}）"
-                : $"游戏配置已载入 · {outcome.LockedCount} 项只读 · [903] 保存";
-            LogOp("读取", note, string.IsNullOrEmpty(session.EngineNotice) ? CGreen : COrange,
+                ? T("配置已载入（{0}）", session.EngineNotice)
+                : T("游戏配置已载入 · {0} 项只读 · [903] 保存", outcome.LockedCount);
+            LogOp(T("读取"), note, string.IsNullOrEmpty(session.EngineNotice) ? CGreen : COrange,
                 outcome.Bin + "\n" + outcome.LayoutDescription);
             return;
         }
@@ -242,7 +242,7 @@ public partial class EraWindow
         {
             BindDraft(new Draft());
             SetPluginDetected(false, outcome.Message);
-            LogOp("未接入", outcome.Message ?? "未能读取目录", COrange);
+            LogOp(T("未接入"), outcome.Message ?? T("未能读取目录"), COrange);
         }
     }
 
@@ -264,17 +264,17 @@ public partial class EraWindow
 
     void DoDefaults()
     {
-        if (ConfigLocked) { DenyEdit(null, "恢复默认配置"); return; }
+        if (ConfigLocked) { DenyEdit(null, T("恢复默认配置")); return; }
         bool pushedBulk = ClearAllBulkPausedForDefaults();
         int changed = draft.RestoreDefaults();
         if (changed == 0 && pushedBulk) RollbackLastBulkPausedHistory();
         if (changed > 0) PlayScreenSweep("rewind");
         int skipped = draft.Values.Values.Count(v => !v.Available || !v.F.CanWriteRaw(v.F.Default));
-        string message = changed == 0 ? "可编辑项已是默认值" : $"已恢复 {changed} 项默认值";
-        if (skipped > 0) message += $" · 跳过 {skipped} 项只读设置";
+        string message = changed == 0 ? T("可编辑项已是默认值") : T("已恢复 {0} 项默认值", changed);
+        if (skipped > 0) message += T(" · 跳过 {0} 项只读设置", skipped);
         string hint = Live
-            ? (OverrideLocked ? "当前处于 [666] 救援模式：按 [903] 保存后写入个人 INI，将于解除救援后生效。" : "按 [901] 可整组撤销，按 [903] 保存后才会写入当前配置。")
-            : "仅预览，不写入游戏。";
+            ? (OverrideLocked ? T("当前处于 [666] 救援模式：按 [903] 保存后写入个人 INI，将于解除救援后生效。") : T("按 [901] 可整组撤销，按 [903] 保存后才会写入当前配置。"))
+            : T("仅预览，不写入游戏。");
         LogOp("默认", message, CGold, hint);
         Refresh();
         ShowCmdEcho(message + " · " + hint, CGold);
@@ -287,7 +287,7 @@ public partial class EraWindow
         if (DialogOverlay.IsVisible || coordinator.HasActiveWrite) return;
         if (ConfigLocked || !Live || draft.Version == null)
         {
-            LogOp("只读", "请先定位游戏目录或配置副本。", COrange);
+            LogOp(T("只读"), T("请先定位游戏目录或配置副本。"), COrange);
             return;
         }
         if (!coordinator.TryBeginWrite(WriteOperationKind.SaveConfig, out var lease) || lease == null) return;
@@ -304,8 +304,8 @@ public partial class EraWindow
                     foreach (var (name, location) in preview.Ini)
                     {
                         if (location.Copies.Length != 0 || PluginTools.LayoutItem(Path.Combine(plan.Root, location.Relative), false)) continue;
-                        if (!await ConfirmAsync("创建 " + name + "？", location.Relative +
-                            "\n将使用工具内嵌默认值。无法恢复丢失的个人值。", EraDialogTone.Warning, "创建", "跳过", "⟦ 新建配置 ⟧")) continue;
+                        if (!await ConfirmAsync(T("创建 ") + name + "？", location.Relative +
+                            T("\n将使用工具内嵌默认值。无法恢复丢失的个人值。"), EraDialogTone.Warning, T("创建"), T("跳过"), T("⟦ 新建配置 ⟧"))) continue;
                         var activeCopy = copy;
                         await Task.Run(() => (activeCopy?.Store() ?? new SaveStore(plan.Root)).CreateDefault(preview, name));
                         created = true;
@@ -324,7 +324,7 @@ public partial class EraWindow
                             if (lease.IsCurrent) Refresh();
                         }
                     }
-                    LogOp("保存", created ? "已创建所选默认配置" : "没有待保存的修改。", CGray);
+                    LogOp(T("保存"), created ? T("已创建所选默认配置") : T("没有待保存的修改。"), CGray);
                     return;
                 }
                 if (!await ConfirmSaveAsync(plan, changes)) return;
@@ -347,18 +347,18 @@ public partial class EraWindow
                     }
                     catch (Exception error)
                     {
-                        await ShowNoticeAsync("副本已保存，重读失败", saved + "\n" + error.Message, EraDialogTone.Warning);
+                        await ShowNoticeAsync(T("副本已保存，重读失败"), saved + "\n" + error.Message, EraDialogTone.Warning);
                         return;
                     }
-                    LogOp("保存", "副本已保存", CGreen, saved);
+                    LogOp(T("保存"), T("副本已保存"), CGreen, saved);
                     PlayScreenSweep("green");
-                    ShowCmdEcho($"[副本已保存] {source.Root}（自动备份已生成）", CGreen);
-                    SetInfo("副本已保存", source.Root, "配置改动已写入独立副本目录，原文件已自动备份。", "备份目录：" + saved);
+                    ShowCmdEcho(T("[副本已保存] {0}（自动备份已生成）", source.Root), CGreen);
+                    SetInfo(T("副本已保存"), source.Root, T("配置改动已写入独立副本目录，原文件已自动备份。"), T("备份目录：") + saved);
                     return;
                 }
                 string[] restartItems = changes.Where(c => c.F.Reload == "重启").Select(c => ChildLabel(c)).Distinct().ToArray();
                 string restartNote = restartItems.Length > 0
-                    ? $"（其中 {string.Join("、", restartItems)} 需重启游戏生效，其余当场生效）"
+                    ? T("（其中 {0} 需重启游戏生效，其余当场生效）", string.Join("、", restartItems))
                     : "";
                 bool seen = seenRescueGame;
                 bool running;
@@ -383,10 +383,10 @@ public partial class EraWindow
                 PersistBulkPausedForTarget(plan.Root);
                 await LoadLiveAsync(plan.Root);
                 if (!lease.IsCurrent) return;
-                LogOp("保存", "游戏配置已保存 · 当场生效" + restartNote, CGreen, backup);
+                LogOp(T("保存"), T("游戏配置已保存 · 当场生效") + restartNote, CGreen, backup);
                 PlayScreenSweep("green");
                 string rescueSaveNote = OverrideLocked
-                    ? "\n▲ 当前处于 [666] 救援模式：个人 INI 改动已写入磁盘，将在解除救援后生效。"
+                    ? T("\n▲ 当前处于 [666] 救援模式：个人 INI 改动已写入磁盘，将在解除救援后生效。")
                     : "";
                 string engineNoticeNote = !string.IsNullOrEmpty(session.EngineNotice)
                     ? "\nℹ " + session.EngineNotice
@@ -396,20 +396,20 @@ public partial class EraWindow
                     : "";
                 string saveHeadline = running
                     ? (restartItems.Length > 0
-                        ? $"[保存完成] 已写入磁盘 · 除 {string.Join("、", restartItems)} 需重启外，其余当场热重载生效"
-                        : "[保存完成] 已写入磁盘 · 游戏运行中将当场热重载生效（未开自动重载请按 Ctrl+F9）")
+                        ? T("[保存完成] 已写入磁盘 · 除 {0} 需重启外，其余当场热重载生效", string.Join("、", restartItems))
+                        : T("[保存完成] 已写入磁盘 · 游戏运行中将当场热重载生效（未开自动重载请按 Ctrl+F9）"))
                     : (restartItems.Length > 0
-                        ? $"[保存完成] 已写入磁盘 · {string.Join("、", restartItems)} 需重启生效，其余支持热重载"
-                        : "[保存完成] 已写入磁盘 · 原文件已自动备份");
+                        ? T("[保存完成] 已写入磁盘 · {0} 需重启生效，其余支持热重载", string.Join("、", restartItems))
+                        : T("[保存完成] 已写入磁盘 · 原文件已自动备份"));
                 ShowCmdEcho(saveHeadline, CGreen);
-                SetInfo("保存完成", "已自动备份并写入游戏目录",
+                SetInfo(T("保存完成"), T("已自动备份并写入游戏目录"),
                     saveHeadline + rescueSaveNote + engineNoticeNote + planNoticeNote,
-                    "原文件自动备份目录：" + backup);
+                    T("原文件自动备份目录：") + backup);
             }
             catch (Exception ex)
             {
                 if (!stopped)
-                    await ShowNoticeAsync("保存失败，请核对磁盘状态", ex.Message, EraDialogTone.Danger, "我知道了", "⟦ 写入失败 ⟧");
+                    await ShowNoticeAsync(T("保存失败，请核对磁盘状态"), ex.Message, EraDialogTone.Danger, T("我知道了"), T("⟦ 写入失败 ⟧"));
             }
         }
     }
@@ -433,7 +433,7 @@ public partial class EraWindow
             forceDefaultOverride = rescueState.Locked;
             Refresh();
             RefreshRescue();
-            coordinator.FireAndForget(() => ShowNoticeAsync("未能确认覆盖状态", ex.Message, EraDialogTone.Danger, "我知道了", "⟦ 覆盖异常 ⟧"));
+            coordinator.FireAndForget(() => ShowNoticeAsync(T("未能确认覆盖状态"), ex.Message, EraDialogTone.Danger, T("我知道了"), T("⟦ 覆盖异常 ⟧")));
             return false;
         }
     }

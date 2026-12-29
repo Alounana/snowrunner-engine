@@ -23,11 +23,12 @@ Portions of `SR_Tweaks` draw inspiration, design reference, and adapted physics 
    - [`src/tweaks/features/ride_response.c`](src/tweaks/features/ride_response.c)
    - [`src/tweaks/physics_math.h`](src/tweaks/physics_math.h) & [`src/tweaks/physics_math.c`](src/tweaks/physics_math.c)
    - [`schema/tweaks/suspension.json`](schema/tweaks/suspension.json)
-2. **High-Speed Chassis "Phantom Thrust" Mitigation & Drivetrain Aids (`PushShare`, `RoadLoad`, `WheelCap`)**:
+2. **High-Speed Chassis "Phantom Thrust" Mitigation & Drivetrain Aids (`PushShare`, `RoadLoad`, `WheelCap`, `TorqueConverter`)**:
    - [`src/tweaks/caves.S`](src/tweaks/caves.S) (`TWCAVE_PUSH_SHARE`)
    - [`src/tweaks/emit_txn.c`](src/tweaks/emit_txn.c) (`S_PUSH_SHARE` wiring)
    - [`src/tweaks/features/engine_brake.c`](src/tweaks/features/engine_brake.c) (`road_load_step`, `low_range_cap_step`)
-   - [`src/tweaks/physics_math.h`](src/tweaks/physics_math.h) & [`src/tweaks/physics_math.c`](src/tweaks/physics_math.c) (`twk_math_road_load_accel`)
+   - [`src/tweaks/features/tire_gear_tc.c`](src/tweaks/features/tire_gear_tc.c) (`TorqueConverter` & `LowRangeCap` in `gear_params_hook`, `tc_load_step`)
+   - [`src/tweaks/physics_math.h`](src/tweaks/physics_math.h) & [`src/tweaks/physics_math.c`](src/tweaks/physics_math.c) (`twk_math_tc_ratio`, `twk_math_road_load_accel`)
    - [`schema/tweaks/drivetrain.json`](schema/tweaks/drivetrain.json)
 
 In accordance with `GPL-3.0-only`, all referenced files carry GPL-3.0 license headers, upstream credit, and modification notices, and the full corresponding source code is provided under GPL-3.0.

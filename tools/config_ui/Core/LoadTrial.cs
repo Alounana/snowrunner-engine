@@ -34,7 +34,7 @@ internal static partial class PluginTools
         static byte[] Marker()
         {
             using var resource = typeof(LoadTrial).Assembly.GetManifestResourceStream("load_marker.dll")
-                ?? throw new IOException("此构建未包含试加载探针，请用完整包试加载");
+                ?? throw new IOException(T("此构建未包含试加载探针，请用完整包试加载"));
             using var bytes = new MemoryStream();
             resource.CopyTo(bytes);
             return bytes.ToArray();
@@ -48,7 +48,7 @@ internal static partial class PluginTools
         {
             for (int i=0;i<Slots.Length;i++) {
                 string temp=ProbePath(bin,Guid.Empty,i)+".tmp";
-                if (temp.Length>=260) throw new IOException("试加载暂存路径过长，请缩短游戏路径或直接指定已确认的宿主位置 "+temp);
+                if (temp.Length>=260) throw new IOException(T("试加载暂存路径过长，请缩短游戏路径或直接指定已确认的宿主位置 ")+temp);
             }
         }
 
@@ -58,7 +58,7 @@ internal static partial class PluginTools
             if (dir.Length > 0) ValidateHost(bin, dir);
             if (slot >= 4) {
                 dir = Slots[slot].Data;
-                if (!LayoutItem(Path.Combine(bin, dir), true)) throw new IOException("试加载目录丢失");
+                if (!LayoutItem(Path.Combine(bin, dir), true)) throw new IOException(T("试加载目录丢失"));
             }
             return ProbePath(bin,round,slot);
         }
@@ -71,20 +71,20 @@ internal static partial class PluginTools
             using var h = CreateFileW(path, remove ? 0x10080u : 0x80u, 3, IntPtr.Zero, 3, 0x02200000, IntPtr.Zero);
             if (h.IsInvalid || !GetFileInformationByHandle(h, out var i) ||
                 (i.Attributes & 0x410) != 0x10 || (i.IndexHi | i.IndexLo) == 0)
-                throw new IOException("无法确认试加载目录身份 " + path);
+                throw new IOException(T("无法确认试加载目录身份 ") + path);
             string id = FormattableString.Invariant($"{i.Volume}-{i.IndexHi}-{i.IndexLo}-{i.CreatedHi}-{i.CreatedLo}");
-            if (expected != null && id != expected) throw new IOException("试加载目录已更换 " + path);
+            if (expected != null && id != expected) throw new IOException(T("试加载目录已更换 ") + path);
             int delete = 1;
             if (remove && (Directory.EnumerateFileSystemEntries(path).Any() ||
                 !SetFileInformationByHandle(h, 4, ref delete, 4)))
-                throw new IOException("目录非空或无法移除，保留现场 " + path);
+                throw new IOException(T("目录非空或无法移除，保留现场 ") + path);
             return id;
         }
 
         static string Identity(FileStream file)
         {
             CheckSingle(file);
-            if (!GetFileInformationByHandle(file.SafeFileHandle, out var i)) throw new IOException("读取探针身份失败");
+            if (!GetFileInformationByHandle(file.SafeFileHandle, out var i)) throw new IOException(T("读取探针身份失败"));
             return FormattableString.Invariant($"{i.Volume}-{i.IndexHi}-{i.IndexLo}");
         }
 
@@ -92,7 +92,7 @@ internal static partial class PluginTools
         {
             string? key = plan.Preview.Split('\n').SingleOrDefault(s => s.StartsWith("[ENV] ", StringComparison.Ordinal))?[6..].Trim();
             if (key?.Length != 64 || !key.All(Uri.IsHexDigit))
-                throw new IOException("需要支持试加载的完整首装包");
+                throw new IOException(T("需要支持试加载的完整首装包"));
             return key;
         }
 
@@ -126,20 +126,20 @@ internal static partial class PluginTools
             var created = new List<Entry>();
             try
             {
-                if (Pending(bin)) throw new IOException("请先清理上轮试加载");
+                if (Pending(bin)) throw new IOException(T("请先清理上轮试加载"));
                 for (int i = 4; i < Slots.Length; ++i)
                 {
                     GameClosed(bin);
                     if (Slots[i].Folder.Length > 0) ValidateHost(bin, Slots[i].Folder);
                     string dir = Path.Combine(bin, Slots[i].Data);
-                    if (!CreateDirectoryW(dir, IntPtr.Zero)) throw new IOException("专属目录已占用或不可写 " + dir);
+                    if (!CreateDirectoryW(dir, IntPtr.Zero)) throw new IOException(T("专属目录已占用或不可写 ") + dir);
                     created.Add(new(i, DirectoryId(dir)));
                 }
                 for (int i = 0; i < Slots.Length; i++)
                 {
                     string path = Location(bin, round, i);
                     if (path.Length >= 260 || Path.Exists(path) || Path.Exists(path + ".tmp"))
-                        throw new IOException("试加载路径占用或过长 " + path);
+                        throw new IOException(T("试加载路径占用或过长 ") + path);
                     using var f = new FileStream(path + ".tmp", FileMode.CreateNew, FileAccess.ReadWrite, FileShare.None);
                     f.Write(bytes);
                     f.Flush(true);
@@ -151,10 +151,10 @@ internal static partial class PluginTools
                 for (int i=4;i<Slots.Length;i++) {
                     string temp=Location(bin,round,i)+".tmp";
                     if (Directory.EnumerateFileSystemEntries(Path.Combine(bin,Slots[i].Data)).Any(p=>!Names.Equals(p,temp)))
-                        throw new InstallConflict("试加载目录已变化 "+Slots[i].Data);
+                        throw new InstallConflict(T("试加载目录已变化 ")+Slots[i].Data);
                 }
                 if (ScanPlugins(bin,dedicated:true).Any(f=>f.IsEngine || f.IsLegacy))
-                    throw new InstallConflict("试加载前发现引擎或独立模块，请核对宿主目录");
+                    throw new InstallConflict(T("试加载前发现引擎或独立模块，请核对宿主目录"));
                 journal = new FileStream(Path.Combine(bin, Journal), FileMode.CreateNew, FileAccess.ReadWrite, FileShare.None);
                 JsonSerializer.Serialize(journal, state);
                 journal.Flush(true);
@@ -185,20 +185,20 @@ internal static partial class PluginTools
         static void Verify(string path, Entry e, State s)
         {
             NoLink(path);
-            if (FileIdentity(path) != (e.Id, s.Hash)) throw new IOException("探针身份或内容已变，保留现场 " + path);
+            if (FileIdentity(path) != (e.Id, s.Hash)) throw new IOException(T("探针身份或内容已变，保留现场 ") + path);
         }
 
         internal void Observe()
         {
             using var live = GameProcessLocator.Query("SnowRunner", bin);
             if (live.TotalAlive != 1)
-                throw new IOException("未找到唯一的本轮游戏进程，请退出后重新试加载");
+                throw new IOException(T("未找到唯一的本轮游戏进程，请退出后重新试加载"));
             if (live.Snapshots.Length != 1 || live.Snapshots[0].StartUtc is not DateTime startUtc || startUtc < ready)
-                throw new IOException("启动时间或游戏路径与本轮不符");
+                throw new IOException(T("启动时间或游戏路径与本轮不符"));
             var snap = live.Snapshots[0];
             var lim = GameProcessLocator.TryOpenLimitedHandle(snap.Pid);
             if (lim == null)
-                throw new IOException("无法读取游戏加载模块（可能受权限或启动方式限制），请检查权限后重试");
+                throw new IOException(T("无法读取游戏加载模块（可能受权限或启动方式限制），请检查权限后重试"));
             game = live.DetachProcess(snap.Pid);
             session = lim;
             string[] paths;
@@ -208,7 +208,7 @@ internal static partial class PluginTools
             }
             catch (Exception ex) when (ex is System.ComponentModel.Win32Exception or UnauthorizedAccessException or InvalidOperationException)
             {
-                throw new IOException("无法读取游戏加载模块（可能受权限或启动方式限制），请检查权限后重试", ex);
+                throw new IOException(T("无法读取游戏加载模块（可能受权限或启动方式限制），请检查权限后重试"), ex);
             }
             // Probe locations do not identify the loader that mapped them.
             powerMapped = paths.Contains(Path.Combine(bin, PowerProxy), Names);
@@ -218,19 +218,19 @@ internal static partial class PluginTools
                 string path = Location(bin, state.Round, e.Slot);
                 Verify(path, e, state);
                 if (paths.Any(p => Names.Equals(Path.GetFileName(path), Path.GetFileName(p)) && !Names.Equals(path, p)))
-                    throw new IOException("同名探针加载路径不符，请重新检查");
+                    throw new IOException(T("同名探针加载路径不符，请重新检查"));
                 if (!paths.Contains(path, Names)) continue;
                 hits.Add(path);
                 result ??= Slots[e.Slot];
             }
             if (GameProcessLocator.IsExited(game, session) || !paths.Contains(Path.Combine(bin, "SnowRunner.exe"), Names))
-                throw new IOException("无法核对本轮进程");
+                throw new IOException(T("无法核对本轮进程"));
             journal.WriteByte((byte)'\n');
             JsonSerializer.Serialize(journal, new { state.Round, game.Id, ready, hits });
             journal.Flush(true);
-            Observation = powerMapped ? PowerWarning : hits.Count == 0 ? "未观察到本轮探针。" :
-                "本次观察到 " + string.Join("、", hits.Select(p => Path.GetRelativePath(bin, p))) +
-                "\n首选 " + result!.Engine + "\n配套目录 " + result.Data;
+            Observation = powerMapped ? PowerWarning : hits.Count == 0 ? T("未观察到本轮探针。") :
+                T("本次观察到 ") + string.Join("、", hits.Select(p => Path.GetRelativePath(bin, p))) +
+                T("\n首选 ") + result!.Engine + T("\n配套目录 ") + result.Data;
             observed = true;
         }
 
@@ -238,13 +238,13 @@ internal static partial class PluginTools
         {
             GameClosed(bin);
             if (!observed)
-                throw new IOException("尚未观察到游戏加载结果，试加载未完成");
+                throw new IOException(T("尚未观察到游戏加载结果，试加载未完成"));
             if (state.Entries.Length != Slots.Length)
-                throw new IOException("部分位置未检查，无法确认无宿主");
+                throw new IOException(T("部分位置未检查，无法确认无宿主"));
             if (session == null || !GameProcessLocator.TryGetExitCode(session, out uint code))
-                ExitCodeNotice = "未能读取游戏退出码，但已保留本轮观察到的模块加载结果。";
+                ExitCodeNotice = T("未能读取游戏退出码，但已保留本轮观察到的模块加载结果。");
             else if (code != 0)
-                ExitCodeNotice = $"游戏以非 0 退出码 (0x{code:X8}) 退出，已保留本轮观察到的模块加载结果。";
+                ExitCodeNotice = T("游戏以非 0 退出码 (0x{0:X8}) 退出，已保留本轮观察到的模块加载结果。", code);
             Dispose();
             Cleanup(bin, state.Round);
             if (powerMapped) throw new IOException(PowerWarning);
@@ -272,13 +272,13 @@ internal static partial class PluginTools
             GameClosed(bin);
             NoLink(path);
             using var handle = CreateFileW(path, 0x80010000, 0, IntPtr.Zero, 3, 0x00200000, IntPtr.Zero);
-            if (handle.IsInvalid) throw new IOException("无法独占试加载文件 " + path);
+            if (handle.IsInvalid) throw new IOException(T("无法独占试加载文件 ") + path);
             using var f = new FileStream(handle, FileAccess.Read);
             CheckSingle(f);
             int delete = 1;
             if (!Names.Equals(Convert.ToHexString(SHA256.HashData(f)), hash) ||
                 !SetFileInformationByHandle(handle, 4, ref delete, 4))
-                throw new IOException("试加载文件已变化或无法清理，保留现场 " + path);
+                throw new IOException(T("试加载文件已变化或无法清理，保留现场 ") + path);
         }
 
         static bool IsSha256Hex(string? value) =>
@@ -294,19 +294,19 @@ internal static partial class PluginTools
             using (var f = FileAccessBoundary.OpenReadShared(path))
             {
                 CheckSingle(f);
-                if (f.Length > 32768) throw new IOException("试加载记录过大");
+                if (f.Length > 32768) throw new IOException(T("试加载记录过大"));
                 hash = Convert.ToHexString(SHA256.HashData(f));
                 f.Position = 0;
                 using var reader = new StreamReader(f);
-                s = JsonSerializer.Deserialize<State>(reader.ReadLine() ?? "") ?? throw new IOException("缺少试加载记录");
+                s = JsonSerializer.Deserialize<State>(reader.ReadLine() ?? "") ?? throw new IOException(T("缺少试加载记录"));
             }
             if (s.Round == Guid.Empty || (expected != null && s.Round != expected) ||
                 !IsSha256Hex(s.Hash) || s.Entries is not { Length: > 0 and <= 8 } ||
                 s.Entries.Any(e => e == null || e.Slot is < 0 or > 7) || s.Entries.DistinctBy(e => e.Slot).Count() != s.Entries.Length)
-                throw new IOException("试加载记录不完整或已损坏，可选择强制清理残件");
+                throw new IOException(T("试加载记录不完整或已损坏，可选择强制清理残件"));
             var created = s.Created ?? s.Entries.Where(e => e.Slot >= 4).Select(e => new Entry(e.Slot, "")).ToArray();
             if (created.Any(d => d == null || d.Slot is < 4 or > 7))
-                throw new IOException("试加载目录登记不完整");
+                throw new IOException(T("试加载目录登记不完整"));
             bool Present(Entry d)
             {
                 var slot = Slots[d.Slot];
@@ -371,7 +371,7 @@ internal static partial class PluginTools
                 NoLink(path);
                 File.Delete(path);
             }
-            return $"已强制清理试加载残件（移除 {removedProbes} 个探针文件、{removedDirs} 个空专属目录及 .sr-trial.json；保留所有非空目录与其他文件）。";
+            return T("已强制清理试加载残件（移除 {0} 个探针文件、{1} 个空专属目录及 .sr-trial.json；保留所有非空目录与其他文件）。", removedProbes, removedDirs);
         }
     }
 }

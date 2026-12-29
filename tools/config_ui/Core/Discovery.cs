@@ -36,7 +36,7 @@ internal static partial class PluginTools
         ArgumentException.ThrowIfNullOrWhiteSpace(path);
         var root = new DirectoryInfo(path);
         if (!root.Exists)
-            throw new IOException("目录不存在，请选中游戏根目录或含 SnowRunner.exe 的 Sources\\Bin（部分版本在 en_us\\Sources\\Bin）。");
+            throw new IOException(T("目录不存在，请选中游戏根目录或含 SnowRunner.exe 的 Sources\\Bin（部分版本在 en_us\\Sources\\Bin）。"));
 
         string directExe = Path.Combine(root.FullName, "SnowRunner.exe");
         if (File.Exists(directExe))
@@ -53,8 +53,8 @@ internal static partial class PluginTools
         var unique = hits.Distinct(Names).ToArray();
         if (unique.Length == 1) return unique[0];
         if (unique.Length > 1)
-            throw new IOException("所选目录下存在多个 SnowRunner.exe，请直接选中目标 Sources\\Bin 目录。");
-        throw new IOException("未找到 SnowRunner.exe，请选中游戏根目录或含 SnowRunner.exe 的 Sources\\Bin（部分版本在 en_us\\Sources\\Bin）。");
+            throw new IOException(T("所选目录下存在多个 SnowRunner.exe，请直接选中目标 Sources\\Bin 目录。"));
+        throw new IOException(T("未找到 SnowRunner.exe，请选中游戏根目录或含 SnowRunner.exe 的 Sources\\Bin（部分版本在 en_us\\Sources\\Bin）。"));
     }
 
     // An installed terminal follows its own copy. Never fall back to a still-writable old library.
@@ -207,14 +207,14 @@ internal static partial class PluginTools
 
     internal static string FindRelease(string root)
     {
-        var matches = new[] { "", "正式版", "release", @"release\正式版" }
+        var matches = new[] { "", T("正式版"), "release", T(@"release\正式版") }
             .Select(s => Path.Combine(root, s))
             .Where(p => File.Exists(Path.Combine(p, "RELEASE_MANIFEST.json"))).ToArray();
         return matches.Length switch
         {
             1 => matches[0],
-            0 => throw new IOException("在配置工具旁及其 release、正式版目录中没有找到解压后的发行包。"),
-            _ => throw new IOException("发现多个发行包，无法确定安装版本。")
+            0 => throw new IOException(T("在配置工具旁及其 release、正式版目录中没有找到解压后的发行包。")),
+            _ => throw new IOException(T("发现多个发行包，无法确定安装版本。"))
         };
     }
 }

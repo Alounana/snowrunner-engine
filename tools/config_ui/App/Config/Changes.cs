@@ -12,20 +12,20 @@ public partial class EraWindow
     {
         if (ConfigLocked)
         {
-            DenyEdit(null, "撤销一步");
+            DenyEdit(null, T("撤销一步"));
             return;
         }
         if (!draft.CanUndo)
         {
-            LogOp("撤销", "没有可撤销的修改", CGray);
-            ShowCmdEcho("[提示] 没有可撤销的修改。", CGray);
+            LogOp(T("撤销"), T("没有可撤销的修改"), CGray);
+            ShowCmdEcho(T("[提示] 没有可撤销的修改。"), CGray);
             return;
         }
         draft.Undo();
         SyncBulkPausedAfterUndo();
         PlayScreenSweep("rewind");
-        LogOp("撤销", "已撤销上一步修改", "#70C8C8");
-        ShowCmdEcho("[倒带撤销] 已回滚上一步参数改动。", "#70C8C8");
+        LogOp(T("撤销"), T("已撤销上一步修改"), "#70C8C8");
+        ShowCmdEcho(T("[倒带撤销] 已回滚上一步参数改动。"), "#70C8C8");
         Refresh();
     }
 
@@ -33,20 +33,20 @@ public partial class EraWindow
     {
         if (ConfigLocked)
         {
-            DenyEdit(null, "放弃修改");
+            DenyEdit(null, T("放弃修改"));
             return;
         }
         if (CountTotalChanges() == 0 && !draft.CanUndo)
         {
-            LogOp("还原", "当前没有任何改动", CGray);
-            ShowCmdEcho("[提示] 当前没有任何改动。", CGray);
+            LogOp(T("还原"), T("当前没有任何改动"), CGray);
+            ShowCmdEcho(T("[提示] 当前没有任何改动。"), CGray);
             return;
         }
         draft.Reset();
         ResetBulkPausedToInitial();
         PlayScreenSweep("rewind");
-        LogOp("还原", "已放弃未保存的修改", CGold);
-        ShowCmdEcho("[放弃修改] 已放弃未保存的修改。", CGold);
+        LogOp(T("还原"), T("已放弃未保存的修改"), CGold);
+        ShowCmdEcho(T("[放弃修改] 已放弃未保存的修改。"), CGold);
         Refresh();
         NotifyLockModeTransition();
     }
@@ -88,7 +88,7 @@ public partial class EraWindow
         CloseTerminalNav();
         if (StandbyLocked)
         {
-            DenyEdit(null, "[900] 查看改动");
+            DenyEdit(null, T("[900] 查看改动"));
             return;
         }
         bool ov = OverrideLocked;
@@ -102,7 +102,7 @@ public partial class EraWindow
         string countCol = ov ? "#C48A8A" : tokyo ? "#8FA0CC" : "#8E8E8E";
 
         ApplyDiffTheme();
-        DiffNotice.Text = EditingCopy ? $"[903] 仅保存到副本 {copy!.Root}" : Live ? "普通改动用 [903] 保存后当场生效；救援与临时开关同样当场生效。" : "仅预览，不写入游戏。";
+        DiffNotice.Text = EditingCopy ? T("[903] 仅保存到副本 {0}", copy!.Root) : Live ? T("普通改动用 [903] 保存后当场生效；救援与临时开关同样当场生效。") : T("仅预览，不写入游戏。");
         DiffList.Children.Clear();
         int diffIdx = 0;
         void AddLine(string tag, string label, string delta, string color)
@@ -121,27 +121,27 @@ public partial class EraWindow
         }
 
         if (forceDefaultOverride)
-            AddLine("[666]", "紧急救援", RescueStatus, redCol);
+            AddLine("[666]", T("紧急救援"), RescueStatus, redCol);
 
         foreach (var value in draft.Changes)
         {
             var row = rows.Single(r => r.Values.Contains(value));
             string suffix = forceDefaultOverride
-                ? (value.F.Kind == "bool" && value.Current == 0 && LockedValue(value.F) == 1 ? " (救援强制开启)" : " (已覆盖)")
+                ? (value.F.Kind == "bool" && value.Current == 0 && LockedValue(value.F) == 1 ? T(" (救援强制开启)") : T(" (已覆盖)"))
                 : "";
             AddLine($"[{row.Id:00}]", $"{row.Title} · {ChildLabel(value)}",
                 $"{value.F.Label(value.Opening)} → {value.F.Label(value.Current)}{suffix}", deltaCol);
-            if (value.F.SaveWarning.Length > 0)
-                DiffList.Children.Add(Txt(value.F.SaveWarning, warnCol, 12, wrap: true));
+            if (value.F.DisplaySaveWarning.Length > 0)
+                DiffList.Children.Add(Txt(value.F.DisplaySaveWarning, warnCol, 12, wrap: true));
         }
 
         if (DiffList.Children.Count == 0)
-            DiffList.Children.Add(Txt("ヽ(✿ﾟ▽ﾟ)ノ 当前没有任何改动。", emptyCol, 13));
+            DiffList.Children.Add(Txt(T("ヽ(✿ﾟ▽ﾟ)ノ 当前没有任何改动。"), emptyCol, 13));
 
         DiffSave.Visibility = Live && !ConfigLocked && draft.Changes.Any() ? Visibility.Visible : Visibility.Collapsed;
-        PopOdometer(DiffCount, $"共 {CountTotalChanges()} 项状态变更", countCol);
+        PopOdometer(DiffCount, T("共 {0} 项状态变更", CountTotalChanges()), countCol);
         DiffOverlay.Visibility = Visibility.Visible;
-        LogOp("查看", $"打开改动清单（{CountTotalChanges()} 项变更）", tokyo ? "#7AA2F7" : CBlue);
+        LogOp(T("查看"), T("打开改动清单（{0} 项变更）", CountTotalChanges()), tokyo ? "#7AA2F7" : CBlue);
         DiffClose.Focus();
     }
 

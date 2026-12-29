@@ -87,16 +87,16 @@ sealed class IniSnapshot
         try
         {
             using var stream = PluginTools.OpenReadShared(path);
-            if (stream.Length > 4 * 1024 * 1024) throw new InvalidDataException("文件超过 4 MiB");
+            if (stream.Length > 4 * 1024 * 1024) throw new InvalidDataException(T("文件超过 4 MiB"));
             byte[] raw = new byte[stream.Length];
             stream.ReadExactly(raw);
             Parse(raw, schema);
         }
-        catch (FileNotFoundException) { State = "Missing"; Error = "缺文件"; }
+        catch (FileNotFoundException) { State = "Missing"; Error = T("缺文件"); }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException or InvalidDataException)
         {
             State = "Unreadable";
-            Error = e is InvalidDataException ? e.Message : "无法读取，检查权限或文件占用";
+            Error = e is InvalidDataException ? e.Message : T("无法读取，检查权限或文件占用");
         }
     }
 
@@ -157,14 +157,14 @@ sealed class IniSnapshot
         int line = 1;
         try
         {
-            if (raw.Length > 4 * 1024 * 1024) throw new InvalidDataException("文件超过 4 MiB");
+            if (raw.Length > 4 * 1024 * 1024) throw new InvalidDataException(T("文件超过 4 MiB"));
             Bytes = raw;
             Fingerprint = Convert.ToHexString(SHA256.HashData(raw));
             if (raw.Length == 0)
             {
                 TextEncoding = new UTF8Encoding(false);
                 EncodingLabel = "UTF-8";
-                Notice = "零字节配置文件，当前按默认值预览，可直接编辑并保存补全。";
+                Notice = T("零字节配置文件，当前按默认值预览，可直接编辑并保存补全。");
                 HotAccepted = false;
                 return;
             }
@@ -175,7 +175,7 @@ sealed class IniSnapshot
             TextEncoding = encoding;
             EncodingLabel = label;
             if (label is "GBK/ANSI" or "UTF-16 LE" or "UTF-16 BE")
-                Notice = $"检测到非 UTF-8 编码（{label}），已兼容读取并保留原编码与注释。";
+                Notice = T("检测到非 UTF-8 编码（{0}），已兼容读取并保留原编码与注释。", label);
 
             var comparer = StringComparer.OrdinalIgnoreCase;
             var allEntries = new List<(string Key, IniEntry Entry)>();
@@ -189,7 +189,7 @@ sealed class IniSnapshot
                 if (isUtf16 && end < raw.Length && end + step > raw.Length) end = raw.Length;
 
                 string text = encoding.GetString(raw, start, end - start);
-                if (!isUtf16 && text.Contains('\0')) throw new InvalidDataException($"第 {line} 行含空字节");
+                if (!isUtf16 && text.Contains('\0')) throw new InvalidDataException(T("第 {0} 行含空字节", line));
 
                 int lineEndWithNewline = end;
                 if (end + step <= raw.Length && IsCr(raw, end, isUtf16, bigEndian))
@@ -283,8 +283,8 @@ sealed class IniSnapshot
         {
             State = "Unreadable";
             Entries.Clear();
-            Error = e is DecoderFallbackException ? $"第 {line} 行编码解析失败" :
-                    e is InvalidDataException ? e.Message : "无法读取，检查权限或文件占用";
+            Error = e is DecoderFallbackException ? T("第 {0} 行编码解析失败", line) :
+                    e is InvalidDataException ? e.Message : T("无法读取，检查权限或文件占用");
         }
     }
 

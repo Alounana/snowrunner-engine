@@ -50,10 +50,10 @@ internal static partial class PluginTools
             if (entry.ImagePath == null)
             {
                 if (GameProcessLocator.IsExited(others.GetProcess(entry.Pid))) continue;
-                throw new IOException("无法核对终端进程 " + entry.Pid);
+                throw new IOException(T("无法核对终端进程 ") + entry.Pid);
             }
             if (FileAccessBoundary.IsPathInsideDirectory(entry.ImagePath, bin))
-                throw new IOException("请关闭游戏目录内终端");
+                throw new IOException(T("请关闭游戏目录内终端"));
         }
     }
 
@@ -77,12 +77,12 @@ internal static partial class PluginTools
     static SafeFileHandle OpenPinnedDirectory(DirectoryInfo dir, bool strictNoReparse)
     {
         if (strictNoReparse && FileAccessBoundary.IsPathRedirectReparsePoint(dir.FullName))
-            throw new IOException("目录包含内部重定向链接 " + dir.FullName);
+            throw new IOException(T("目录包含内部重定向链接 ") + dir.FullName);
         var h = CreateFileW(NativePath(dir.FullName), 0x80, 3, IntPtr.Zero, 3, 0x02000000u, IntPtr.Zero);
         if (h.IsInvalid || !GetFileInformationByHandle(h, out var i) || (i.Attributes & 0x10) != 0x10)
         {
             h.Dispose();
-            throw new IOException("目录无法锁定或已消失 " + dir.FullName);
+            throw new IOException(T("目录无法锁定或已消失 ") + dir.FullName);
         }
         return h;
     }
@@ -106,7 +106,7 @@ internal static partial class PluginTools
                 for (var d = immediate; d != null; d = d.Parent)
                     pins.Add(OpenPinnedDirectory(d, IsManagedStrictDir(d, immediate!, boundaryRoot)));
             }
-            if (!replaceExisting && LayoutItem(dst,false)) throw new IOException("目标已占用 " + dst);
+            if (!replaceExisting && LayoutItem(dst,false)) throw new IOException(T("目标已占用 ") + dst);
             if (replaceExisting && LayoutItem(dst,false)) NoLink(dst);
             byte[] name = Encoding.Unicode.GetBytes(NativePath(dst));
             int offset = 2*IntPtr.Size;
@@ -128,10 +128,10 @@ internal static partial class PluginTools
                         System.Threading.Thread.Sleep(waits[attempt]);
                         continue;
                     }
-                    throw new IOException("无法独占 · " + FileAccessBoundary.FormatWin32AccessFailure("独占目标文件", src, err));
+                    throw new IOException(T("无法独占 · ") + FileAccessBoundary.FormatWin32AccessFailure(T("独占目标文件"), src, err));
                 }
                 using var stream = new FileStream(handle,FileAccess.Read);
-                if (FileIdentity(stream)!=(op.Id,op.Hash)) throw new IOException("原件变化 " + src);
+                if (FileIdentity(stream)!=(op.Id,op.Hash)) throw new IOException(T("原件变化 ") + src);
                 if (SetFileInformationByHandle(handle,3,data,data.Length)) break;
                 int moveErr = Marshal.GetLastWin32Error();
                 if ((TransientLockError(moveErr) || (moveErr == 5 && attempt < 2 && !FileAccessBoundary.IsLowerIntegrityThanTarget(dst))) &&
@@ -140,10 +140,10 @@ internal static partial class PluginTools
                     System.Threading.Thread.Sleep(waits[attempt]);
                     continue;
                 }
-                throw new IOException("移出失败 · " + FileAccessBoundary.FormatWin32AccessFailure("重命名移动文件", src, moveErr));
+                throw new IOException(T("移出失败 · ") + FileAccessBoundary.FormatWin32AccessFailure(T("重命名移动文件"), src, moveErr));
             }
         } finally { foreach (var h in pins) h.Dispose(); }
-        if (FileIdentity(dst)!=(op.Id,op.Hash)) throw new IOException("移动后校验失败 " + dst);
+        if (FileIdentity(dst)!=(op.Id,op.Hash)) throw new IOException(T("移动后校验失败 ") + dst);
     }
 
     static void Persist(string path, byte[] bytes)
@@ -156,7 +156,7 @@ internal static partial class PluginTools
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            throw new IOException(FileAccessBoundary.FormatAccessFailure("写入文件", path, ex), ex);
+            throw new IOException(FileAccessBoundary.FormatAccessFailure(T("写入文件"), path, ex), ex);
         }
     }
 
@@ -164,29 +164,29 @@ internal static partial class PluginTools
     {
         var plan = RemovalPlan(bin,entry,restore);
         if (expected == null) return plan.Report;
-        if (plan.Token != expected) throw new IOException("预演已变化");
-        if (plan.Moves.Count==0) return "无可操作文件";
+        if (plan.Token != expected) throw new IOException(T("预演已变化"));
+        if (plan.Moves.Count==0) return T("无可操作文件");
         Idle(plan.Bin);
         string root=Path.Combine(plan.Bin,plan.Home);
         using var pins=new UpdatePins(Path.Combine(root,"Runtime"));
         using var lease=UpdateLease(root);
         plan = RemovalPlan(bin,entry,restore);
-        if (plan.Token != expected) throw new IOException("请重新预演");
+        if (plan.Token != expected) throw new IOException(T("请重新预演"));
         if (!restore) return ExecuteManagement(plan,false);
-        string phase = "重新核对登记及隔离区";
+        string phase = T("重新核对登记及隔离区");
         string Record(string result)
         {
-            string text = $"卸载恢复 · 操作前为卸载或中断 · 步骤 {phase} · {result} · 配置、日志和备份保留";
+            string text = T("卸载恢复 · 操作前为卸载或中断 · 步骤 {0} · {1} · 配置、日志和备份保留", phase, result);
             try { return "Diagnostics\\" + WriteReport(plan.Bin,plan.Home,"recovery",text); }
-            catch (Exception) { return "无法保存报告，请复制 " + text; }
+            catch (Exception) { return T("无法保存报告，请复制 ") + text; }
         }
         try
         {
             string result = ExecuteManagement(plan,true,step=>phase=step);
-            return result + "\n" + Record(plan.State.Active ? "恢复启用" : "恢复撤回");
+            return result + "\n" + Record(plan.State.Active ? T("恢复启用") : T("恢复撤回"));
         }
         catch (Exception e) {
-            throw new IOException(e.Message+"\n"+Record("恢复未完成，保留现场，重新预演 RecoverUninstall · "+SafeReport(plan.Bin,e.Message)),e);
+            throw new IOException(e.Message+"\n"+Record(T("恢复未完成，保留现场，重新预演 RecoverUninstall · ")+SafeReport(plan.Bin,e.Message)),e);
         }
     }
 
@@ -197,14 +197,14 @@ internal static partial class PluginTools
         if (!LayoutItem(receipt,false)) receipt=Path.Combine(runtime,"installed.json");
         if (restore && !LayoutItem(receipt,false)) receipt=Path.Combine(plan.Vault,"layout.json");
         using var guard=FileAccessBoundary.OpenPinnedForCommit(receipt);
-        if (FileIdentity(guard).Hash!=plan.State.Proof) throw new IOException("登记已变化");
+        if (FileIdentity(guard).Hash!=plan.State.Proof) throw new IOException(T("登记已变化"));
         string manifest = Path.Combine(plan.Vault,"manifest.json");
         if (!restore) {
             if (new DriveInfo(Path.GetPathRoot(plan.Vault)!).AvailableFreeSpace < 1048576)
-                throw new IOException("无法建立同卷隔离区（空间不足） " + plan.Vault);
+                throw new IOException(T("无法建立同卷隔离区（空间不足） ") + plan.Vault);
             if (!CreateDirectoryW(NativePath(plan.Vault),IntPtr.Zero)) {
                 int err = Marshal.GetLastWin32Error();
-                throw new IOException("无法建立同卷隔离区 · " + FileAccessBoundary.FormatWin32AccessFailure("建立同卷隔离区", plan.Vault, err));
+                throw new IOException(T("无法建立同卷隔离区 · ") + FileAccessBoundary.FormatWin32AccessFailure(T("建立同卷隔离区"), plan.Vault, err));
             }
             using var pins=new UpdatePins(plan.Vault);
             string copy=Path.Combine(plan.Vault,"layout.json");
@@ -221,7 +221,7 @@ internal static partial class PluginTools
         using var manifestGuard=FileAccessBoundary.OpenPinnedForCommit(manifest);
         var mark = FileIdentity(plan.Marker);
         if (mark.Hash!=Sum(JsonSerializer.SerializeToUtf8Bytes(plan.State)) || FileIdentity(manifestGuard).Hash!=mark.Hash)
-            throw new IOException("隔离清单变化 "+plan.Vault);
+            throw new IOException(T("隔离清单变化 ")+plan.Vault);
         string marker=plan.Marker;
         if (restore && Path.GetFileName(marker)=="removed.json") {
             string pending=Path.Combine(runtime,"removal.pending");
@@ -231,25 +231,25 @@ internal static partial class PluginTools
         void CheckRemoval()
         {
             GuardManagement(plan.Bin,plan.Home,true,plan.Engine);
-            if (FileIdentity(marker)!=mark) throw new IOException("卸载记录已变化 "+marker);
+            if (FileIdentity(marker)!=mark) throw new IOException(T("卸载记录已变化 ")+marker);
             string other=plan.State.Active ? Path.Combine(plan.Home,@"Runtime\SR_Engine.disabled") : plan.Engine;
             Expect(Path.Combine(plan.Bin,other),null);
         }
         void Restore()
         {
             foreach (var op in plan.Moves.AsEnumerable().Reverse()) {
-                progress?.Invoke("恢复 " + Path.GetFileName(op.Live));
+                progress?.Invoke(T("恢复 ") + Path.GetFileName(op.Live));
                 CheckRemoval();
                 if (LayoutItem(op.Stored,false)) Relocate(plan.Bin,op,true);
-                if (FileIdentity(op.Live)!=(op.Id,op.Hash)) throw new IOException("无法恢复 " + op.Live);
+                if (FileIdentity(op.Live)!=(op.Id,op.Hash)) throw new IOException(T("无法恢复 ") + op.Live);
             }
-            progress?.Invoke("核对清单并结束恢复");
+            progress?.Invoke(T("核对清单并结束恢复"));
             CheckRemoval();
             foreach (var op in plan.Moves) {
                 Expect(op.Live,new(op.Id,op.Hash));
                 Expect(op.Stored,null);
             }
-            if (FileIdentity(manifest).Hash != mark.Hash) throw new IOException("清单变化");
+            if (FileIdentity(manifest).Hash != mark.Hash) throw new IOException(T("清单变化"));
             Relocate(plan.Bin,new(marker,Path.Combine(plan.Vault,"restored.json"),mark.Id,mark.Hash),false);
         }
         if (restore) Restore();
@@ -257,9 +257,9 @@ internal static partial class PluginTools
             foreach (var op in plan.Moves) {
                 CheckRemoval();
                 if (FileIdentity(manifest).Hash!=mark.Hash)
-                    throw new IOException("卸载记录已变化");
+                    throw new IOException(T("卸载记录已变化"));
                 if (plan.State.Entry && Names.Equals(op.Live,Path.Combine(plan.Bin,plan.Entry)) && UninstallCandidates(plan.Bin,plan.Home)
-                        .Any(p => !Names.Equals(p,plan.Entry) && !Names.Equals(p,plan.Engine))) throw new IOException("出现共享候选");
+                        .Any(p => !Names.Equals(p,plan.Entry) && !Names.Equals(p,plan.Engine))) throw new IOException(T("出现共享候选"));
                 Relocate(plan.Bin,op,false);
             }
             CheckRemoval();
@@ -270,9 +270,9 @@ internal static partial class PluginTools
             Relocate(plan.Bin,new(marker,Path.Combine(runtime,"removed.json"),mark.Id,mark.Hash),false);
         } catch (Exception e) {
             try { Restore(); }
-            catch (Exception rollback) { throw new IOException($"卸载中断，请用 RecoverUninstall，保留现场 {plan.Vault} · {e.Message} · {rollback.Message}"); }
-            throw new IOException("已回滚 · " + e.Message);
+            catch (Exception rollback) { throw new IOException(T("卸载中断，请用 RecoverUninstall，保留现场 {0} · {1} · {2}", plan.Vault, e.Message, rollback.Message)); }
+            throw new IOException(T("已回滚 · ") + e.Message);
         }
-        return "[OK] " + (restore ? "已恢复原状态 " : plan.State.Partial ? "已停用，仍有文件保留 " : "已卸载，保留数据 ") + plan.Vault;
+        return "[OK] " + (restore ? T("已恢复原状态 ") : plan.State.Partial ? T("已停用，仍有文件保留 ") : T("已卸载，保留数据 ")) + plan.Vault;
     }
 }

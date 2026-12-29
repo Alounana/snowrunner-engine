@@ -13,19 +13,20 @@ internal static class UserDataStore
     internal const string BulkPausedFile = "bulk_paused.json";
     internal const string EffectsFile = "effects.json";
     internal const string WindowPlacementFile = "window-placement.json";
+    internal const string LanguageFile = "language.txt";
     internal const string CrashLogFile = "srconfig_crash.log";
 
     internal static string LocalAppDataRoot()
     {
         string root = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
-        if (!Path.IsPathFullyQualified(root)) throw new IOException("无法定位用户数据目录。");
+        if (!Path.IsPathFullyQualified(root)) throw new IOException(T("无法定位用户数据目录。"));
         return root;
     }
 
     internal static string TempRoot()
     {
         string root = Path.GetTempPath();
-        if (!Path.IsPathFullyQualified(root)) throw new IOException("无法定位临时用户数据目录。");
+        if (!Path.IsPathFullyQualified(root)) throw new IOException(T("无法定位临时用户数据目录。"));
         return root;
     }
 
@@ -62,7 +63,7 @@ internal static class UserDataStore
 
         string CheckDir(string dir, string? boundary)
         {
-            if (!Path.IsPathFullyQualified(dir)) throw new IOException("无法定位写入目录 " + dir);
+            if (!Path.IsPathFullyQualified(dir)) throw new IOException(T("无法定位写入目录 ") + dir);
             FileAccessBoundary.PrepareDirectoryWithin(dir, boundary ?? dir);
             return dir;
         }
@@ -73,7 +74,7 @@ internal static class UserDataStore
             try { return CheckDir(resolveFallback(), resolveFallbackBoundary?.Invoke()); }
             catch (Exception second) when (second is IOException or UnauthorizedAccessException or ArgumentException)
             {
-                throw new IOException($"临时目录和用户目录均不可用，请检查权限、占用和可用空间后重试。\n{first.Message}\n{second.Message}", second);
+                throw new IOException(T("临时目录和用户目录均不可用，请检查权限、占用和可用空间后重试。\n{0}\n{1}", first.Message, second.Message), second);
             }
         }
     }
@@ -147,7 +148,7 @@ internal static class UserDataStore
             }
             catch (Exception second) when (second is UnauthorizedAccessException or IOException)
             {
-                throw new IOException($"{first.Message}（备用目录亦不可写：{second.Message}）", first);
+                throw new IOException(T("{0}（备用目录亦不可写：{1}）", first.Message, second.Message), first);
             }
         }
     }
@@ -225,7 +226,7 @@ internal static class UserDataStore
 
         FileStream Stage(string dir, string? boundary)
         {
-            if (!Path.IsPathFullyQualified(dir)) throw new IOException("无法定位写入目录 " + dir);
+            if (!Path.IsPathFullyQualified(dir)) throw new IOException(T("无法定位写入目录 ") + dir);
             // Allow the root TEMP or LocalAppData mount/junction itself while strictly rejecting
             // any reparse point strictly below the boundary root or on the staged file itself.
             FileAccessBoundary.PrepareDirectoryWithin(dir, boundary ?? dir);
@@ -240,11 +241,11 @@ internal static class UserDataStore
                 {
                     FileAccessBoundary.CheckSingle(input);
                     if (input.Length != bytes.Length)
-                        throw new IOException("临时脚本校验失败 " + path);
+                        throw new IOException(T("临时脚本校验失败 ") + path);
                     byte[] verify = new byte[bytes.Length];
                     input.ReadExactly(verify);
                     if (!verify.SequenceEqual(bytes))
-                        throw new IOException("临时脚本校验失败 " + path);
+                        throw new IOException(T("临时脚本校验失败 ") + path);
                     input.Position = 0;
                     return input;
                 }
@@ -259,7 +260,7 @@ internal static class UserDataStore
             try { return Stage(resolveFallback(), resolveFallbackBoundary?.Invoke()); }
             catch (Exception second) when (second is IOException or UnauthorizedAccessException or ArgumentException)
             {
-                throw new IOException($"临时目录和用户目录均不可用，请检查权限、占用和可用空间后重试。\n{first.Message}\n{second.Message}", second);
+                throw new IOException(T("临时目录和用户目录均不可用，请检查权限、占用和可用空间后重试。\n{0}\n{1}", first.Message, second.Message), second);
             }
         }
     }
@@ -271,13 +272,35 @@ internal static class UserDataStore
         if (write == null) output.Write(bytes);
         else write(output, bytes);
         output.Flush(true);
-        if (output.Length != bytes.Length) throw new IOException("写入不完整 " + path);
+        if (output.Length != bytes.Length) throw new IOException(T("写入不完整 ") + path);
     }
 
     static void RemoveScratch(string path)
     {
         try { File.Delete(path); }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
+    }
+
+    internal static string? LoadLanguagePreference()
+    {
+        try
+        {
+            string? path = ResolvePreferenceToRead(LanguageFile);
+            if (path == null) return null;
+            string raw = File.ReadAllText(path, Encoding.UTF8).Trim();
+            return string.IsNullOrEmpty(raw) ? null : raw;
+        }
+        catch { return null; }
+    }
+
+    internal static void SaveLanguagePreference(string code)
+    {
+        try
+        {
+            byte[] bytes = Encoding.UTF8.GetBytes((code ?? "").Trim() + "\n");
+            SaveNamedPreference(LanguageFile, bytes);
+        }
+        catch { }
     }
 
     static string? SafeRoot(Func<string> getter)

@@ -95,7 +95,7 @@ dotnet build tools\config_ui\App
 - 开源协议：**GNU General Public License v3.0 (`GPL-3.0-only`)**
 - **感谢与借鉴说明**：本项目在以下核心机制上借鉴了 `Next Gen Gameplay` 的优秀设计与实现思路，并在 `SR_Engine` 中面向多步频（`60–360 Hz`）与原生微内核架构进行了适配与扩展：
   1. **动态悬挂与车架改造体系**：高低速阻尼曲线、渐进弹簧、行程分区阻尼、底限位缓冲、预载与车架控制（对应源码：[`src/tweaks/features/susp_core.c`](src/tweaks/features/susp_core.c)、[`src/tweaks/features/susp_rally.c`](src/tweaks/features/susp_rally.c)、[`src/tweaks/features/frame_skyhook.c`](src/tweaks/features/frame_skyhook.c)、[`src/tweaks/features/level_assist.c`](src/tweaks/features/level_assist.c)、[`src/tweaks/features/ride_response.c`](src/tweaks/features/ride_response.c)、[`src/tweaks/physics_math.c`](src/tweaks/physics_math.c)）。
-  2. **高速底盘“幽灵推力”解决与传动辅助**：高速底盘直推分流抑制（`ChassisPushFix` / `PushShare`）及空气阻力（`RoadLoad`）、低速挡轮速软上限（`WheelCap` / `LowRangeSlip`）思路（对应源码：[`src/tweaks/caves.S`](src/tweaks/caves.S)、[`src/tweaks/emit_txn.c`](src/tweaks/emit_txn.c)、[`src/tweaks/features/engine_brake.c`](src/tweaks/features/engine_brake.c)、[`src/tweaks/physics_math.c`](src/tweaks/physics_math.c)）。
+  2. **高速底盘“幽灵推力”解决与传动辅助**：高速底盘直推分流抑制（`ChassisPushFix` / `PushShare`）、液力变矩器低速增扭（`TorqueConverter`）、空气阻力（`RoadLoad`）与低速挡轮速软上限（`WheelCap` / `LowRangeSlip`）思路（对应源码：[`src/tweaks/caves.S`](src/tweaks/caves.S)、[`src/tweaks/emit_txn.c`](src/tweaks/emit_txn.c)、[`src/tweaks/features/engine_brake.c`](src/tweaks/features/engine_brake.c)、[`src/tweaks/features/tire_gear_tc.c`](src/tweaks/features/tire_gear_tc.c)、[`src/tweaks/physics_math.c`](src/tweaks/physics_math.c)）。
 
 ---
 

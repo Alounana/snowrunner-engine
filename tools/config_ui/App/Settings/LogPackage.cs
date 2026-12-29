@@ -13,7 +13,7 @@ public partial class EraWindow
             : gameBin;
         if (sourceDir == null)
         {
-            string? picked = PickFolder("选择游戏根目录、Sources\\Bin、配置副本或任意含日志的目录");
+            string? picked = PickFolder(T("选择游戏根目录、Sources\\Bin、配置副本或任意含日志的目录"));
             if (picked == null) return;
             sourceDir = PluginTools.TryResolveLogSourceDirectory(picked);
         }
@@ -29,21 +29,21 @@ public partial class EraWindow
                 Directory.CreateDirectory(srFeedback);
                 return srFeedback;
             }
-            catch (IOException) { return PickFolder("选择日志 ZIP 保存位置（可能包含本机路径、配置与联机信息）"); }
+            catch (IOException) { return PickFolder(T("选择日志 ZIP 保存位置（可能包含本机路径、配置与联机信息）")); }
         }
         string? output = automatic ? AutomaticDestination()
-            : PickFolder("选择日志 ZIP 保存位置（可能包含本机路径、配置与联机信息）");
+            : PickFolder(T("选择日志 ZIP 保存位置（可能包含本机路径、配置与联机信息）"));
         if (output == null) return;
-        StartSettingsBusyVisual("正在收集本地日志与配置并生成 ZIP…");
-        Report("正在打包，本地保存…", output);
+        StartSettingsBusyVisual(T("正在收集本地日志与配置并生成 ZIP…"));
+        Report(T("正在打包，本地保存…"), output);
         var collected = await Task.Run(() => PluginTools.CollectStructured(sourceDir, output));
         StopSettingsBusyVisual();
         bool partial = collected.Partial;
         string title = automatic && partial
-            ? "部分内容未收集，请核对警告，选「手动」后再点「打包日志」重试" : "日志收集结果 · 未上传";
+            ? T("部分内容未收集，请核对警告，选「手动」后再点「打包日志」重试") : T("日志收集结果 · 未上传");
         Report(title, output + "\n\n" + collected.Output);
         ShowSettingsDecor(partial ? SettingsDecorKind.LogsPartial : SettingsDecorKind.LogsDone, lockBanner: true);
-        ShowRowToast(PackLogs, partial ? "▲ 部分未收集" : "░▒▓ 打包完成", partial ? COrange : "#C4B4F0");
-        SetSettingsFlavor(partial ? "日志压缩包已生成，但有部分文件未能收集" : "日志压缩包已保存在本地，未自动上传", partial ? COrange : "#C4B4F0");
+        ShowRowToast(PackLogs, partial ? T("▲ 部分未收集") : T("░▒▓ 打包完成"), partial ? COrange : "#C4B4F0");
+        SetSettingsFlavor(partial ? T("日志压缩包已生成，但有部分文件未能收集") : T("日志压缩包已保存在本地，未自动上传"), partial ? COrange : "#C4B4F0");
     }
 }

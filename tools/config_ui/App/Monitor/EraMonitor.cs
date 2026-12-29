@@ -34,9 +34,9 @@ public partial class EraWindow
         if (show) monitorReturnOffset = ListScroll.VerticalOffset;
         ConfigPanel.Visibility = FooterBar.Visibility = show ? Visibility.Collapsed : Visibility.Visible;
         MonitorShell.Visibility = MonitorFooterBar.Visibility = show ? Visibility.Visible : Visibility.Collapsed;
-        MonitorSwitch.Content = show ? "[配置终端]" : "[运行监测]";
-        TerminalTitle.Text = show ? "SNOWRUNNER 运行监测" : (EditingCopy ? "SNOWRUNNER 配置副本" : "SNOWRUNNER 配置终端");
-        Title = TerminalTitle.Text + " · ERA 纯字符版" + (EditingCopy ? " · " + copy!.Root : "");
+        MonitorSwitch.Content = show ? T("[配置终端]") : T("[运行监测]");
+        TerminalTitle.Text = show ? T("SNOWRUNNER 运行监测") : (EditingCopy ? T("SNOWRUNNER 配置副本") : T("SNOWRUNNER 配置终端"));
+        Title = TerminalTitle.Text + T(" · ERA 纯字符版") + (EditingCopy ? " · " + copy!.Root : "");
         ApplyTheme();
         TrackPlace();
         if (show)
@@ -137,9 +137,9 @@ public partial class EraWindow
             readoutGrid.Children.Add(cell);
             return (cell, capText, pillBox, pillText, val);
         }
-        var rdGame = MakeReadout(0, "01  GAME · 游戏进程");
-        var rdEng = MakeReadout(1, "02  PLUG · 插件引擎");
-        var rdLink = MakeReadout(2, "03  LINK · 耦合状态");
+        var rdGame = MakeReadout(0, T("01  GAME · 游戏进程"));
+        var rdEng = MakeReadout(1, T("02  PLUG · 插件引擎"));
+        var rdLink = MakeReadout(2, T("03  LINK · 耦合状态"));
         left.Children.Add(readoutGrid);
 
         var capture = new Button { Style = (Style)Resources["CaptureBtn"], Margin = new Thickness(0, 2, 0, 8) };
@@ -150,11 +150,11 @@ public partial class EraWindow
 
         var actions = new WrapPanel { Margin = new Thickness(0, 14, 0, 0) };
         left.Children.Add(actions);
-        var evidence = MakeBtn("[日志占用与异常现场]", CBlue, null);
+        var evidence = MakeBtn(T("[日志占用与异常现场]"), CBlue, null);
         evidence.Margin = new Thickness(0, 0, 16, 6);
         evidence.Click += (_, _) => OpenEvidence(this);
         actions.Children.Add(evidence);
-        var pack = MakeBtn("[生成本局反馈包]", CGold, null);
+        var pack = MakeBtn(T("[生成本局反馈包]"), CGold, null);
         pack.Click += (_, _) => coordinator.FireAndForget(async () => {
             if (incident is not { } current) return;
             if (exportingIncident || current.Bin != gameBin) return;
@@ -165,12 +165,12 @@ public partial class EraWindow
             {
                 string dest = await Task.Run(() => PluginTools.ExportIncident(current));
                 if (coordinator.IsCurrent(capturedEpoch) && current.Bin == gameBin && !EditingCopy)
-                    RecordMonitor("反馈包", "已生成 · 请检查隐私后自行发送", CGreen, dest);
+                    RecordMonitor(T("反馈包"), T("已生成 · 请检查隐私后自行发送"), CGreen, dest);
             }
             catch (Exception ex)
             {
                 if (coordinator.IsCurrent(capturedEpoch) && current.Bin == gameBin && !EditingCopy)
-                    RecordMonitor("反馈包", "未生成反馈包", COrange, ex.Message);
+                    RecordMonitor(T("反馈包"), T("未生成反馈包"), COrange, ex.Message);
             }
             finally
             {
@@ -183,17 +183,17 @@ public partial class EraWindow
         var right = new DockPanel();
         var logHdrRow = new DockPanel { Margin = new Thickness(0, 0, 0, 10) };
         var logTools = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
-        var logSub = Txt("每 2 秒后台观测 · 离页不丢记录", "#7989B0", 11);
+        var logSub = Txt(T("每 2 秒后台观测 · 离页不丢记录"), "#7989B0", 11);
         logSub.VerticalAlignment = VerticalAlignment.Center;
         logSub.Margin = new Thickness(0, 0, 8, 0);
         logTools.Children.Add(logSub);
-        var copyMonBtn = MakeBtn("⟨复制⟩", "#80C8E0", CopyMonitorLogs, pad: new Thickness(4, 0, 4, 0));
+        var copyMonBtn = MakeBtn(T("⟨复制⟩"), "#80C8E0", CopyMonitorLogs, pad: new Thickness(4, 0, 4, 0));
         copyMonBtn.FontSize = 11.5;
-        copyMonBtn.ToolTip = "复制全部运行记录到剪贴板";
+        copyMonBtn.ToolTip = T("复制全部运行记录到剪贴板");
         logTools.Children.Add(copyMonBtn);
-        var exportMonBtn = MakeBtn("⟨导出⟩", "#88D098", ExportMonitorLogs, pad: new Thickness(4, 0, 4, 0));
+        var exportMonBtn = MakeBtn(T("⟨导出⟩"), "#88D098", ExportMonitorLogs, pad: new Thickness(4, 0, 4, 0));
         exportMonBtn.FontSize = 11.5;
-        exportMonBtn.ToolTip = "将全部运行记录导出为文本文件";
+        exportMonBtn.ToolTip = T("将全部运行记录导出为文本文件");
         logTools.Children.Add(exportMonBtn);
         DockPanel.SetDock(logTools, Dock.Right);
         logHdrRow.Children.Add(logTools);
@@ -216,12 +216,12 @@ public partial class EraWindow
             int cnt = monitorEntries.Children.Count;
             if (!followMonitor)
             {
-                logSub.Text = $"⏸ 回看中 · {cnt}/{MonitorHistoryLimit} · 滚到底恢复";
+                logSub.Text = T("⏸ 回看中 · {0}/{1} · 滚到底恢复", cnt, MonitorHistoryLimit);
                 logSub.Foreground = Ink(sbMode ? "#C4C8D0" : "#E8B058");
             }
             else
             {
-                logSub.Text = $"● 实时跟随 · {cnt}/{MonitorHistoryLimit} · 每 2 秒观测";
+                logSub.Text = T("● 实时跟随 · {0}/{1} · 每 2 秒观测", cnt, MonitorHistoryLimit);
                 logSub.Foreground = Ink(sbMode ? "#6E7480" : ovMode ? "#B07676" : tkMode ? "#7989B0" : "#789288");
             }
         };
@@ -268,29 +268,29 @@ public partial class EraWindow
             if (tokyo)
             {
                 secHead.Inlines.Add(new Run("┏━ ") { Foreground = Ink("#FAB387") });
-                secHead.Inlines.Add(new Run("运行监测") { Foreground = Ink("#7AA2F7") });
+                secHead.Inlines.Add(new Run(T("运行监测")) { Foreground = Ink("#7AA2F7") });
                 secHead.Inlines.Add(new Run(" · MAGI TELEMETRY") { Foreground = Ink("#CBA6F7"), FontSize = 13 });
                 heading.Inlines.Add(new Run(">>— ") { Foreground = Ink("#FAB387") });
-                heading.Inlines.Add(new Run("运行记录") { Foreground = Ink("#7AA2F7") });
+                heading.Inlines.Add(new Run(T("运行记录")) { Foreground = Ink("#7AA2F7") });
                 heading.Inlines.Add(new Run(" · LOG") { Foreground = Ink("#CBA6F7"), FontSize = 12 });
             }
             else if (sb)
             {
                 secHead.Inlines.Add(new Run("○ ") { Foreground = Ink("#8C929C") });
-                secHead.Inlines.Add(new Run("运行监测 · 未识别 / SNOWRUNNER") { Foreground = Ink("#A8AEB8") });
-                heading.Inlines.Add(new Run("○  运行记录") { Foreground = Ink("#8A92A0") });
+                secHead.Inlines.Add(new Run(T("运行监测 · 未识别 / SNOWRUNNER")) { Foreground = Ink("#A8AEB8") });
+                heading.Inlines.Add(new Run(T("○  运行记录")) { Foreground = Ink("#8A92A0") });
             }
             else if (ov)
             {
                 secHead.Inlines.Add(new Run("▲ ") { Foreground = Ink("#FF6B6B") });
-                secHead.Inlines.Add(new Run("运行监测 · 救援模式中 / SNOWRUNNER") { Foreground = Ink("#F0D2D2") });
-                heading.Inlines.Add(new Run("▲  运行记录 · 救援模式中") { Foreground = Ink(CGold) });
+                secHead.Inlines.Add(new Run(T("运行监测 · 救援模式中 / SNOWRUNNER")) { Foreground = Ink("#F0D2D2") });
+                heading.Inlines.Add(new Run(T("▲  运行记录 · 救援模式中")) { Foreground = Ink(CGold) });
             }
             else
             {
                 secHead.Inlines.Add(new Run("◉ ") { Foreground = Ink(CGold) });
-                secHead.Inlines.Add(new Run("运行监测 / SNOWRUNNER") { Foreground = Ink("#D6DCD8") });
-                heading.Inlines.Add(new Run("◇  运行记录") { Foreground = Ink(CGold) });
+                secHead.Inlines.Add(new Run(T("运行监测 / SNOWRUNNER")) { Foreground = Ink("#D6DCD8") });
+                heading.Inlines.Add(new Run(T("◇  运行记录")) { Foreground = Ink(CGold) });
             }
 
             // 容器配色（四态严格隔离）
@@ -340,7 +340,7 @@ public partial class EraWindow
             }
 
             bool hasLiveTelemetry = reading.Running || reading.Alert || gameBin != null ||
-                reading.Game is not ("等待检测" or "未定位" or "独立副本");
+                !(Is(reading.Game, "等待检测") || Is(reading.Game, "未定位") || Is(reading.Game, "独立副本"));
             codeTag.Text = EditingCopy && !hasLiveTelemetry ? "MAGI // COPY · ISOLATED"
                 : sb ? "MAGI // STANDBY · NO PLUGIN"
                 : ov ? st switch
@@ -357,14 +357,14 @@ public partial class EraWindow
                 : (EditingCopy ? "MAGI // COPY + LIVE · " : "MAGI // ") + st.ToString().ToUpperInvariant();
             codeTag.Foreground = Ink(EditingCopy && !hasLiveTelemetry ? CBlue : lCol);
 
-            rdGame.val.Text = (EditingCopy && !hasLiveTelemetry) ? "等待游戏（副本编辑中）" : (sb && !hasLiveTelemetry) ? "未识别" : reading.Game; rdGame.val.Foreground = Ink(EditingCopy && !hasLiveTelemetry ? CBlue : gCol);
-            rdEng.val.Text = (EditingCopy && !hasLiveTelemetry) ? "编辑目标：当前副本" : (sb && !hasLiveTelemetry) ? "未安装或未定位" : reading.Engine; rdEng.val.Foreground = Ink(EditingCopy && !hasLiveTelemetry ? CBlue : eCol);
-            rdLink.val.Text = (EditingCopy && !hasLiveTelemetry) ? "独立后台监测中" : linkLabel; rdLink.val.Foreground = Ink(EditingCopy && !hasLiveTelemetry ? CBlue : lCol);
+            rdGame.val.Text = (EditingCopy && !hasLiveTelemetry) ? T("等待游戏（副本编辑中）") : (sb && !hasLiveTelemetry) ? T("未识别") : reading.Game; rdGame.val.Foreground = Ink(EditingCopy && !hasLiveTelemetry ? CBlue : gCol);
+            rdEng.val.Text = (EditingCopy && !hasLiveTelemetry) ? T("编辑目标：当前副本") : (sb && !hasLiveTelemetry) ? T("未安装或未定位") : reading.Engine; rdEng.val.Foreground = Ink(EditingCopy && !hasLiveTelemetry ? CBlue : eCol);
+            rdLink.val.Text = (EditingCopy && !hasLiveTelemetry) ? T("独立后台监测中") : linkLabel; rdLink.val.Foreground = Ink(EditingCopy && !hasLiveTelemetry ? CBlue : lCol);
 
-            MonitorFooterTip.Text = EditingCopy ? "当前编辑配置副本 · 后台游戏监测、抓拍与日志查看仍独立可用 · Esc 返回"
-                : sb ? (hasLiveTelemetry ? "实时遥测保持展示 · 如需管理插件配置，请前往设置终端定位或安装 · Esc 返回" : "未检测到配套插件 · 请前往设置终端安装或指定游戏目录 · Esc 返回")
-                : ov ? "救援模式进行中 · 个人 INI 仍可随时编辑保存（解除救援后生效） · Esc 返回"
-                : "每 2 秒检查一次 · 离开页面后仍在后台监测 · Esc 返回";
+            MonitorFooterTip.Text = EditingCopy ? T("当前编辑配置副本 · 后台游戏监测、抓拍与日志查看仍独立可用 · Esc 返回")
+                : sb ? (hasLiveTelemetry ? T("实时遥测保持展示 · 如需管理插件配置，请前往设置终端定位或安装 · Esc 返回") : T("未检测到配套插件 · 请前往设置终端安装或指定游戏目录 · Esc 返回"))
+                : ov ? T("救援模式进行中 · 个人 INI 仍可随时编辑保存（解除救援后生效） · Esc 返回")
+                : T("每 2 秒检查一次 · 离开页面后仍在后台监测 · Esc 返回");
 
             magi.Apply(reading, mode, perf);
             if (host.EnableTheaterByDefault)
@@ -374,20 +374,20 @@ public partial class EraWindow
             }
 
             capture.Tag = sb ? "Standby" : ov ? "Override" : tokyo ? "Tokyo" : "Normal";
-            capture.Content = requesting ? "░▒▓  [26] 等待游戏导出…  ▓▒░"
-                : sb ? "▪ □  [26] 封锁中 · 未识别插件，暂不可抓拍  □ ▪"
-                : ov ? "▲ ▓  [26] 立即抓拍 · 保存默认基准快照  ▓ ▲"
-                : tokyo ? "◈ ✦  [26] 立即抓拍 · 保存黑匣子快照  ✦ ◈"
-                : "░▒▓  [26] 立即抓拍 · 保存黑匣子快照  ▓▒░";
+            capture.Content = requesting ? T("░▒▓  [26] 等待游戏导出…  ▓▒░")
+                : sb ? T("▪ □  [26] 封锁中 · 未识别插件，暂不可抓拍  □ ▪")
+                : ov ? T("▲ ▓  [26] 立即抓拍 · 保存默认基准快照  ▓ ▲")
+                : tokyo ? T("◈ ✦  [26] 立即抓拍 · 保存黑匣子快照  ✦ ◈")
+                : T("░▒▓  [26] 立即抓拍 · 保存黑匣子快照  ▓▒░");
             capture.IsEnabled = !requesting;
-            status.Text = requesting || !captureStatus.StartsWith("启动游戏") ? captureStatus :
-                sb ? "未识别插件，暂不可抓拍；请前往设置终端安装或定位。" :
-                !reading.Running ? "启动游戏后可在这里抓拍黑匣子快照。" :
-                EditingCopy ? "当前编辑配置副本；抓拍将直接向运行中的游戏发送请求。" : "抓拍会将当前黑匣子快照保存到本机。";
+            status.Text = requesting || !captureStatus.StartsWith(T("启动游戏")) ? captureStatus :
+                sb ? T("未识别插件，暂不可抓拍；请前往设置终端安装或定位。") :
+                !reading.Running ? T("启动游戏后可在这里抓拍黑匣子快照。") :
+                EditingCopy ? T("当前编辑配置副本；抓拍将直接向运行中的游戏发送请求。") : T("抓拍会将当前黑匣子快照保存到本机。");
             status.Foreground = Ink(sb ? "#828894" : ov ? "#C49090" : tokyo ? "#8FA0CC" : CText);
             pack.IsEnabled = !exportingIncident;
             pack.Visibility = incident?.Archive != null ? Visibility.Visible : Visibility.Collapsed;
-            pack.Content = reading == incident ? "[生成本局反馈包]" : "[取回上次异常现场]";
+            pack.Content = reading == incident ? T("[生成本局反馈包]") : T("[取回上次异常现场]");
         };
 
         drawMonitor();

@@ -335,7 +335,7 @@ internal sealed class OperationCoordinator : IDisposable
         Action<Exception>? onError = null)
     {
         if (!TryBeginWrite(kind, out var lease))
-            return OperationOutcome<T>.Blocked("当前有未完成的写入操作，请稍候。");
+            return OperationOutcome<T>.Blocked(L10n.T("当前有未完成的写入操作，请稍候。"));
 
         using (var activeLease = lease!)
         {
@@ -363,7 +363,7 @@ internal sealed class OperationCoordinator : IDisposable
         Action<Exception>? onError = null)
     {
         if (!TryBeginRead(domain, out var lease, rejectIfWriteActive))
-            return OperationOutcome<T>.Blocked("请等待当前操作结束。");
+            return OperationOutcome<T>.Blocked(L10n.T("请等待当前操作结束。"));
 
         using (var activeLease = lease!)
         {
@@ -393,7 +393,7 @@ internal sealed class OperationCoordinator : IDisposable
         Action<Exception>? onError = null)
     {
         if (!TryBeginChannel(channel, out var lease))
-            return OperationOutcome<T>.Blocked("操作正在进行中。");
+            return OperationOutcome<T>.Blocked(L10n.T("操作正在进行中。"));
 
         using (var activeLease = lease!)
         {
