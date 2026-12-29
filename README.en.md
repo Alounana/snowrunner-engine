@@ -36,7 +36,7 @@ An open-source native extension engine (`SR_Engine.asi`) and offline configurati
 ## Installation & Compatibility
 
 - **Supported Platform**: Windows Steam edition of SnowRunner only (Epic / Microsoft Store / Xbox editions are not currently supported). Back up your saves before testing.
-- **Release Packaging & Runtime Requirement**: Official releases are distributed as the **framework-dependent edition (~2.3 MiB)** without a bundled runtime. `SRConfig.exe` requires **.NET 9 Desktop Runtime (x64)**; `SR_Engine.asi` itself is pure native C/ASM with zero .NET dependency.
+- **Release Packaging & Runtime Requirement**: Official releases are distributed as the **framework-dependent edition (~2.9 MiB)** without a bundled runtime. `SRConfig.exe` requires **.NET 9 Desktop Runtime (x64)**; `SR_Engine.asi` itself is pure native C/ASM with zero .NET dependency.
 - **Download**: Grab the latest release archive from [Releases](https://github.com/Alounana/snowrunner-engine/releases), extract it **outside** the game folder, exit the game completely, and launch `SRConfig.exe` to install.
 - **Coexistence Notes**:
   - **With Next Gen Gameplay**: Set `SuspDynamic=0`, `FrameDynamic=0`, and `FrameTorsionDamping=0.0` in `SR_Tweaks.ini` to avoid conflicting suspension/frame controllers.
